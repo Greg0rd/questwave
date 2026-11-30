@@ -368,7 +368,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     public void startAudio () {
         audioPlayer = questwaveApplication.getAudioPlayer();
-        audioPlayer.start(getGameActivity());
+        audioPlayer.start(getApplication());
+    }
+
+    /** Routes "sound not found" reports to the current game screen. */
+    public void attachAudioListener() {
+        getAudioPlayer().setMissingFileListener(path -> {
+            if (getSettingsController().isUseMusicDebug) {
+                showError(getGameActivity().getString(R.string.notFoundSound) + path);
+            }
+        });
     }
 
     public void stopAudio () {

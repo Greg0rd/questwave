@@ -6,86 +6,79 @@ import static com.questwave.player.helpers.utils.ThreadUtil.throwIfNotMainThread
 import android.content.Context;
 import android.media.MediaPlayer;
 import android.os.Handler;
-import android.os.Looper;
+import android.os.HandlerThread;
 import android.util.Log;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import com.anggrayudi.storage.file.DocumentFileCompat;
 import com.anggrayudi.storage.file.DocumentFileType;
 
-import com.questwave.player.R;
-import com.questwave.player.ui.dialogs.GameDialogType;
-import com.questwave.player.ui.game.GameActivity;
-
 import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
+/**
+ * Plays game sounds. <code>sounds</code> is what the engine sees as "playing": it is
+ * updated on the calling thread, so ISPLAY is correct right after PLAY or CLOSE.
+ * The {@link MediaPlayer} instances are only touched on the audio thread.
+ */
 public class AudioPlayer {
     private final String TAG = this.getClass().getSimpleName();
 
     private final ConcurrentHashMap<String, Sound> sounds = new ConcurrentHashMap<>();
-    private ExecutorService audioService;
-    private volatile Handler audioHandler;
-    private volatile boolean isAudioServiceInit;
-    private boolean soundEnabled;
-    private boolean isPaused = false;
-    private Context context;
+    private HandlerThread audioThread;
+    private volatile Handler audioHandler; // null while stopped
+    private volatile boolean soundEnabled;
+    private volatile boolean isPaused;
+    private volatile Context context;
+    private volatile Consumer<String> missingFileListener;
 
-    public void start(Context context) {
+    public void start(@NonNull Context anyContext) {
         throwIfNotMainThread();
-        this.context = context;
-        audioService = Executors.newSingleThreadExecutor();
-        audioService.submit(() -> {
-            Looper.prepare();
-            audioHandler = new Handler();
-            isAudioServiceInit = true;
-            Looper.loop();
-        });
+        context = anyContext.getApplicationContext();
+        isPaused = false;
+        if (audioThread != null) return;
+        audioThread = new HandlerThread("audio");
+        audioThread.start();
+        audioHandler = new Handler(audioThread.getLooper());
     }
 
     public void stop() {
         throwIfNotMainThread();
-        pause();
-        if (audioService == null) return;
-        if (isAudioServiceInit) {
-            var handler = audioHandler;
-            if (handler != null) {
-                handler.getLooper().quitSafely();
-            }
-            isAudioServiceInit = false;
-        } else {
-            Log.w(TAG,"Audio thread has been started, but not initialized");
-        }
-        audioService = null;
+        if (audioThread == null) return;
+        closeAllFiles();
+        // Runs the releases posted above before the thread exits.
+        audioThread.quitSafely();
+        audioThread = null;
+        audioHandler = null;
+        missingFileListener = null;
+    }
+
+    /** Called on the audio thread with the path of a sound that does not exist. */
+    public void setMissingFileListener(@Nullable Consumer<String> listener) {
+        missingFileListener = listener;
     }
 
     public void playFile(final String path, final int volume) {
-        runOnAudioThread(() -> {
-            var sound = sounds.get(path);
-            if (sound != null) {
-                sound.volume = volume;
-            } else {
-                sound = new Sound();
-                sound.path = path;
-                sound.volume = volume;
-                sounds.put(path, sound);
-            }
-            if (soundEnabled && !isPaused) {
+        var handler = audioHandler;
+        if (handler == null) {
+            Log.w(TAG,"Audio service has not been started");
+            return;
+        }
+        var sound = sounds.computeIfAbsent(path, Sound::new);
+        sound.volume = volume;
+        handler.post(() -> {
+            // Skip if it was closed in the meantime. Disabled or paused sounds stay
+            // registered and are started by resume().
+            if (sounds.get(path) == sound && soundEnabled && !isPaused) {
                 doPlay(sound);
             }
         });
     }
 
     private void runOnAudioThread(final Runnable runnable) {
-        if (audioService == null) {
-            Log.w(TAG,"Audio service has not been started");
-            return;
-        }
-        if (!isAudioServiceInit) {
-            Log.w(TAG,"Audio service has not been initialized");
-            return;
-        }
         var handler = audioHandler;
         if (handler != null) {
             handler.post(runnable);
@@ -93,76 +86,68 @@ public class AudioPlayer {
     }
 
     private void doPlay(final Sound sound) {
-        var sysVolume = getSystemVolume(sound.volume);
-        if (sound.player != null) {
-            sound.player.setVolume(sysVolume, sysVolume);
-            if (!sound.player.isPlaying()) {
-                sound.player.start();
-            }
-            return;
-        }
-        final var normPath = sound.path.replace("\\", "/");
-        if (!DocumentFileCompat.doesExist(context , normPath)) {
-            var activity = (GameActivity) context;
-            var controller = activity.getSettingsController();
-            if (controller != null && controller.isUseMusicDebug) {
-                activity.showSimpleDialog(
-                        context.getString(R.string.notFoundSound) + normPath ,
-                        GameDialogType.ERROR_DIALOG
-                );
-            } else {
-                Log.e(TAG,"Sound file not found: " + normPath);
-            }
-            return;
-        }
-        var file = DocumentFileCompat.fromFullPath(
-                context , normPath ,
-                DocumentFileType.FILE , true
-        );
-        var player = new MediaPlayer();
+        var volume = sound.volume / 100.f;
         try {
-            player.setDataSource(context , file.getUri());
+            if (sound.player != null) {
+                sound.player.setVolume(volume, volume);
+                if (!sound.player.isPlaying()) {
+                    sound.player.start();
+                }
+                return;
+            }
+            var normPath = sound.path.replace("\\", "/");
+            var file = DocumentFileCompat.doesExist(context, normPath)
+                    ? DocumentFileCompat.fromFullPath(context, normPath, DocumentFileType.FILE, true)
+                    : null;
+            if (file == null) {
+                Log.e(TAG,"Sound file not found: " + normPath);
+                finish(sound);
+                var listener = missingFileListener;
+                if (listener != null) listener.accept(normPath);
+                return;
+            }
+            var player = new MediaPlayer();
+            sound.player = player; // from here finish() releases it
+            player.setDataSource(context, file.getUri());
             player.prepare();
-        } catch (IOException ex) {
-            Log.e(TAG,"Failed to initialize media player", ex);
-            return;
+            player.setOnCompletionListener(mp -> finish(sound));
+            player.setOnErrorListener((mp, what, extra) -> {
+                Log.e(TAG,"Media player error " + what + "/" + extra);
+                finish(sound);
+                return true;
+            });
+            player.setVolume(volume, volume);
+            player.start();
+        } catch (IOException | IllegalStateException | IllegalArgumentException
+                 | SecurityException ex) {
+            Log.e(TAG,"Failed to play the sound", ex);
+            finish(sound);
         }
-        player.setOnCompletionListener(mp -> sounds.remove(sound.path));
-        player.setVolume(sysVolume, sysVolume);
-        player.start();
-        sound.player = player;
     }
 
-    private float getSystemVolume(int volume) {
-        return volume / 100.f;
+    private void finish(Sound sound) {
+        sounds.remove(sound.path, sound);
+        release(sound);
+    }
+
+    private void release(Sound sound) {
+        if (sound.player != null) {
+            sound.player.release();
+            sound.player = null;
+        }
     }
 
     public void closeAllFiles() {
-        runOnAudioThread(() -> {
-            for (var sound : sounds.values()) {
-                doClose(sound);
-            }
-            sounds.clear();
-        });
-    }
-
-    private void doClose(Sound sound) {
-        if (sound.player == null) {
-            return;
+        for (var path : sounds.keySet()) {
+            closeFile(path);
         }
-        if (sound.player.isPlaying()) {
-            sound.player.stop();
-        }
-        sound.player.release();
     }
 
     public void closeFile(final String path) {
-        runOnAudioThread(() -> {
-            var sound = sounds.remove(path);
-            if (sound != null) {
-                doClose(sound);
-            }
-        });
+        var sound = sounds.remove(path);
+        if (sound != null) {
+            runOnAudioThread(() -> release(sound));
+        }
     }
 
     public void pause() {
@@ -177,13 +162,14 @@ public class AudioPlayer {
         });
     }
 
+    /** Ends a pause and starts whatever is waiting, if sound is enabled. */
     public void resume() {
-        if (!isPaused) return;
         isPaused = false;
-        if (!soundEnabled) return;
         runOnAudioThread(() -> {
             for (var sound : sounds.values()) {
-                doPlay(sound);
+                if (soundEnabled && !isPaused) {
+                    doPlay(sound);
+                }
             }
         });
     }
@@ -194,11 +180,24 @@ public class AudioPlayer {
 
     public void setSoundEnabled(boolean enabled) {
         soundEnabled = enabled;
+        if (!enabled) {
+            runOnAudioThread(() -> {
+                for (var sound : sounds.values()) {
+                    if (sound.player != null && sound.player.isPlaying()) {
+                        sound.player.pause();
+                    }
+                }
+            });
+        }
     }
 
     private static class Sound {
-        private String path;
-        private int volume;
-        private MediaPlayer player;
+        private final String path;
+        private volatile int volume;
+        private MediaPlayer player; // audio thread only
+
+        private Sound(String path) {
+            this.path = path;
+        }
     }
 }
