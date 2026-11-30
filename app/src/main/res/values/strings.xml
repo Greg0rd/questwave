@@ -24,6 +24,9 @@
         <string name="downloadButton">Download game</string>
     <!-- Dialog Error -->
         <string name="error">Error</string>
+        <string name="gameLoadFailed">Could not open the game. Check that its files still exist and are accessible.</string>
+        <string name="saveFailed">The game was not saved: the file could not be written.</string>
+        <string name="loadSaveFailed">The save file could not be read.</string>
         <string name="incompatibleSave">This save file is incompatible with QSP 5.9.5 or corrupted. It was not loaded.</string>
         <string name="interFolderError">Error reading the internal folder of the application</string>
         <string name="gamesFolderError">Error reading and/or creating a folder with games</string>

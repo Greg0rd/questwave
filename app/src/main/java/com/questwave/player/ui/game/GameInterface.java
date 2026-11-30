@@ -7,6 +7,12 @@ public interface GameInterface {
 
     void refresh(RefreshInterfaceRequest request);
     void showError(String message);
+
+    /**
+     * A game has started or failed to start; menus depending on it must be rebuilt.
+     */
+    void onGameStateChanged();
+
     void showPicture(String path);
     void showMessage(String message);
     String showInputDialog(String prompt);

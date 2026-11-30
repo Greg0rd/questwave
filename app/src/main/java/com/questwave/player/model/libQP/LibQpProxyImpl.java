@@ -12,7 +12,7 @@ import static com.questwave.player.helpers.utils.ThreadUtil.throwIfNotMainThread
 import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.Looper;
+import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
 
@@ -37,8 +37,6 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Locale;
-import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
@@ -48,9 +46,12 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private final GameState gameState = new GameState();
     private final NativeMethods nativeMethods = new NativeMethods(this);
 
-    private ExecutorService libQspService;
-    private volatile Handler libQspHandler;
-    private volatile boolean libQspServiceInit;
+    // QSP keeps global state, so one thread owns the engine for the whole process.
+    // Init, game commands and teardown of successive sessions are queued on it in
+    // order and can never run concurrently.
+    private final HandlerThread libQspThread = new HandlerThread("libQsp");
+    private final Handler libQspHandler;
+    private boolean isStarted; // main thread only
     private volatile long gameStartTime;
     private volatile long lastMsCountCallTime;
     private GameInterface gameInterface;
@@ -69,29 +70,28 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         this.gameContentResolver = gameContentResolver;
         this.htmlProcessor = htmlProcessor;
         this.audioPlayer = audioPlayer;
+        libQspThread.start();
+        libQspHandler = new Handler(libQspThread.getLooper());
     }
 
     private void runOnQspThread(final Runnable runnable) {
         throwIfNotMainThread();
-        if (libQspService == null) {
+        if (!isStarted) {
             Log.w(TAG ,"Lib service has not been started!");
             return;
         }
-        if (!libQspServiceInit) {
-            Log.w(TAG ,"Lib service has been started, but not initialized!");
-            return;
-        }
-        var handler = libQspHandler;
-        if (handler != null) {
-            handler.post(() -> {
-                libQspLock.lock();
-                try {
-                    runnable.run();
-                } finally {
-                    libQspLock.unlock();
-                }
-            });
-        }
+        postToQspThread(runnable);
+    }
+
+    private void postToQspThread(final Runnable runnable) {
+        libQspHandler.post(() -> {
+            libQspLock.lock();
+            try {
+                runnable.run();
+            } finally {
+                libQspLock.unlock();
+            }
+        });
     }
 
     private boolean loadGameWorld() {
@@ -107,8 +107,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     throw new IOException();
                 }
             }
-        } catch (IOException ex) {
+        } catch (IOException | SecurityException ex) {
             Log.e(TAG ,"Failed to load the game world", ex);
+            showError(R.string.gameLoadFailed);
             return false;
         }
 
@@ -136,6 +137,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         Log.e(TAG,message);
         if (gameInterface != null) {
             gameInterface.showError(message);
+        }
+    }
+
+    private void showError(int messageId) {
+        var inter = gameInterface;
+        if (inter != null) {
+            inter.showError(context.getString(messageId));
         }
     }
 
@@ -221,51 +229,37 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     // region LibQpProxy
 
-    public synchronized void start() {
-        libQspService = Executors.newSingleThreadExecutor();
-        libQspService.submit(() -> {
-            nativeMethods.QSPInit();
-            if (Looper.myLooper() != null) {
-                Looper.myLooper().quitSafely();
-            }
-            Looper.prepare();
-            libQspHandler = new Handler();
-            libQspServiceInit = true;
-            Looper.loop();
-            nativeMethods.QSPDeInit();
-        });
+    @Override
+    public void start() {
+        throwIfNotMainThread();
+        if (isStarted) return;
+        isStarted = true;
+        postToQspThread(nativeMethods::QSPInit);
     }
 
+    @Override
     public void stop() {
         throwIfNotMainThread();
-        if (libQspService == null) return;
-        if (libQspServiceInit) {
-            var handler = libQspHandler;
-            if (handler != null) {
-                handler.getLooper().quitSafely();
-            }
-            libQspServiceInit = false;
-        } else {
-            Log.w(TAG,"Lib service has been started, but not initialized");
-        }
-        libQspService.shutdown();
+        if (!isStarted) return;
+        isStarted = false;
+        gameState.gameRunning = false;
+        // Queued after any pending command, so e.g. a just-requested save still runs.
+        postToQspThread(() -> {
+            nativeMethods.QSPDeInit();
+            gameState.reset();
+        });
     }
 
     public void enableDebugMode (boolean isDebug) {
         runOnQspThread(() -> nativeMethods.QSPEnableDebugMode(isDebug));
     }
 
+    // Both are static strings in the library: no initialised engine is required.
     public String getVersionQSP () {
-        if (!isSameThread(libQspHandler.getLooper().getThread())) {
-            runOnQspThread(this::getVersionQSP);
-        }
         return nativeMethods.QSPGetVersion();
     }
 
     public String getCompiledDateTime () {
-        if (!isSameThread(libQspHandler.getLooper().getThread())) {
-            runOnQspThread(this::getCompiledDateTime);
-        }
         return nativeMethods.QSPGetCompiledDateTime();
     }
 
@@ -281,16 +275,28 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                            final String title,
                            final DocumentFile dir,
                            final DocumentFile file) {
-        gameInterface.doWithCounterDisabled(() -> {
+        var inter = gameInterface;
+        if (inter == null) return;
+        inter.doWithCounterDisabled(() -> {
             audioPlayer.closeAllFiles();
             gameState.reset();
-            gameState.gameRunning = true;
+            if (dir == null || file == null) {
+                Log.e(TAG ,"Game folder or game file is not accessible");
+                showError(R.string.gameLoadFailed);
+                inter.onGameStateChanged();
+                return;
+            }
             gameState.gameId = id;
             gameState.gameTitle = title;
             gameState.gameDir = dir;
             gameState.gameFile = file;
             gameContentResolver.setGameDir(dir , context);
-            if (!loadGameWorld()) return;
+            if (!loadGameWorld()) {
+                inter.onGameStateChanged();
+                return;
+            }
+            gameState.gameRunning = true;
+            inter.onGameStateChanged();
             gameStartTime = SystemClock.elapsedRealtime();
             lastMsCountCallTime = 0;
             if (!nativeMethods.QSPRestartGame(true)) {
@@ -308,10 +314,11 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void loadGameState(final Uri uri) {
-        if (!isSameThread(libQspHandler.getLooper().getThread())) {
+        if (!isSameThread(libQspThread)) {
             runOnQspThread(() -> loadGameState(uri));
             return;
         }
+        if (uri == null) return;
         final byte[] gameData;
         try (var in = context.getContentResolver().openInputStream(uri)) {
             try (var out = new ByteArrayOutputStream()) {
@@ -322,8 +329,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     throw new IOException("Input is NULL!");
                 }
             }
-        } catch (IOException ex) {
+        } catch (IOException | SecurityException ex) {
             Log.e(TAG,"Failed to load game state", ex);
+            showError(R.string.loadSaveFailed);
             return;
         }
         if (!nativeMethods.QSPOpenSavedGameFromData(gameData, gameData.length, true)) {
@@ -341,20 +349,28 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void saveGameState(final Uri uri) {
-        if (!isSameThread(libQspHandler.getLooper().getThread())) {
+        if (!isSameThread(libQspThread)) {
             runOnQspThread(() -> saveGameState(uri));
             return;
         }
+        if (uri == null) return;
         byte[] gameData = nativeMethods.QSPSaveGameAsData(false);
-        if (gameData == null) return;
-        try (var out = context.getContentResolver().openOutputStream(uri, "w")) {
+        if (gameData == null) {
+            Log.e(TAG,"The engine returned no save data");
+            showError(R.string.saveFailed);
+            return;
+        }
+        // "wt": plain "w" does not truncate on newer Android, which would leave the
+        // tail of a longer previous save in the file.
+        try (var out = context.getContentResolver().openOutputStream(uri, "wt")) {
             if (out != null) {
                 out.write(gameData);
             } else {
-                throw new IOException("Input is NULL!");
+                throw new IOException("Output is NULL!");
             }
-        } catch (IOException ex) {
+        } catch (IOException | SecurityException ex) {
             Log.e(TAG,"Failed to save the game state", ex);
+            showError(R.string.saveFailed);
         }
     }
 
