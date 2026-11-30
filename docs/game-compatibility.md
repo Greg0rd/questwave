@@ -12,8 +12,10 @@ changed.
 * INCLUDE/OPENQST of files stored next to the main `.qsp`: the adapter resolves
   each request relative to the main game file and reads it through
   `LibQpCallbacks.GetFileContents` (SAF-aware).
-* Music, sound, images and GIF playback: `PlayFile` / `ShowPicture` callbacks
-  are unchanged; the media layer is Questopia's.
+* Music, sound, images and GIF playback use Questopia's media layer. QSP 5.9.5
+  reports paths relative to the game, so the JNI adapter resolves them to full
+  paths (sounds, pictures, menu/action/object images, named saves) as the old
+  engine did. Needs confirmation on a device.
 * Timers, input, menus, windows, `#` counters and user input.
 * Saves made by QSP 5.9.4+/5.9.5 (the new format), including saves copied into
   the game folder.
@@ -51,7 +53,10 @@ changed.
    them that way. This does not affect the ELF load segments, but on a strict
    16 KB-only device the APK should be re-aligned with
    `zipalign -P 16` **and re-signed** (see below).
-8. **No game has been executed on a device in this workspace.** There are no
+8. **Game HTML and JavaScript are limited to the game folder.** WebView `file:`
+   requests that leave it, and `content:` URLs, are refused. Paths used by QSP
+   code itself (`PLAY`, `VIEW`, `INCLUDE`) are not restricted.
+9. **No game has been executed on a device in this workspace.** There are no
    `.qsp`/`.sav` files under `D:\QSP`, so the manual compatibility matrix is
    still open. Use the checklist below on your own device.
 
@@ -73,6 +78,13 @@ Install the debug APK (it can coexist with Questopia) and test at least:
 - [ ] Old `.sav` from Questopia: expect the clear dialog, no crash.
 - [ ] Old `.sav` that actually uses the 5.9.5 format: loads.
 - [ ] Rotate/resume during a long action.
+- [ ] Start a game, close it and start another at once (repeat several times).
+- [ ] Close the game while a message or menu is open, then start another.
+- [ ] Sound plays right after the first launch; `ISPLAY` after a track ends.
+- [ ] Relative, Cyrillic and nested image/video paths, SVG, in text and vars.
+- [ ] "Save to...": rotate while the system picker is open.
+- [ ] "Don't keep activities" / process killed in background: return to the game.
+- [ ] Overwrite a long save with a shorter one and load it.
 - [ ] Compare turn time (action → UI refresh) on the same game/device against
       Questopia 3.19.4. Record the difference in the stage report.
 
