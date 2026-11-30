@@ -71,7 +71,8 @@ public class GameMainFragment extends Fragment {
         mainDescView.addJavascriptInterface(new Object() {
             @JavascriptInterface
             public void onClickImage(String src) {
-                viewModel.showPicture(viewModel.getImageAbsolutePath(src));
+                var path = viewModel.getImageAbsolutePath(src);
+                if (path != null) viewModel.showPicture(path);
             }
         } , "img");
         if (viewModel.getSettingsController().isUseAutoscroll) {
