@@ -513,7 +513,10 @@ public class GameActivity extends AppCompatActivity implements
             runOnUiThread(() -> showMessageDialog(inputString, latch));
         } else {
             var manager = getFragManager();
-            if (manager == null) return;
+            if (manager == null) {
+                latch.countDown();
+                return;
+            }
 
             var config = libQpProxy.getGameState().interfaceConfig;
             var processedMsg = config.useHtml ? htmlProcessor.removeHTMLTags(inputString) : inputString;
@@ -542,7 +545,10 @@ public class GameActivity extends AppCompatActivity implements
             runOnUiThread(() -> showInputDialog(inputString, inputQueue));
         } else {
             var manager = getFragManager();
-            if (manager == null) return;
+            if (manager == null) {
+                inputQueue.offer("");
+                return;
+            }
 
             var config = libQpProxy.getGameState().interfaceConfig;
             var message = config.useHtml ? htmlProcessor.removeHTMLTags(inputString) : inputString;
@@ -561,7 +567,7 @@ public class GameActivity extends AppCompatActivity implements
             }
             dialogFragment.setCancelable(false);
             dialogFragment.show(manager , "inputDialogFragment");
-            gameViewModel.outputTextObserver.observeForever(inputQueue::add);
+            gameViewModel.outputTextObserver.observeForever(inputQueue::offer);
         }
     }
 
@@ -571,7 +577,10 @@ public class GameActivity extends AppCompatActivity implements
             runOnUiThread(() -> showExecutorDialog(inputString, inputQueue));
         } else {
             var manager = getFragManager();
-            if (manager == null) return;
+            if (manager == null) {
+                inputQueue.offer("");
+                return;
+            }
 
             var config = libQpProxy.getGameState().interfaceConfig;
             var message = config.useHtml ? htmlProcessor.removeHTMLTags(inputString) : inputString;
@@ -590,7 +599,7 @@ public class GameActivity extends AppCompatActivity implements
             }
             dialogFragment.setCancelable(false);
             dialogFragment.show(manager , "executorDialogFragment");
-            gameViewModel.outputTextObserver.observeForever(inputQueue::add);
+            gameViewModel.outputTextObserver.observeForever(inputQueue::offer);
         }
     }
 
@@ -600,7 +609,10 @@ public class GameActivity extends AppCompatActivity implements
             runOnUiThread(() -> showMenuDialog(items, resultQueue));
         } else {
             var manager = getFragManager();
-            if (manager == null) return;
+            if (manager == null) {
+                resultQueue.offer(-1);
+                return;
+            }
 
             if (gameViewModel.outputIntObserver.hasObservers()) {
                 gameViewModel.outputIntObserver = new MutableLiveData<>();
@@ -610,7 +622,7 @@ public class GameActivity extends AppCompatActivity implements
             dialogFragment.setItems(items);
             dialogFragment.setCancelable(false);
             dialogFragment.show(manager , "showMenuDialogFragment");
-            gameViewModel.outputIntObserver.observeForever(resultQueue::add);
+            gameViewModel.outputIntObserver.observeForever(resultQueue::offer);
         }
     }
 

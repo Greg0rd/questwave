@@ -37,6 +37,8 @@ import com.anggrayudi.storage.file.DocumentFileType;
 
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.PendingAnswer;
+import com.questwave.player.model.libQP.GameState;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.libQP.RefreshInterfaceRequest;
 import com.questwave.player.model.libQP.WindowType;
@@ -63,6 +65,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     private String fullPathGameDir;
 
     private boolean handlerIsDone = true;
+    private final PendingAnswer pendingAnswer = new PendingAnswer();
 
     public ObservableField<GameActivity> gameActivityObservableField =
             new ObservableField<>();
@@ -164,8 +167,15 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         return controllerObserver;
     }
 
+    // The engine thread may still be refreshing after stopLibQsp() cleared libQpProxy,
+    // so go through the application-wide proxy. Unlike getLibQspProxy() this does not
+    // re-attach this view model as the game interface.
+    private GameState gameState() {
+        return questwaveApplication.getLibQspProxy().getGameState();
+    }
+
     public int getTextColor() {
-        var config = libQpProxy.getGameState().interfaceConfig;
+        var config = gameState().interfaceConfig;
         if (getSettingsController().isUseGameTextColor && config.fontColor != 0) {
             return convertRGBAToBGRA(config.fontColor);
         } else {
@@ -174,7 +184,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     public int getBackgroundColor() {
-        var config = libQpProxy.getGameState().interfaceConfig;
+        var config = gameState().interfaceConfig;
         if (getSettingsController().isUseGameBackgroundColor && config.backColor != 0) {
             return convertRGBAToBGRA(config.backColor);
         } else {
@@ -183,7 +193,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     public int getLinkColor() {
-        var config = libQpProxy.getGameState().interfaceConfig;
+        var config = gameState().interfaceConfig;
         if (getSettingsController().isUseGameLinkColor && config.linkColor != 0) {
             return convertRGBAToBGRA(config.linkColor);
         } else {
@@ -192,13 +202,13 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     public int getFontSize() {
-        var config = libQpProxy.getGameState().interfaceConfig;
+        var config = gameState().interfaceConfig;
         return getSettingsController().isUseGameFont && config.fontSize != 0 ?
                 config.fontSize : getSettingsController().fontSize;
     }
 
     public String getHtml(String str) {
-        var config = libQpProxy.getGameState().interfaceConfig;
+        var config = gameState().interfaceConfig;
         return config.useHtml ?
                 getHtmlProcessor().convertQspHtmlToWebViewHtml(str) :
                 getHtmlProcessor().convertQspStringToWebViewHtml(str);
@@ -262,7 +272,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     private void refreshMainDesc() {
-        var mainDesc = getHtml(getLibQspProxy().getGameState().mainDesc);
+        var mainDesc = getHtml(gameState().mainDesc);
         if (!mainDesc.isBlank()) {
             getGameActivity().warnUser(GameActivity.TAB_MAIN_DESC_AND_ACTIONS);
         }
@@ -270,7 +280,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     private void refreshVarsDesc() {
-        var varsDesc = getHtml(getLibQspProxy().getGameState().varsDesc);
+        var varsDesc = getHtml(gameState().varsDesc);
         if (!varsDesc.isBlank()) {
             getGameActivity().warnUser(GameActivity.TAB_VARS_DESC);
         }
@@ -284,7 +294,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         actionsRecycler.setTextColor(getTextColor());
         actionsRecycler.setLinkTextColor(getLinkColor());
         actionsRecycler.setBackgroundColor(getBackgroundColor());
-        actionsRecycler.submitList(libQpProxy.getGameState().actions);
+        actionsRecycler.submitList(gameState().actions);
         actionLiveData.postValue(actionsRecycler);
         int count = actionsRecycler.getItemCount();
         isActionVisible.set(showActions && count > 0);
@@ -298,11 +308,13 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         objectsRecycler.setTextColor(getTextColor());
         objectsRecycler.setLinkTextColor(getLinkColor());
         objectsRecycler.setBackgroundColor(getBackgroundColor());
-        objectsRecycler.submitList(libQpProxy.getGameState().objects);
+        objectsRecycler.submitList(gameState().objects);
         objectLiveData.postValue(objectsRecycler);
     }
 
     public void setCallback () {
+        // Never schedule a second chain: it would run the counter twice as often.
+        counterHandler.removeCallbacks(counterTask);
         counterHandler.postDelayed(counterTask, counterInterval);
     }
 
@@ -322,6 +334,9 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     @Override
     protected void onCleared() {
         super.onCleared();
+        // The screen is gone: do not leave the engine thread waiting for a dialog.
+        pendingAnswer.close();
+        counterHandler.removeCallbacks(counterTask);
         preferences.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener);
     }
 
@@ -444,6 +459,12 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     @Override
+    public void onGameStateChanged() {
+        var activity = getGameActivity();
+        activity.runOnUiThread(activity::invalidateOptionsMenu);
+    }
+
+    @Override
     public void showError(final String message) {
         getGameActivity().showSimpleDialog(message , GameDialogType.ERROR_DIALOG);
     }
@@ -458,12 +479,15 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         assertNonUiThread();
 
         final var latch = new CountDownLatch(1);
+        if (!pendingAnswer.register(latch::countDown)) return;
         getGameActivity().showMessageDialog(message, latch);
         try {
             latch.await();
         } catch (InterruptedException ex) {
             var errorMessage = getGameActivity().getString(R.string.waitingError);
             showError(errorMessage+"\n"+ex);
+        } finally {
+            pendingAnswer.clear();
         }
     }
 
@@ -472,6 +496,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         assertNonUiThread();
 
         final var inputQueue = new ArrayBlockingQueue<String>(1);
+        if (!pendingAnswer.register(() -> inputQueue.offer(""))) return "";
         getGameActivity().showInputDialog(prompt, inputQueue);
         try {
             return inputQueue.take();
@@ -479,6 +504,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             var errorMessage = getGameActivity().getString(R.string.waitingInputError);
             showError(errorMessage+"\n"+ex);
             return "";
+        } finally {
+            pendingAnswer.clear();
         }
     }
 
@@ -487,6 +514,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         assertNonUiThread();
 
         final var inputQueue = new ArrayBlockingQueue<String>(1);
+        if (!pendingAnswer.register(() -> inputQueue.offer(""))) return "";
         getGameActivity().showExecutorDialog(text, inputQueue);
         try {
             return inputQueue.take();
@@ -494,6 +522,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             var errorMessage = getGameActivity().getString(R.string.waitingInputError);
             showError(errorMessage+ex);
             return "";
+        } finally {
+            pendingAnswer.clear();
         }
     }
 
@@ -502,11 +532,12 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         assertNonUiThread();
 
         final var resultQueue = new ArrayBlockingQueue<Integer>(1);
-        final var currentItems = libQpProxy.getGameState().menuItems;
+        final var currentItems = gameState().menuItems;
         final var newItems = new ArrayList<String>();
         for (var item : currentItems) {
             newItems.add(item.name);
         }
+        if (!pendingAnswer.register(() -> resultQueue.offer(-1))) return -1;
         getGameActivity().showMenuDialog(newItems, resultQueue);
         try {
             return resultQueue.take();
@@ -514,6 +545,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             var errorMessage = getGameActivity().getString(R.string.waitingError);
             showError(errorMessage+"\n"+ex);
             return -1;
+        } finally {
+            pendingAnswer.clear();
         }
     }
 
@@ -544,7 +577,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     public void doWithCounterDisabled(Runnable runnable) {
         counterHandler.removeCallbacks(counterTask);
         runnable.run();
-        counterHandler.postDelayed(counterTask, counterInterval);
+        setCallback();
     }
     // endregion GameInterface
 }
