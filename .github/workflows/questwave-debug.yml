@@ -3,7 +3,10 @@ name: Questwave debug APK
 on:
   workflow_dispatch:
   push:
-    branches: [ feature/questwave-qsp-5.9.5 ]
+    branches: [ feature/questwave-qsp-5.9.5, 'claude/**' ]
+
+permissions:
+  contents: read
 
 jobs:
   build-debug:
@@ -20,6 +23,10 @@ jobs:
 
       - name: Set up Android SDK
         uses: android-actions/setup-android@v3
+        with:
+          # The default package list asks for the obsolete 'tools' package,
+          # which makes sdkmanager fail before the build starts.
+          packages: 'platform-tools'
 
       - name: Install NDK 27.3 and CMake 3.22.1
         run: |
@@ -27,6 +34,9 @@ jobs:
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
+
+      - name: Run unit tests
+        run: ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
 
       - name: Build debug APK
         run: ./gradlew :app:assembleDebug --no-daemon --console=plain
