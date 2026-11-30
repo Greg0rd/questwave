@@ -20,6 +20,7 @@ import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
+import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -122,6 +123,14 @@ public class GameActivity extends AppCompatActivity implements
         gameViewModel.gameActivityObservableField.set(this);
         settingsController = gameViewModel.getSettingsController();
 
+        // A restored activity without a running engine means the process was killed:
+        // there is no game to show, so go back to the list.
+        if (savedInstanceState != null && !gameViewModel.getLibQspProxy().isStarted()) {
+            Toast.makeText(this, R.string.gameClosedBySystem, Toast.LENGTH_LONG).show();
+            finish();
+            return;
+        }
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
             // Prevent jumping of the player on devices with cutout
             getWindow().getAttributes().layoutInDisplayCutoutMode =
@@ -215,6 +224,12 @@ public class GameActivity extends AppCompatActivity implements
         if (savedInstanceState != null) {
             restartServices();
             initControls();
+            slotAction = savedInstanceState.getInt("savedSlotAction", LOAD);
+            gameViewModel.setCounterInterval(
+                    savedInstanceState.getInt("savedCounterInterval", gameViewModel.getCounterInterval()));
+            gameViewModel.setActionsVisible(
+                    savedInstanceState.getBoolean("savedShowActions", true));
+            gameViewModel.showCurrentStateIfEmpty();
             setActiveTab(savedInstanceState.getInt("savedActiveTab"));
         } else {
             initServices();
@@ -229,6 +244,10 @@ public class GameActivity extends AppCompatActivity implements
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putInt("savedActiveTab" , activeTab);
+        // The system file picker may outlive this instance: remember what it was opened for.
+        outState.putInt("savedSlotAction" , slotAction);
+        outState.putInt("savedCounterInterval" , gameViewModel.getCounterInterval());
+        outState.putBoolean("savedShowActions" , gameViewModel.isActionsShown());
     }
 
     @Override
@@ -339,6 +358,7 @@ public class GameActivity extends AppCompatActivity implements
     }
 
     private void restartServices() {
+        gameViewModel.setFullPathGameDir(getIntent().getStringExtra("gameDirUri"));
         htmlProcessor = gameViewModel.getHtmlProcessor();
         audioPlayer = gameViewModel.getAudioPlayer();
         libQpProxy = gameViewModel.getLibQspProxy();
@@ -417,7 +437,10 @@ public class GameActivity extends AppCompatActivity implements
 
     @Override
     protected void onDestroy() {
-        libQpProxy.setGameInterface(null);
+        // Null when onCreate() bailed out early.
+        if (libQpProxy != null) {
+            libQpProxy.setGameInterface(null);
+        }
         gameViewModel.removeCallback();
         super.onDestroy();
         Log.i(TAG,"Game destroyed");
@@ -455,6 +478,17 @@ public class GameActivity extends AppCompatActivity implements
         }
     }
 
+    // Engine events can arrive while the activity is in the background, where
+    // DialogFragment.show() throws IllegalStateException.
+    private static void showAllowingStateLoss(@NonNull FragmentManager manager,
+                                              @NonNull DialogFragment dialog,
+                                              @NonNull String tag) {
+        manager.beginTransaction()
+                .setReorderingAllowed(true)
+                .add(dialog , tag)
+                .commitAllowingStateLoss();
+    }
+
     private void promptCloseGame() {
         if (!isMainThread()) {
             runOnUiThread(this::promptCloseGame);
@@ -489,19 +523,19 @@ public class GameActivity extends AppCompatActivity implements
                     var dialogFragment = new GameDialogFrags();
                     dialogFragment.setDialogType(GameDialogType.ERROR_DIALOG);
                     dialogFragment.setMessage(inputString);
-                    dialogFragment.show(manager , "errorDialogFragment");
+                    showAllowingStateLoss(manager , dialogFragment , "errorDialogFragment");
                 }
                 case IMAGE_DIALOG -> {
                     var dialogFragment = new GameDialogFrags();
                     dialogFragment.setDialogType(GameDialogType.IMAGE_DIALOG);
                     dialogFragment.pathToImage.set(inputString);
-                    dialogFragment.show(manager , "imageDialogFragment");
+                    showAllowingStateLoss(manager , dialogFragment , "imageDialogFragment");
                 }
                 case LOAD_DIALOG -> {
                     var dialogFragment = new GameDialogFrags();
                     dialogFragment.setDialogType(GameDialogType.LOAD_DIALOG);
                     dialogFragment.setCancelable(true);
-                    dialogFragment.show(manager , "loadGameDialogFragment");
+                    showAllowingStateLoss(manager , dialogFragment , "loadGameDialogFragment");
                 }
             }
         }
@@ -530,7 +564,7 @@ public class GameActivity extends AppCompatActivity implements
             dialogFragment.setDialogType(GameDialogType.MESSAGE_DIALOG);
             dialogFragment.setProcessedMsg(processedMsg);
             dialogFragment.setCancelable(false);
-            dialogFragment.show(manager , "showMessageDialogFragment");
+            showAllowingStateLoss(manager , dialogFragment , "showMessageDialogFragment");
             gameViewModel.outputBooleanObserver.observeForever(aBoolean -> {
                 if (aBoolean) {
                     latch.countDown();
@@ -566,7 +600,7 @@ public class GameActivity extends AppCompatActivity implements
                 dialogFragment.setMessage(message);
             }
             dialogFragment.setCancelable(false);
-            dialogFragment.show(manager , "inputDialogFragment");
+            showAllowingStateLoss(manager , dialogFragment , "inputDialogFragment");
             gameViewModel.outputTextObserver.observeForever(inputQueue::offer);
         }
     }
@@ -598,7 +632,7 @@ public class GameActivity extends AppCompatActivity implements
                 dialogFragment.setMessage(message);
             }
             dialogFragment.setCancelable(false);
-            dialogFragment.show(manager , "executorDialogFragment");
+            showAllowingStateLoss(manager , dialogFragment , "executorDialogFragment");
             gameViewModel.outputTextObserver.observeForever(inputQueue::offer);
         }
     }
@@ -621,7 +655,7 @@ public class GameActivity extends AppCompatActivity implements
             dialogFragment.setDialogType(GameDialogType.MENU_DIALOG);
             dialogFragment.setItems(items);
             dialogFragment.setCancelable(false);
-            dialogFragment.show(manager , "showMenuDialogFragment");
+            showAllowingStateLoss(manager , dialogFragment , "showMenuDialogFragment");
             gameViewModel.outputIntObserver.observeForever(resultQueue::offer);
         }
     }
@@ -748,7 +782,9 @@ public class GameActivity extends AppCompatActivity implements
             }
             case SAVE -> {
                 mIntent = new Intent(Intent.ACTION_CREATE_DOCUMENT);
-                var extraValue = libQpProxy.getGameState().gameFile + ".sav";
+                var gameFile = libQpProxy.getGameState().gameFile;
+                var fileName = gameFile != null ? gameFile.getName() : null;
+                var extraValue = (fileName != null ? fileName : "game") + ".sav";
                 mIntent.putExtra(Intent.EXTRA_TITLE , extraValue);
                 mIntent.setType("application/octet-stream");
                 this.slotAction = slotAction;

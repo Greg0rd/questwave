@@ -123,7 +123,33 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     public AudioPlayer getAudioPlayer() {
-        return audioPlayer;
+        // Also needed by a restored activity whose new view model never called startAudio().
+        return questwaveApplication.getAudioPlayer();
+    }
+
+    public int getCounterInterval() {
+        return counterInterval;
+    }
+
+    public boolean isActionsShown() {
+        return showActions;
+    }
+
+    public void setActionsVisible(boolean visible) {
+        showActions = visible;
+    }
+
+    /**
+     * Fills a newly created view model from an already running game; the engine only
+     * reports changes, so the screen would otherwise stay blank until the next one.
+     */
+    public void showCurrentStateIfEmpty() {
+        if (mainDescLiveData.getValue() != null || !gameState().gameRunning) return;
+        updatePageTemplate();
+        mainDescLiveData.setValue(
+                pageTemplate.replace("REPLACETEXT", getHtml(gameState().mainDesc)));
+        varsDescLiveData.setValue(
+                pageTemplate.replace("REPLACETEXT", getHtml(gameState().varsDesc)));
     }
 
     public LibQpProxy getLibQspProxy() {
@@ -346,7 +372,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     public void stopAudio () {
-        audioPlayer.stop();
+        getAudioPlayer().stop();
         audioPlayer = null;
     }
 

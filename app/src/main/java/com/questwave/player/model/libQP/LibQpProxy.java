@@ -17,6 +17,12 @@ public interface LibQpProxy {
      */
     void stop();
 
+    /**
+     * @return <code>true</code> between {@link #start()} and {@link #stop()}.
+     * Main thread only. It is <code>false</code> again after the process is recreated.
+     */
+    boolean isStarted();
+
     void enableDebugMode (boolean isDebug);
 
     String getVersionQSP();
