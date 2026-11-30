@@ -25,6 +25,7 @@
     <!-- Dialog Error -->
         <string name="error">Ошибка</string>
         <string name="gameLoadFailed">Не удалось открыть игру. Проверьте, что её файлы на месте и доступны.</string>
+        <string name="gameClosedBySystem">Игра была закрыта системой. Откройте её снова и загрузите сохранение.</string>
         <string name="saveFailed">Игра не сохранена: не удалось записать файл.</string>
         <string name="loadSaveFailed">Не удалось прочитать файл сохранения.</string>
         <string name="incompatibleSave">Файл сохранения несовместим с движком QSP 5.9.5 или повреждён. Загрузка отменена.</string>

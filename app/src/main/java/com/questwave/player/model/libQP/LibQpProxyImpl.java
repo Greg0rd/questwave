@@ -250,6 +250,12 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         });
     }
 
+    @Override
+    public boolean isStarted() {
+        throwIfNotMainThread();
+        return isStarted;
+    }
+
     public void enableDebugMode (boolean isDebug) {
         runOnQspThread(() -> nativeMethods.QSPEnableDebugMode(isDebug));
     }

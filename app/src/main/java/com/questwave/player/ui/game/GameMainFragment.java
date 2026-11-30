@@ -30,6 +30,7 @@ public class GameMainFragment extends Fragment {
     private final Runnable onScroll = new Runnable() {
         @Override
         public void run() {
+            if (!isAdded()) return;
             if (mainDescView.getContentHeight()
                     * getResources().getDisplayMetrics().density
                     >= mainDescView.getScrollY()) {
@@ -112,6 +113,12 @@ public class GameMainFragment extends Fragment {
             gameMainBinding.getRoot().refreshDrawableState();
         });
         return gameMainBinding.getRoot();
+    }
+
+    @Override
+    public void onDestroyView() {
+        mainDescView.removeCallbacks(onScroll);
+        super.onDestroyView();
     }
 
     @Override
