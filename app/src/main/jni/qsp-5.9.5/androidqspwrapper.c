@@ -136,15 +136,6 @@ static jstring adapterNewString(JNIEnv *env, QSPString s)
     return (*env)->NewString(env, (const jchar *)s.Str, (jsize)(s.End - s.Str));
 }
 
-/* Same, but preserves the "no file name" case used by LOADGAME/SAVEGAME
- * without arguments. Java turns null into the file picker. */
-static jstring adapterNewStringOrNull(JNIEnv *env, QSPString s)
-{
-    if (!s.Str || !s.End || s.End <= s.Str)
-        return NULL;
-    return (*env)->NewString(env, (const jchar *)s.Str, (jsize)(s.End - s.Str));
-}
-
 /* Copies a Java string into a newly allocated, NUL-terminated QSP_CHAR
  * buffer. Caller frees. */
 static QSP_CHAR *adapterCopyJavaString(JNIEnv *env, jstring js, int *lengthOut)
@@ -383,6 +374,25 @@ static QSP_CHAR *adapterResolvePath(QSPString file)
     return result;
 }
 
+/* Questopia's 5.7 engine handed Java full paths for media files, images and
+ * named save files (quest directory + the string from the game script). 5.9.5
+ * passes the script string unchanged, so the adapter has to resolve it. Empty
+ * strings stay empty ("close picture", "close all files", "no image").
+ * Returns NULL only if the Java string cannot be allocated or, with
+ * emptyAsNull, when there is no file name at all. */
+static jstring adapterNewPathString(JNIEnv *env, QSPString file, int emptyAsNull)
+{
+    QSP_CHAR *resolved = adapterResolvePath(file);
+    jstring value;
+
+    if (!resolved)
+        return emptyAsNull ? NULL : adapterNewString(env, file);
+
+    value = adapterNewString(env, QSPStringFromC(resolved));
+    free(resolved);
+    return value;
+}
+
 /* ------------------------------------------------------------------------- */
 /* Java callbacks (engine -> Java)                                           */
 /* ------------------------------------------------------------------------- */
@@ -393,7 +403,7 @@ static void adapterCallShowPicture(QSPString file)
     jstring value;
 
     if (!env || !g_callbacks) return;
-    value = adapterNewString(env, file);
+    value = adapterNewPathString(env, file, 0);
     (*env)->CallVoidMethod(env, g_callbacks, g_mShowPicture, value);
     (*env)->DeleteLocalRef(env, value);
     adapterClearException(env);
@@ -425,7 +435,7 @@ static void adapterCallPlayFile(QSPString file, int volume)
     jstring value;
 
     if (!env || !g_callbacks) return;
-    value = adapterNewString(env, file);
+    value = adapterNewPathString(env, file, 0);
     (*env)->CallVoidMethod(env, g_callbacks, g_mPlayFile, value, (jint)volume);
     (*env)->DeleteLocalRef(env, value);
     adapterClearException(env);
@@ -438,7 +448,7 @@ static QSP_BOOL adapterCallIsPlayingFile(QSPString file)
     jboolean result = JNI_FALSE;
 
     if (!env || !g_callbacks) return QSP_FALSE;
-    value = adapterNewString(env, file);
+    value = adapterNewPathString(env, file, 0);
     result = (*env)->CallBooleanMethod(env, g_callbacks, g_mIsPlayingFile, value);
     (*env)->DeleteLocalRef(env, value);
     adapterClearException(env);
@@ -451,7 +461,7 @@ static void adapterCallCloseFile(QSPString file)
     jstring value;
 
     if (!env || !g_callbacks) return;
-    value = adapterNewString(env, file);
+    value = adapterNewPathString(env, file, 0);
     (*env)->CallVoidMethod(env, g_callbacks, g_mCloseFile, value);
     (*env)->DeleteLocalRef(env, value);
     adapterClearException(env);
@@ -463,7 +473,7 @@ static void adapterCallOpenGameStatus(QSPString file)
     jstring value;
 
     if (!env || !g_callbacks) return;
-    value = adapterNewStringOrNull(env, file);
+    value = adapterNewPathString(env, file, 1);
     (*env)->CallVoidMethod(env, g_callbacks, g_mOpenGame, value);
     if (value) (*env)->DeleteLocalRef(env, value);
     adapterClearException(env);
@@ -475,7 +485,7 @@ static void adapterCallSaveGameStatus(QSPString file)
     jstring value;
 
     if (!env || !g_callbacks) return;
-    value = adapterNewStringOrNull(env, file);
+    value = adapterNewPathString(env, file, 1);
     (*env)->CallVoidMethod(env, g_callbacks, g_mSaveGame, value);
     if (value) (*env)->DeleteLocalRef(env, value);
     adapterClearException(env);
@@ -554,7 +564,7 @@ static int adapterCallShowMenu(QSPListItem *items, int count)
     for (i = 0; i < count; ++i)
     {
         jstring name = adapterNewString(env, items[i].Name);
-        jstring image = adapterNewString(env, items[i].Image);
+        jstring image = adapterNewPathString(env, items[i].Image, 0);
         (*env)->CallVoidMethod(env, g_callbacks, g_mAddMenuItem, name, image);
         (*env)->DeleteLocalRef(env, name);
         (*env)->DeleteLocalRef(env, image);
@@ -1124,7 +1134,7 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPGetActionData(JNIEnv *env
     if (!result) return NULL;
 
     name = adapterNewString(env, items[ind].Name);
-    image = adapterNewString(env, items[ind].Image);
+    image = adapterNewPathString(env, items[ind].Image, 0);
     (*env)->SetObjectField(env, result, g_actionName, name);
     (*env)->SetObjectField(env, result, g_actionImage, image);
     (*env)->DeleteLocalRef(env, name);
@@ -1188,7 +1198,7 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPGetObjectData(JNIEnv *env
     if (!result) return NULL;
 
     name = adapterNewString(env, item.Title);
-    image = adapterNewString(env, item.Image);
+    image = adapterNewPathString(env, item.Image, 0);
     (*env)->SetObjectField(env, result, g_objectName, name);
     (*env)->SetObjectField(env, result, g_objectImage, image);
     (*env)->DeleteLocalRef(env, name);
