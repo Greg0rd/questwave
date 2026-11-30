@@ -3,7 +3,31 @@ package com.questwave.player.helpers.utils;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
+import java.util.ArrayDeque;
+
 public final class PathUtil {
+    /**
+     * Normalises a path which must stay inside a root folder, such as a resource
+     * requested by game HTML. Both separators are accepted.
+     *
+     * @return the relative path without empty, "." and ".." segments, or <code>null</code>
+     * if there is nothing left, or the path would leave the root
+     */
+    @Nullable
+    public static String normalizeInsideRoot(@Nullable String path) {
+        if (path == null || path.indexOf('\0') >= 0) return null;
+        var segments = new ArrayDeque<String>();
+        for (var segment : path.replace('\\', '/').split("/")) {
+            if (segment.isEmpty() || segment.equals(".")) continue;
+            if (segment.equals("..")) {
+                if (segments.pollLast() == null) return null;
+            } else {
+                segments.addLast(segment);
+            }
+        }
+        return segments.isEmpty() ? null : String.join("/", segments);
+    }
+
     @NonNull
     public static String normalizeFolderName(@NonNull String name) {
         var result = name.endsWith("...") ? name.substring(0, name.length() - 3) : name;
