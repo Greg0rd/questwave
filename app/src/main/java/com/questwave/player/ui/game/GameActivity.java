@@ -351,6 +351,7 @@ public class GameActivity extends AppCompatActivity implements
 
     private void initServices() {
         gameViewModel.startAudio();
+        gameViewModel.attachAudioListener();
         gameViewModel.startLibQsp();
         htmlProcessor = gameViewModel.getHtmlProcessor();
         audioPlayer = gameViewModel.getAudioPlayer();
@@ -359,6 +360,7 @@ public class GameActivity extends AppCompatActivity implements
 
     private void restartServices() {
         gameViewModel.setFullPathGameDir(getIntent().getStringExtra("gameDirUri"));
+        gameViewModel.attachAudioListener();
         htmlProcessor = gameViewModel.getHtmlProcessor();
         audioPlayer = gameViewModel.getAudioPlayer();
         libQpProxy = gameViewModel.getLibQspProxy();
@@ -458,9 +460,10 @@ public class GameActivity extends AppCompatActivity implements
         super.onResume();
         settingsController = gameViewModel.getSettingsController();
         applySettings();
+        // Set up audio even while the game is still loading, or it would stay muted.
+        audioPlayer.setSoundEnabled(settingsController.isSoundEnabled);
+        audioPlayer.resume();
         if (libQpProxy.getGameState().gameRunning) {
-            audioPlayer.setSoundEnabled(settingsController.isSoundEnabled);
-            audioPlayer.resume();
             gameViewModel.setCallback();
         }
     }
