@@ -15,13 +15,13 @@ import android.os.Build;
 import android.os.Bundle;
 import android.text.format.DateFormat;
 import android.util.Log;
-import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Toast;
 
+import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
@@ -153,6 +153,13 @@ public class GameActivity extends AppCompatActivity implements
         if (navFragment != null) {
             navController = navFragment.getNavController();
         }
+        // Back always asks whether to close the game.
+        getOnBackPressedDispatcher().addCallback(this , new OnBackPressedCallback(true) {
+            @Override
+            public void handleOnBackPressed() {
+                promptCloseGame();
+            }
+        });
 
         navigationView = activityGameBinding.bottomNavigationView;
         navigationView.setOnItemSelectedListener(item -> {
@@ -672,16 +679,6 @@ public class GameActivity extends AppCompatActivity implements
             showAllowingStateLoss(manager , dialogFragment , "showMenuDialogFragment");
             gameViewModel.outputIntObserver.observeForever(resultQueue::offer);
         }
-    }
-
-    @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK
-                && event.getRepeatCount() == 0) {
-            promptCloseGame();
-            return true;
-        }
-        return super.onKeyDown(keyCode, event);
     }
 
     @Override

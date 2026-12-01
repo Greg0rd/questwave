@@ -27,6 +27,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.app.AppCompatDelegate;
+import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.view.ActionMode;
 import androidx.cardview.widget.CardView;
 import androidx.core.app.ActivityCompat;
@@ -200,6 +201,8 @@ public class StockActivity extends AppCompatActivity implements
         if (navFragment != null) {
             navController = navFragment.getNavController();
         }
+        // Registered after the NavHostFragment exists, so it is asked first.
+        getOnBackPressedDispatcher().addCallback(this , backCallback);
     }
 
     @Override
@@ -253,23 +256,29 @@ public class StockActivity extends AppCompatActivity implements
         return true;
     }
 
-    @Override
-    public void onBackPressed() {
-        if (getSupportActionBar() != null) {
-            getSupportActionBar().setDisplayHomeAsUpEnabled(false);
-        }
-        if (navController.getCurrentDestination() != null) {
-            if (Objects.equals(navController.getCurrentDestination().getLabel()
-                    , "StockRecyclerFragment")) {
-                super.onBackPressed();
-            } else {
+    private final OnBackPressedCallback backCallback = new OnBackPressedCallback(true) {
+        @Override
+        public void handleOnBackPressed() {
+            if (actionMode != null) {
+                actionMode.finish();
+                return;
+            }
+            if (getSupportActionBar() != null) {
+                getSupportActionBar().setDisplayHomeAsUpEnabled(false);
+            }
+            var destination = navController == null ? null : navController.getCurrentDestination();
+            if (destination != null && destination.getId() != R.id.stockRecyclerFragment) {
                 stockViewModel.isHideFAB.set(false);
                 navController.popBackStack();
+            } else {
+                // On the game list (or before the graph is ready): the default behaviour,
+                // which leaves the screen.
+                setEnabled(false);
+                getOnBackPressedDispatcher().onBackPressed();
+                setEnabled(true);
             }
-        } else {
-            super.onBackPressed();
         }
-    }
+    };
 
     private void loadSettings() {
         settingsController = stockViewModel.getSettingsController();
