@@ -88,6 +88,10 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             libQspLock.lock();
             try {
                 runnable.run();
+            } catch (RuntimeException ex) {
+                // Do not take the whole app down: the player may still be able to save.
+                Log.e(TAG ,"Engine command failed", ex);
+                showError(R.string.engineCommandFailed);
             } finally {
                 libQspLock.unlock();
             }
