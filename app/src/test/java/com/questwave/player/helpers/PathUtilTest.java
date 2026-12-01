@@ -1,9 +1,12 @@
 package com.questwave.player.helpers;
 
+import static com.questwave.player.helpers.utils.PathUtil.isInsideRoot;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeInsideRoot;
 import static com.questwave.player.helpers.utils.PathUtil.stripRootPrefix;
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 
 import org.junit.Test;
 
@@ -50,5 +53,21 @@ public class PathUtilTest {
         assertNull(normalizeInsideRoot("/"));
         assertNull(normalizeInsideRoot("img/.."));
         assertNull(normalizeInsideRoot("a\0.png"));
+    }
+
+    @Test
+    public void gameFilesMustStayUnderTheGameFolder() {
+        var root = "/storage/emulated/0/Games/demo";
+        assertTrue(isInsideRoot(root + "/img/a.png", root));
+        assertTrue(isInsideRoot(root + "/sub/../a.qsp", root));
+        assertTrue(isInsideRoot(root + "/a.qsp", root + "/"));
+        assertFalse(isInsideRoot(root + "/../other/a.png", root));
+        assertFalse(isInsideRoot(root + "/sub/../../demo2/a.png", root));
+        assertFalse(isInsideRoot("/storage/emulated/0/Games/demo2/a.png", root));
+        assertFalse(isInsideRoot(root, root));
+        assertFalse(isInsideRoot("img/a.png", root));
+        assertFalse(isInsideRoot(root + "/a.png", null));
+        assertFalse(isInsideRoot(root + "/a.png", ""));
+        assertFalse(isInsideRoot(null, root));
     }
 }

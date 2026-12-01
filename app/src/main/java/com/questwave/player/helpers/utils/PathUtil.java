@@ -29,6 +29,16 @@ public final class PathUtil {
     }
 
     /**
+     * @return whether a full path stays under the root folder once "." and ".." segments
+     * are resolved; <code>false</code> if the root is unknown
+     */
+    public static boolean isInsideRoot(@Nullable String path, @Nullable String rootPath) {
+        var normalized = normalizeInsideRoot(path);
+        var root = normalizeInsideRoot(rootPath);
+        return normalized != null && root != null && normalized.startsWith(root + "/");
+    }
+
+    /**
      * Game HTML may refer to a resource by its full path. Makes such a path relative
      * to the game folder; any other path is returned unchanged.
      *

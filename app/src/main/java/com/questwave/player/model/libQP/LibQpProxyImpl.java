@@ -4,6 +4,7 @@ import static com.questwave.player.helpers.utils.FileUtil.createFindDFile;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
 import static com.questwave.player.helpers.utils.FileUtil.findFileOrDirectory;
 import static com.questwave.player.helpers.utils.FileUtil.getFileContents;
+import static com.questwave.player.helpers.utils.PathUtil.isInsideRoot;
 import static com.questwave.player.helpers.utils.StringUtil.getStringOrEmpty;
 import static com.questwave.player.helpers.utils.StringUtil.isNotEmpty;
 import static com.questwave.player.helpers.utils.ThreadUtil.isSameThread;
@@ -58,6 +59,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     private final Context context;
     private final GameContentResolver gameContentResolver;
+    private String gameRootPath; // used on the engine thread only
+    private boolean blockedAccessReported;
     private final HtmlProcessor htmlProcessor;
     private final AudioPlayer audioPlayer;
 
@@ -98,6 +101,26 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         });
     }
 
+    /**
+     * Whether a path coming from game code may be opened. Games are limited to the
+     * folder they were started from; the player is told once per run.
+     */
+    private boolean isAllowedGameFile(String path) {
+        if (isInsideRoot(path, gameRootPath)) return true;
+
+        Log.w(TAG, "Blocked access to a file outside the game folder");
+        var inter = gameInterface;
+        if (inter != null && !blockedAccessReported) {
+            blockedAccessReported = true;
+            inter.showError(context.getString(R.string.outsideGameFolder, path));
+        }
+        return false;
+    }
+
+    private String allowedImage(String path) {
+        return isNotEmpty(path) && !isAllowedGameFile(path) ? "" : path;
+    }
+
     private boolean loadGameWorld() {
         byte[] gameData;
         var tempGameFile = documentWrap(gameState.gameFile);
@@ -118,6 +141,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         }
 
         var fileName = tempGameFile.getAbsolutePath(context);
+        // OPENQST may move the quest into a subfolder; the limit stays here.
+        gameRootPath = fileName.substring(0, Math.max(fileName.lastIndexOf('/'), 0));
+        blockedAccessReported = false;
         if (!nativeMethods.QSPLoadGameWorldFromData(gameData, gameData.length, fileName)) {
             showLastQspError();
             return false;
@@ -199,7 +225,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         for (int i = 0; i < count; ++i) {
             var actionData = (ActionData) nativeMethods.QSPGetActionData(i);
             var action = new QpListItem();
-            action.pathToImage = actionData.image;
+            action.pathToImage = allowedImage(actionData.image);
             action.text = gameState.interfaceConfig.useHtml ?
                     htmlProcessor.removeHTMLTags(actionData.name) : actionData.name;
             actions.add(action);
@@ -222,7 +248,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     object.pathToImage = String.valueOf(findFileOrDirectory(gameState.gameDir , objectResult.name));
                 }
             } else {
-                object.pathToImage = objectResult.image;
+                object.pathToImage = allowedImage(objectResult.image);
                 object.text = gameState.interfaceConfig.useHtml ?
                         htmlProcessor.removeHTMLTags(objectResult.name) : objectResult.name;
             }
@@ -532,7 +558,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     @Override
     public void ShowPicture(String path) {
         var inter = gameInterface;
-        if (inter != null && isNotEmpty(path)) {
+        if (inter != null && isNotEmpty(path) && isAllowedGameFile(path)) {
             inter.showPicture(path);
         }
     }
@@ -555,7 +581,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void PlayFile(String path, int volume) {
-        if (isNotEmpty(path)) {
+        if (isNotEmpty(path) && isAllowedGameFile(path)) {
             audioPlayer.playFile(path, volume);
         }
     }
@@ -580,7 +606,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         if (inter != null) {
             if (filename != null) {
                 var saveFile = new File(filename);
-                if (saveFile.exists()) {
+                if (isAllowedGameFile(filename) && saveFile.exists()) {
                     inter.doWithCounterDisabled(() -> loadGameState(Uri.fromFile(saveFile)));
                 }
             } else {
@@ -667,7 +693,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public byte[] GetFileContents(String path) {
-        return getFileContents(path);
+        // INCLIB and OPENQST; the engine reports a null result as a load error.
+        return isAllowedGameFile(path) ? getFileContents(path) : null;
     }
 
     @Override
