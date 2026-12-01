@@ -8,6 +8,7 @@ import android.os.Build;
 
 import androidx.documentfile.provider.DocumentFile;
 
+import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.libQP.LibQpProxyImpl;
 import com.questwave.player.model.service.AudioPlayer;
@@ -34,6 +35,9 @@ public class QuestwaveApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        if (BuildConfig.DEBUG) {
+            CrashReport.install(this);
+        }
         createNotificationChannels();
     }
 

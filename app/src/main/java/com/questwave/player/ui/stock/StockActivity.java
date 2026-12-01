@@ -42,6 +42,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.anggrayudi.storage.SimpleStorageHelper;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
+import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
@@ -195,6 +196,9 @@ public class StockActivity extends AppCompatActivity implements
         Log.i(TAG,"Stock Activity created");
 
         setContentView(activityStockBinding.getRoot());
+        if (BuildConfig.DEBUG) {
+            showCrashReportIfAny();
+        }
 
         var navFragment = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.stockFragHost);
         if (navFragment != null) {
@@ -319,6 +323,24 @@ public class StockActivity extends AppCompatActivity implements
 
     public void showFilePickerActivity(int requestCode , String[] mimeTypes) {
         storageHelper.openFilePicker(requestCode , false , mimeTypes);
+    }
+
+    private void showCrashReportIfAny() {
+        var report = CrashReport.collect(this);
+        if (report == null) return;
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle(R.string.crashReportTitle)
+                .setMessage(report)
+                .setCancelable(false)
+                .setPositiveButton(R.string.crashReportCopy , (dialog , which) -> {
+                    var clipboard = getSystemService(android.content.ClipboardManager.class);
+                    clipboard.setPrimaryClip(
+                            android.content.ClipData.newPlainText("Questwave" , report));
+                    CrashReport.markSeen(this);
+                })
+                .setNegativeButton(R.string.crashReportClose ,
+                        (dialog , which) -> CrashReport.markSeen(this))
+                .show();
     }
 
     public void startGameActivity(Intent intent) {
