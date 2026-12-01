@@ -441,7 +441,7 @@ public class GameActivity extends AppCompatActivity implements
     protected void onDestroy() {
         // Null when onCreate() bailed out early.
         if (libQpProxy != null) {
-            libQpProxy.setGameInterface(null);
+            libQpProxy.detachGameInterface(gameViewModel);
         }
         gameViewModel.removeCallback();
         super.onDestroy();
