@@ -31,6 +31,9 @@
         <string name="crashReportCopy">Copy</string>
         <string name="crashReportClose">Close</string>
         <string name="outsideGameFolder">The game tried to open a file outside its folder. Access was denied:\n%1$s</string>
+        <string name="fabMenuDescription">Add a game: show actions</string>
+        <string name="fabInstallDescription">Copy a game folder to the root folder</string>
+        <string name="fabRootFolderDescription">Choose the root folder with games</string>
         <string name="saveFailed">The game was not saved: the file could not be written.</string>
         <string name="loadSaveFailed">The save file could not be read.</string>
         <string name="incompatibleSave">This save file is incompatible with QSP 5.9.5 or corrupted. It was not loaded.</string>

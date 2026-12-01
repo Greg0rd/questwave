@@ -31,6 +31,9 @@
         <string name="crashReportCopy">Скопировать</string>
         <string name="crashReportClose">Закрыть</string>
         <string name="outsideGameFolder">Игра попыталась открыть файл вне своей папки. Доступ запрещён:\n%1$s</string>
+        <string name="fabMenuDescription">Добавить игру: показать действия</string>
+        <string name="fabInstallDescription">Скопировать папку с игрой в корневую папку</string>
+        <string name="fabRootFolderDescription">Выбрать корневую папку с играми</string>
         <string name="saveFailed">Игра не сохранена: не удалось записать файл.</string>
         <string name="loadSaveFailed">Не удалось прочитать файл сохранения.</string>
         <string name="incompatibleSave">Файл сохранения несовместим с движком QSP 5.9.5 или повреждён. Загрузка отменена.</string>

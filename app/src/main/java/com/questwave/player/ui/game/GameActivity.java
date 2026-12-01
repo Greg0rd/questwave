@@ -39,6 +39,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
+import androidx.navigation.NavOptions;
 import androidx.navigation.fragment.NavHostFragment;
 
 import com.anggrayudi.storage.SimpleStorageHelper;
@@ -384,22 +385,32 @@ public class GameActivity extends AppCompatActivity implements
         libQpProxy.runGame(gameId, gameTitle, gameDir, gameFile);
     }
 
+    private void openTab(int destinationId) {
+        // Tabs replace each other: keep only the start destination below the current tab,
+        // so switching tabs many times does not grow the back stack.
+        var options = new NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setPopUpTo(R.id.gameMainFragment , false)
+                .build();
+        navController.navigate(destinationId , null , options);
+    }
+
     private void setActiveTab(int tab) {
         switch (tab) {
             case TAB_MAIN_DESC_AND_ACTIONS -> {
-                navController.navigate(R.id.gameMainFragment);
+                openTab(R.id.gameMainFragment);
                 var badge = navigationView.getBadge(R.id.menu_mainDesc);
                 if (badge != null) navigationView.removeBadge(R.id.menu_mainDesc);
                 setTitle(getString(R.string.mainDescTitle));
             }
             case TAB_OBJECTS -> {
-                navController.navigate(R.id.gameObjectFragment);
+                openTab(R.id.gameObjectFragment);
                 var badge = navigationView.getBadge(R.id.menu_inventory);
                 if (badge != null) navigationView.removeBadge(R.id.menu_inventory);
                 setTitle(getString(R.string.inventoryTitle));
             }
             case TAB_VARS_DESC -> {
-                navController.navigate(R.id.gameVarsFragment);
+                openTab(R.id.gameVarsFragment);
                 var badge = navigationView.getBadge(R.id.menu_varsDesc);
                 if (badge != null) navigationView.removeBadge(R.id.menu_varsDesc);
                 setTitle(getString(R.string.varsDescTitle));
