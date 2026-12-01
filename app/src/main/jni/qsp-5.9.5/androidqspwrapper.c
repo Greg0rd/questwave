@@ -320,15 +320,35 @@ static QSP_CHAR *adapterDirName(const QSP_CHAR *path)
     }
 }
 
-static int adapterIsAbsolutePath(QSPString path)
+static int adapterIsSeparator(QSP_CHAR ch)
 {
-    if (!path.Str || !path.End || path.End <= path.Str) return 0;
-    if (path.Str[0] == L'/' || path.Str[0] == L'\\') return 1;
-    if ((path.End - path.Str) >= 2 && path.Str[1] == L':') return 1;
-    return 0;
+    return ch == L'/' || ch == L'\\';
 }
 
-/* Returns a newly allocated, NUL-terminated path with '/' separators. */
+/* Whether the string already is a full path to something under g_baseDir. */
+static int adapterStartsWithBaseDir(QSPString path)
+{
+    size_t length = 0;
+    size_t i;
+
+    while (g_baseDir[length]) ++length;
+    while (length > 0 && adapterIsSeparator(g_baseDir[length - 1])) --length;
+
+    if ((size_t)(path.End - path.Str) <= length || !adapterIsSeparator(path.Str[length]))
+        return 0;
+
+    for (i = 0; i < length; ++i)
+    {
+        if (path.Str[i] != g_baseDir[i] &&
+            !(adapterIsSeparator(path.Str[i]) && adapterIsSeparator(g_baseDir[i])))
+            return 0;
+    }
+    return 1;
+}
+
+/* Returns a newly allocated, NUL-terminated path with '/' separators.
+ * Like 5.7, a script string is always taken relative to the quest directory,
+ * even with a leading separator ("/img/a.png" is a file of the game). */
 static QSP_CHAR *adapterResolvePath(QSPString file)
 {
     size_t fileLength;
@@ -336,36 +356,27 @@ static QSP_CHAR *adapterResolvePath(QSPString file)
     size_t i;
     size_t offset = 0;
     QSP_CHAR *result;
+    const QSP_CHAR *start;
     int needsSeparator = 0;
 
     if (!file.Str || !file.End || file.End <= file.Str) return NULL;
-    fileLength = (size_t)(file.End - file.Str);
+    start = file.Str;
 
-    if (adapterIsAbsolutePath(file) || !g_baseDir || !g_baseDir[0])
+    if (g_baseDir && g_baseDir[0] && !adapterStartsWithBaseDir(file))
     {
-        result = (QSP_CHAR *)malloc((fileLength + 1) * sizeof(QSP_CHAR));
-        if (!result) return NULL;
-        memcpy(result, file.Str, fileLength * sizeof(QSP_CHAR));
-        result[fileLength] = 0;
-        for (i = 0; i < fileLength; ++i)
-            if (result[i] == L'\\') result[i] = L'/';
-        return result;
+        while (start < file.End && adapterIsSeparator(*start)) ++start;
+        while (g_baseDir[baseLength]) ++baseLength;
+        needsSeparator = !adapterIsSeparator(g_baseDir[baseLength - 1]);
     }
-
-    baseLength = (size_t)-1;
-    for (i = 0; g_baseDir[i]; ++i) { }
-    baseLength = i;
-
-    needsSeparator = (baseLength > 0 && g_baseDir[baseLength - 1] != L'/' &&
-                      g_baseDir[baseLength - 1] != L'\\');
+    fileLength = (size_t)(file.End - start);
 
     result = (QSP_CHAR *)malloc((baseLength + 1 + fileLength + 1) * sizeof(QSP_CHAR));
     if (!result) return NULL;
 
-    memcpy(result, g_baseDir, baseLength * sizeof(QSP_CHAR));
+    if (baseLength) memcpy(result, g_baseDir, baseLength * sizeof(QSP_CHAR));
     offset = baseLength;
     if (needsSeparator) result[offset++] = L'/';
-    memcpy(result + offset, file.Str, fileLength * sizeof(QSP_CHAR));
+    memcpy(result + offset, start, fileLength * sizeof(QSP_CHAR));
     offset += fileLength;
     result[offset] = 0;
 
