@@ -54,9 +54,6 @@ android {
     }
 
     ndkVersion = '27.3.13750724'
-    lint {
-        abortOnError false
-    }
     namespace 'com.questwave.player'
 }
 
