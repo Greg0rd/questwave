@@ -200,9 +200,6 @@ public class StockActivity extends AppCompatActivity implements
         if (navFragment != null) {
             navController = navFragment.getNavController();
         }
-        if (savedInstanceState == null) {
-            navController.navigate(R.id.stockRecyclerFragment);
-        }
     }
 
     @Override
@@ -250,7 +247,9 @@ public class StockActivity extends AppCompatActivity implements
             getSupportActionBar().setDisplayHomeAsUpEnabled(false);
         }
         stockViewModel.isHideFAB.set(false);
-        navController.popBackStack();
+        if (!isStockListShown()) {
+            navController.popBackStack();
+        }
         return true;
     }
 
@@ -282,36 +281,42 @@ public class StockActivity extends AppCompatActivity implements
         }
     }
 
+    private boolean isStockListShown() {
+        var destination = navController == null ? null : navController.getCurrentDestination();
+        return destination != null && destination.getId() == R.id.stockRecyclerFragment;
+    }
+
     public void showErrorDialog(String errorMessage) {
-        if (getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
-            var dialogFragments = new StockDialogFrags();
-            dialogFragments.setDialogType(StockDialogType.ERROR_DIALOG);
-            dialogFragments.setMessage(errorMessage);
-            var fragment = getSupportFragmentManager()
-                    .findFragmentByTag("errorDialogFragment");
-            if (fragment != null && fragment.isAdded()) {
-                fragment.onDestroy();
-            } else {
-                dialogFragments.show(getSupportFragmentManager() , "errorDialogFragment");
-            }
+        if (!getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return;
+        var fragmentManager = getSupportFragmentManager();
+        if (fragmentManager.isStateSaved()) return;
+        var dialogFragments = new StockDialogFrags();
+        dialogFragments.setDialogType(StockDialogType.ERROR_DIALOG);
+        dialogFragments.setMessage(errorMessage);
+        // The newest message replaces the previous one in a single transaction,
+        // so repeated errors never stack dialogs and no lifecycle method is called by hand.
+        var transaction = fragmentManager.beginTransaction();
+        var previous = fragmentManager.findFragmentByTag("errorDialogFragment");
+        if (previous != null) {
+            transaction.remove(previous);
         }
+        dialogFragments.show(transaction , "errorDialogFragment");
     }
 
     public void showDialogFragment (DialogFragment dialogFragment , StockDialogType dialogType) {
-        var fragment = getSupportFragmentManager()
-                .findFragmentByTag(dialogFragment.getTag());
-        if (fragment != null && fragment.isAdded()) {
-            fragment.onDestroy();
-        } else {
-            switch (dialogType) {
-                case EDIT_DIALOG ->
-                        dialogFragment.show(getSupportFragmentManager() , "editDialogFragment");
-                case INSTALL_DIALOG ->
-                        dialogFragment.show(getSupportFragmentManager() , "installDialogFragment");
-                case SELECT_DIALOG ->
-                        dialogFragment.show(getSupportFragmentManager() , "selectDialogFragment");
-            }
+        var tag = switch (dialogType) {
+            case EDIT_DIALOG -> "editDialogFragment";
+            case INSTALL_DIALOG -> "installDialogFragment";
+            case SELECT_DIALOG -> "selectDialogFragment";
+            default -> null;
+        };
+        if (tag == null) return;
+        var fragmentManager = getSupportFragmentManager();
+        // A second tap while the dialog is open (or being opened) must not open another one.
+        if (fragmentManager.isStateSaved() || fragmentManager.findFragmentByTag(tag) != null) {
+            return;
         }
+        dialogFragment.show(fragmentManager , tag);
     }
 
     public void showFilePickerActivity(int requestCode , String[] mimeTypes) {
@@ -361,7 +366,7 @@ public class StockActivity extends AppCompatActivity implements
                 cardView.setCardBackgroundColor(Color.DKGRAY);
             }
         } else {
-            if (!getSupportFragmentManager().getFragments().isEmpty()) {
+            if (isStockListShown()) {
                 stockViewModel.setTempGameData(gameData);
                 navController.navigate(R.id.stockGameFragment);
                 stockViewModel.isHideFAB.set(true);
@@ -529,7 +534,13 @@ public class StockActivity extends AppCompatActivity implements
         }
 
         stockViewModel.refreshIntGamesDirectory();
-        navController.navigate(R.id.stockRecyclerFragment);
+        // The list is the start destination of the graph, so it is already on the stack.
+        // Return to it instead of pushing one more copy on every resume.
+        var destination = navController.getCurrentDestination();
+        if (destination != null && destination.getId() != R.id.stockRecyclerFragment) {
+            navController.popBackStack(R.id.stockRecyclerFragment , false);
+            stockViewModel.isHideFAB.set(false);
+        }
     }
 
     @Override
