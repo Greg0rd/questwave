@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <paths>
-    <external-path name="external_files" path="." />
+    <!-- Only the application's own folder on external storage (Android/data/<package>/files),
+         never the whole external storage. Nothing in the code shares files through this provider yet. -->
+    <external-files-path name="app_external_files" path="." />
 </paths>
