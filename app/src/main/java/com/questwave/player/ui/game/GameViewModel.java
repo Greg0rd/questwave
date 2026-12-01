@@ -6,6 +6,7 @@ import static com.questwave.player.helpers.utils.ColorUtil.convertRGBAToBGRA;
 import static com.questwave.player.helpers.utils.ColorUtil.getHexColor;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
 import static com.questwave.player.helpers.utils.PathUtil.getExtension;
+import static com.questwave.player.helpers.utils.LinkUtil.browserAddress;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeInsideRoot;
 import static com.questwave.player.helpers.utils.PathUtil.stripRootPrefix;
 import static com.questwave.player.helpers.utils.ThreadUtil.assertNonUiThread;
@@ -430,7 +431,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             final var uriDecode = Uri.decode(uri.toString());
             final var scheme = uri.getScheme();
             if (scheme == null) return true;
-            switch (scheme) {
+            switch (scheme.toLowerCase(Locale.ROOT)) {
                 case "exec" -> {
                     var tempUriDecode = uriDecode.substring(5);
                     if (hasBase64(tempUriDecode)) {
@@ -446,27 +447,30 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                         proxy.execute(tempUriDecode);
                     }
                 }
-                case "https" , "http" -> {
-                    var viewLink = new Intent(Intent.ACTION_VIEW , Uri.parse(uriDecode));
-                    viewLink.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try {
-                        getApplication().startActivity(viewLink);
-                    } catch (ActivityNotFoundException e) {
-                        Log.w(TAG , "No application can open the link" , e);
-                    }
-                }
-                case "file" -> {
-                    try {
-                        var tempLink = uri.getScheme().replace("file:/" , "https:");
-                        var viewLazyLink = new Intent(Intent.ACTION_VIEW , Uri.parse(tempLink));
-                        viewLazyLink.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        getApplication().startActivity(viewLazyLink);
-                    } catch (ActivityNotFoundException e) {
-                        Log.d(TAG , "Error: " , e);
-                    }
-                }
+                case "https" , "http" , "file" -> openInBrowser(request);
+                default -> Log.w(TAG , "Ignored a link with an unsupported scheme");
             }
             return true;
+        }
+
+        private void openInBrowser(@NonNull WebResourceRequest request) {
+            var address = browserAddress(request.getUrl().toString());
+            if (address == null) {
+                Log.w(TAG , "Ignored a link which leads nowhere");
+                return;
+            }
+            // Only on a tap: game scripts must not open the browser by themselves.
+            if (!request.hasGesture()) {
+                Log.w(TAG , "Ignored a redirect to the web without a tap");
+                return;
+            }
+            var viewLink = new Intent(Intent.ACTION_VIEW , Uri.parse(address));
+            viewLink.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                getApplication().startActivity(viewLink);
+            } catch (ActivityNotFoundException e) {
+                Log.w(TAG , "No application can open the link" , e);
+            }
         }
 
         @Nullable
