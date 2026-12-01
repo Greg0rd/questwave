@@ -9,7 +9,9 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.navigation.fragment.NavHostFragment;
 
+import com.questwave.player.R;
 import com.questwave.player.databinding.FragmentStockGameBinding;
 
 public class StockGameFragment extends StockPatternFragment {
@@ -20,20 +22,32 @@ public class StockGameFragment extends StockPatternFragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater , @Nullable ViewGroup container , @Nullable Bundle savedInstanceState) {
-        var appCompatActivity = ((AppCompatActivity) requireActivity());
-        if (appCompatActivity.getSupportActionBar() != null) {
-            appCompatActivity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-        }
         fragmentStockGameBinding = FragmentStockGameBinding.inflate(getLayoutInflater());
         stockViewModel = new ViewModelProvider(requireActivity())
                 .get(StockViewModel.class);
-        fragmentStockGameBinding.setViewModel(stockViewModel);
+        if (stockViewModel.getTempGameData() != null) {
+            var appCompatActivity = ((AppCompatActivity) requireActivity());
+            if (appCompatActivity.getSupportActionBar() != null) {
+                appCompatActivity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            }
+            fragmentStockGameBinding.setViewModel(stockViewModel);
+        }
         return fragmentStockGameBinding.getRoot();
     }
 
     @Override
     public void onViewCreated(@NonNull View view , @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view , savedInstanceState);
+        if (stockViewModel.getTempGameData() == null) {
+            // Restored by the system after the selected game was lost: leave this page.
+            view.post(() -> {
+                if (isAdded()) {
+                    NavHostFragment.findNavController(this)
+                            .popBackStack(R.id.stockGameFragment , true);
+                }
+            });
+            return;
+        }
         fragmentStockGameBinding.editButton.setOnClickListener(view1 -> listener.onClickEditButton());
         fragmentStockGameBinding.playButton.setOnClickListener(view2 -> listener.onClickPlayButton());
         fragmentStockGameBinding.downloadButton.setOnClickListener(view3 -> listener.onClickDownloadButton());

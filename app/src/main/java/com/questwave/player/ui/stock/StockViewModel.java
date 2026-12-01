@@ -24,8 +24,11 @@ import android.content.Intent;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.app.NotificationManagerCompat;
 import androidx.databinding.ObservableBoolean;
 import androidx.databinding.ObservableField;
@@ -60,6 +63,8 @@ import java.util.HashMap;
 import java.util.Locale;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicInteger;
 
 public class StockViewModel extends AndroidViewModel {
 
@@ -80,7 +85,11 @@ public class StockViewModel extends AndroidViewModel {
     public ObservableBoolean isSelectFolder = new ObservableBoolean();
 
     private final LocalGame localGame = new LocalGame();
+    // Main thread only: a rescan replaces the contents in one step when its result is ready.
     private final HashMap<String, InnerGameData> gamesMap = new HashMap<>();
+    private final ExecutorService scanExecutor = Executors.newSingleThreadExecutor();
+    private final AtomicInteger latestScan = new AtomicInteger();
+    private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private DocumentFile gamesDir , tempInstallDir, tempImageFile, tempPathFile, tempModFile;
 
     private DialogInstallBinding installBinding;
@@ -155,13 +164,18 @@ public class StockViewModel extends AndroidViewModel {
         }
     }
 
-    public String getGameIdByPosition(int position) {
-        getGameData().observeForever(gameDataArrayList -> {
-            if (!gameDataArrayList.isEmpty() && gameDataArrayList.size() > position) {
-                setTempGameData(gameDataArrayList.get(position));
-            }
-        });
-        return getTempGameData().id;
+    /** The games the list currently shows, which may be a search result. */
+    @NonNull
+    public ArrayList<InnerGameData> getDisplayedGames() {
+        var displayed = gameDataList.getValue();
+        return displayed == null ? new ArrayList<>() : new ArrayList<>(displayed);
+    }
+
+    @Nullable
+    public InnerGameData getDisplayedGame(int position) {
+        var displayed = gameDataList.getValue();
+        if (displayed == null || position < 0 || position >= displayed.size()) return null;
+        return displayed.get(position);
     }
 
     @NonNull
@@ -236,7 +250,7 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public String getGameSize() {
-        if (tempInnerGameData.getFileSize() != null) {
+        if (tempInnerGameData != null && tempInnerGameData.getFileSize() != null) {
             return getStockActivity()
                     .getString(R.string.fileSize)
                     .replace("-SIZE-" , tempInnerGameData.getFileSize());
@@ -276,11 +290,13 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public boolean isGameInstalled() {
-        return tempInnerGameData.isInstalled() && doesDirectoryContainGameFiles(tempInnerGameData.gameDir);
+        return tempInnerGameData != null
+                && tempInnerGameData.isInstalled()
+                && doesDirectoryContainGameFiles(tempInnerGameData.gameDir);
     }
 
     public boolean isHasRemoteUrl() {
-        return tempInnerGameData.hasRemoteUrl();
+        return tempInnerGameData != null && tempInnerGameData.hasRemoteUrl();
     }
 
     public boolean isModsDirExist() {
@@ -619,35 +635,51 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public void refreshGameData() {
-        gamesMap.clear();
+        var activity = activityObservableField.get();
+        var dir = gamesDir;
+        if (activity == null || dir == null) return;
 
-        CompletableFuture
-                .supplyAsync(() -> localGame.getGames(getStockActivity() , gamesDir) ,
-                        Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors()))
-                .thenApply(innerGameData -> {
-                    for (var localGameData : innerGameData) {
-                        var remoteGameData = gamesMap.get(localGameData.id);
-                        if (remoteGameData != null) {
-                            var aggregateGameData = new InnerGameData(remoteGameData);
-                            aggregateGameData.gameDir = localGameData.gameDir;
-                            aggregateGameData.gameFiles = localGameData.gameFiles;
-                            gamesMap.put(localGameData.id, aggregateGameData);
-                        } else {
-                            gamesMap.put(localGameData.id, localGameData);
-                        }
+        var scan = latestScan.incrementAndGet();
+        scanExecutor.execute(() -> {
+            if (scan != latestScan.get()) return;
+            try {
+                var found = new HashMap<String, InnerGameData>();
+                for (var localGameData : localGame.getGames(activity , dir)) {
+                    var sameId = found.get(localGameData.id);
+                    if (sameId != null) {
+                        var aggregateGameData = new InnerGameData(sameId);
+                        aggregateGameData.gameDir = localGameData.gameDir;
+                        aggregateGameData.gameFiles = localGameData.gameFiles;
+                        found.put(localGameData.id , aggregateGameData);
+                    } else {
+                        found.put(localGameData.id , localGameData);
                     }
-                    return null;
-                })
-                .thenRunAsync(() -> {
-                    var gameData = getSortedGames();
-                    var localGameData = new ArrayList<InnerGameData>();
-                    for (var data : gameData) {
-                        if (data.isInstalled()) {
-                            localGameData.add(data);
-                        }
-                    }
-                    setGameDataList(localGameData);
-                } , Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors()));
+                }
+                mainHandler.post(() -> publishGames(scan , found));
+            } catch (RuntimeException ex) {
+                // Keep showing the previous list.
+                Log.e(TAG , "Failed to read the games folder" , ex);
+            }
+        });
+    }
+
+    private void publishGames(int scan , HashMap<String, InnerGameData> found) {
+        if (scan != latestScan.get()) return;
+        gamesMap.clear();
+        gamesMap.putAll(found);
+        var installed = new ArrayList<InnerGameData>();
+        for (var data : getSortedGames()) {
+            if (data.isInstalled()) {
+                installed.add(data);
+            }
+        }
+        gameDataList.setValue(installed);
+    }
+
+    @Override
+    protected void onCleared() {
+        scanExecutor.shutdown();
+        mainHandler.removeCallbacksAndMessages(null);
     }
     // endregion Refresh
 }

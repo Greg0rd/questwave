@@ -56,7 +56,6 @@ import com.questwave.player.ui.settings.SettingsActivity;
 import com.questwave.player.ui.settings.SettingsController;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
@@ -69,7 +68,6 @@ public class StockActivity extends AppCompatActivity implements
     private static final int MANAGE_EXTERNAL_STORAGE_CODE = 201;
     private static final int POST_NOTIFICATION = 203;
     private final String TAG = this.getClass().getSimpleName();
-    private HashMap<String, InnerGameData> gamesMap = new HashMap<>();
     public SettingsController settingsController;
     private StockViewModel stockViewModel;
 
@@ -80,7 +78,6 @@ public class StockActivity extends AppCompatActivity implements
     private boolean isEnable = false;
     private FloatingActionButton mFAB;
     private RecyclerView mRecyclerView;
-    private ArrayList<InnerGameData> tempList;
     private final ArrayList<InnerGameData> selectList = new ArrayList<>();
 
     private final SimpleStorageHelper storageHelper = new SimpleStorageHelper(this);
@@ -99,7 +96,6 @@ public class StockActivity extends AppCompatActivity implements
         stockViewModel = new ViewModelProvider(this).get(StockViewModel.class);
         activityStockBinding.setStockVM(stockViewModel);
         stockViewModel.activityObservableField.set(this);
-        gamesMap = stockViewModel.getGamesMap();
 
         mFAB = activityStockBinding.stockFAB;
         mFAB.setOnClickListener(view -> stockViewModel.isHideFABMenu.set(!stockViewModel.isHideFABMenu.get()));
@@ -279,9 +275,6 @@ public class StockActivity extends AppCompatActivity implements
     private void loadSettings() {
         settingsController = stockViewModel.getSettingsController();
         stockViewModel.setController(settingsController);
-        if (settingsController.binaryPrefixes <= 1000) {
-            stockViewModel.refreshGameData();
-        }
         if (settingsController.language.equals("ru")) {
             AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ru"));
         } else {
@@ -352,15 +345,12 @@ public class StockActivity extends AppCompatActivity implements
     }
 
     public void onItemClick(int position) {
+        var gameData = stockViewModel.getDisplayedGame(position);
+        if (gameData == null) return;
         if (isEnable) {
-            for (InnerGameData innerGameData : gamesMap.values()) {
-                if (!innerGameData.isInstalled()) continue;
-                tempList.add(innerGameData);
-            }
             var mViewHolder =
                     mRecyclerView.findViewHolderForAdapterPosition(position);
-            var gameData =
-                    tempList.get(Objects.requireNonNull(mViewHolder).getAdapterPosition());
+            if (mViewHolder == null) return;
             if (selectList.isEmpty() || !selectList.contains(gameData)) {
                 selectList.add(gameData);
                 var cardView = (CardView) mViewHolder.itemView.findViewWithTag("gameCardView");
@@ -372,10 +362,7 @@ public class StockActivity extends AppCompatActivity implements
             }
         } else {
             if (!getSupportFragmentManager().getFragments().isEmpty()) {
-                new ViewModelProvider(this)
-                        .get(StockViewModel.class)
-                        .setTempGameData(stockViewModel.getGamesMap()
-                        .get(stockViewModel.getGameIdByPosition(position)));
+                stockViewModel.setTempGameData(gameData);
                 navController.navigate(R.id.stockGameFragment);
                 stockViewModel.isHideFAB.set(true);
             }
@@ -436,7 +423,6 @@ public class StockActivity extends AppCompatActivity implements
 
             @Override
             public boolean onPrepareActionMode(ActionMode mode , Menu menu) {
-                tempList = stockViewModel.getSortedGames();
                 isEnable = true;
                 return true;
             }
@@ -451,10 +437,7 @@ public class StockActivity extends AppCompatActivity implements
                         for (var data : selectList) {
                             CompletableFuture
                                     .runAsync(() -> deleteDirectory(data.gameDir) , service)
-                                    .thenRun(() -> {
-                                        tempList.remove(data);
-                                        stockViewModel.refreshGameData();
-                                    })
+                                    .thenRun(stockViewModel::refreshGameData)
                                     .exceptionally(ex -> {
                                         showErrorDialog("Error: " + "\n" + ex);
                                         return null;
@@ -463,7 +446,8 @@ public class StockActivity extends AppCompatActivity implements
                         actionMode.finish();
                     }
                     case R.id.select_all -> {
-                        if (selectList.size() == tempList.size()) {
+                        var displayed = stockViewModel.getDisplayedGames();
+                        if (selectList.size() == displayed.size()) {
                             selectList.clear();
                             for (int childCount = mRecyclerView.getChildCount(), i = 0; i < childCount; ++i) {
                                 final var holder =
@@ -473,7 +457,7 @@ public class StockActivity extends AppCompatActivity implements
                             }
                         } else {
                             selectList.clear();
-                            selectList.addAll(tempList);
+                            selectList.addAll(displayed);
                             for (int childCount = mRecyclerView.getChildCount(), i = 0; i < childCount; ++i) {
                                 final var holder =
                                         mRecyclerView.getChildViewHolder(mRecyclerView.getChildAt(i));
@@ -496,7 +480,6 @@ public class StockActivity extends AppCompatActivity implements
                 }
                 actionMode = null;
                 isEnable = false;
-                tempList.clear();
                 selectList.clear();
                 stockViewModel.isHideFABMenu.set(false);
                 mFAB.show();
