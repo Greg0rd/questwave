@@ -1,19 +1,31 @@
-name: Questwave debug APK
+name: Questwave CI
 
 on:
   workflow_dispatch:
+  pull_request:
+    branches: [ feature/questwave-qsp-5.9.5 ]
   push:
     branches: [ feature/questwave-qsp-5.9.5, 'claude/**' ]
 
+# Read-only token; no secrets are used anywhere in this workflow.
 permissions:
   contents: read
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  build-debug:
+  build:
+    name: Test, lint, debug and unsigned release builds
     runs-on: ubuntu-latest
+    timeout-minutes: 60
     steps:
       - name: Check out sources
         uses: actions/checkout@v4
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -28,9 +40,9 @@ jobs:
           # which makes sdkmanager fail before the build starts.
           packages: 'platform-tools'
 
-      - name: Install NDK 27.3 and CMake 3.22.1
+      - name: Install NDK 27.3, CMake 3.22.1 and build-tools 35 (for the zipalign check)
         run: |
-          sdkmanager "ndk;27.3.13750724" "cmake;3.22.1"
+          sdkmanager "ndk;27.3.13750724" "cmake;3.22.1" "build-tools;35.0.0"
 
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
@@ -46,4 +58,36 @@ jobs:
         with:
           name: questwave-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+
+      - name: Android lint
+        run: ./gradlew :app:lintDebug --no-daemon --console=plain
+
+      - name: Upload lint report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: questwave-lint-report
+          path: |
+            app/build/reports/lint-results-debug.html
+            app/build/reports/lint-results-debug.xml
+          if-no-files-found: warn
+
+      # Unsigned: no signing keys exist in this repository or in CI.
+      - name: Build unsigned release APK (R8 enabled)
+        run: ./gradlew :app:assembleRelease --no-daemon --console=plain
+
+      - name: Check ABIs and 16 KB alignment of native libraries
+        run: .github/scripts/verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Check 16 KB zipalign of the release APK
+        run: |
+          "$ANDROID_HOME/build-tools/35.0.0/zipalign" -c -P 16 -v 4 \
+            app/build/outputs/apk/release/app-release-unsigned.apk | tail -n 5
+
+      - name: Upload unsigned release APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: questwave-release-unsigned-apk
+          path: app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
