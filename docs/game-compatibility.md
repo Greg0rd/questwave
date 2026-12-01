@@ -54,9 +54,13 @@ changed.
    16 KB-only device the APK should be re-aligned with
    `zipalign -P 16` **and re-signed** (see below).
 8. **Game HTML and JavaScript are limited to the game folder.** WebView `file:`
-   requests that leave it, and `content:` URLs, are refused. Paths used by QSP
-   code itself (`PLAY`, `VIEW`, `INCLUDE`) are not restricted.
-9. **No game has been executed on a device in this workspace.** There are no
+   requests that leave it, and `content:` URLs, are refused.
+9. **Game code is limited to the game folder too.** `PLAY`, `VIEW`, `INCLIB`,
+   `OPENQST`, `OPENGAME` and action/object images may only reach files under the
+   folder the game was started from. A game that keeps shared files next to its
+   folder (`..\common\...`) is refused, with a message naming the path. A path
+   with a leading separator (`/img/a.png`) means a file of the game, as in 5.7.
+10. **No game has been executed on a device in this workspace.** There are no
    `.qsp`/`.sav` files under `D:\QSP`, so the manual compatibility matrix is
    still open. Use the checklist below on your own device.
 
