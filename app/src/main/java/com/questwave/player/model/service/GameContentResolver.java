@@ -44,12 +44,6 @@ public class GameContentResolver {
         }
     }
 
-    @Nullable
-    public String getAbsolutePath(String relPath) {
-        var file = getFile(relPath);
-        return file != null ? file.getAbsolutePath(context) : null;
-    }
-
     /**
      * Leads to the normal form of the path to the game resource (melodies, images).
      *

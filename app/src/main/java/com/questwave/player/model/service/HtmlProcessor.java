@@ -4,7 +4,6 @@ import static com.questwave.player.helpers.utils.Base64Util.encodeBase64;
 import static com.questwave.player.helpers.utils.StringUtil.isNotEmpty;
 import static com.questwave.player.helpers.utils.StringUtil.isNullOrEmpty;
 
-import android.content.res.Resources;
 import android.util.Base64;
 import android.util.Log;
 
@@ -12,6 +11,7 @@ import androidx.annotation.NonNull;
 
 import org.jsoup.Jsoup;
 import org.jsoup.nodes.Element;
+import com.questwave.player.helpers.utils.ImageStyle;
 import com.questwave.player.ui.settings.SettingsController;
 
 import java.util.ArrayList;
@@ -21,19 +21,12 @@ import java.util.regex.Pattern;
 public class HtmlProcessor {
     private final String TAG = this.getClass().getSimpleName();
     private static final Pattern execPattern = Pattern.compile("href=\"exec:([\\s\\S]*?)\"", Pattern.CASE_INSENSITIVE);
-    private final GameContentResolver gameContentResolver;
-    private final ImageProvider imageProvider;
     private static final String HTML_PATTERN = "<(\"[^\"]*\"|'[^']*'|[^'\">])*>";
     private final Pattern pattern = Pattern.compile(HTML_PATTERN);
     private SettingsController controller;
 
     public void setController(SettingsController controller) {
         this.controller = controller;
-    }
-
-    public HtmlProcessor(GameContentResolver gameContentResolver, ImageProvider imageProvider) {
-        this.gameContentResolver = gameContentResolver;
-        this.imageProvider = imageProvider;
     }
 
     /**
@@ -95,37 +88,10 @@ public class HtmlProcessor {
                     img.attr("onclick" , "img.onClickImage(this.src);");
                 }
             }
-            if (controller.isUseAutoWidth && controller.isUseAutoHeight) {
-                img.attr("style", "display: inline; height: auto; max-width: 100%;");
-            }
-            if (!controller.isUseAutoWidth) {
-                if (shouldChangeWidth(img)) {
-                    img.attr("style" , "max-width:" + controller.customWidthImage+";");
-                }
-            } else if (!controller.isUseAutoHeight) {
-                if (shouldChangeHeight(img)) {
-                    img.attr("style" , "max-height:" + controller.customHeightImage+";");
-                }
-            }
+            img.attr("style", ImageStyle.of(
+                    controller.isUseAutoWidth, controller.customWidthImage,
+                    controller.isUseAutoHeight, controller.customHeightImage));
         }
-    }
-
-    private boolean shouldChangeWidth(Element img) {
-        var relPath = img.attr("src");
-        var absPath = gameContentResolver.getAbsolutePath(relPath);
-        var drawable = imageProvider.get(absPath);
-        if (drawable == null) return false;
-        return drawable.getIntrinsicWidth() < Resources.getSystem()
-                .getDisplayMetrics().widthPixels;
-    }
-
-    private boolean shouldChangeHeight(Element img) {
-        var relPath = img.attr("src");
-        var absPath = gameContentResolver.getAbsolutePath(relPath);
-        var drawable = imageProvider.get(absPath);
-        if (drawable == null) return false;
-        return drawable.getIntrinsicHeight() < Resources.getSystem()
-                .getDisplayMetrics().heightPixels;
     }
 
     private void processHTMLVideos(Element documentBody) {

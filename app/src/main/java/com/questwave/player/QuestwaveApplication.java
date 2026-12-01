@@ -14,7 +14,6 @@ import com.questwave.player.model.libQP.LibQpProxyImpl;
 import com.questwave.player.model.service.AudioPlayer;
 import com.questwave.player.model.service.GameContentResolver;
 import com.questwave.player.model.service.HtmlProcessor;
-import com.questwave.player.model.service.ImageProvider;
 
 public class QuestwaveApplication extends Application {
 
@@ -25,8 +24,7 @@ public class QuestwaveApplication extends Application {
     public static final String CHANNEL_INSTALL_GAME = "com.questwave.player.channel.install_game";
 
     private final GameContentResolver gameContentResolver = new GameContentResolver();
-    private final ImageProvider imageProvider = new ImageProvider();
-    private final HtmlProcessor htmlProcessor = new HtmlProcessor(gameContentResolver, imageProvider);
+    private final HtmlProcessor htmlProcessor = new HtmlProcessor();
     private final AudioPlayer audioPlayer = new AudioPlayer();
     private final LibQpProxyImpl libQspProxy = new LibQpProxyImpl(this, gameContentResolver, htmlProcessor, audioPlayer);
 

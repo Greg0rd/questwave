@@ -8,6 +8,8 @@ import android.graphics.Typeface;
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
+import com.questwave.player.helpers.utils.ImageStyle;
+
 public class SettingsController {
 
     public int typeface;
@@ -89,9 +91,9 @@ public class SettingsController {
     private static void imageSettings (@NonNull SettingsController settingsController,
                                        @NonNull SharedPreferences preferences) {
         settingsController.isUseAutoWidth = preferences.getBoolean("autoWidth", true);
-        settingsController.customWidthImage = Integer.parseInt(preferences.getString("customWidthImage", "400"));
+        settingsController.customWidthImage = ImageStyle.parseSize(preferences.getString("customWidth", null));
         settingsController.isUseAutoHeight = preferences.getBoolean("autoHeight", true);
-        settingsController.customHeightImage = Integer.parseInt(preferences.getString("customHeightImage", "400"));
+        settingsController.customHeightImage = ImageStyle.parseSize(preferences.getString("customHeight", null));
         settingsController.isUseFullscreenImages = preferences.getBoolean("fullScreenImage", false);
     }
 
