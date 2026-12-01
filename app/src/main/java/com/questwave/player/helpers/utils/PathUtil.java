@@ -28,6 +28,21 @@ public final class PathUtil {
         return segments.isEmpty() ? null : String.join("/", segments);
     }
 
+    /**
+     * Game HTML may refer to a resource by its full path. Makes such a path relative
+     * to the game folder; any other path is returned unchanged.
+     *
+     * @param path result of {@link #normalizeInsideRoot(String)}
+     * @param rootPath absolute path of the game folder
+     */
+    @NonNull
+    public static String stripRootPrefix(@NonNull String path, @Nullable String rootPath) {
+        var root = normalizeInsideRoot(rootPath);
+        return root != null && path.startsWith(root + "/")
+                ? path.substring(root.length() + 1)
+                : path;
+    }
+
     @NonNull
     public static String normalizeFolderName(@NonNull String name) {
         var result = name.endsWith("...") ? name.substring(0, name.length() - 3) : name;

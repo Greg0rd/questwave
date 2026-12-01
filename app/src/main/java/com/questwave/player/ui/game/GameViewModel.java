@@ -7,6 +7,7 @@ import static com.questwave.player.helpers.utils.ColorUtil.getHexColor;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
 import static com.questwave.player.helpers.utils.PathUtil.getExtension;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeInsideRoot;
+import static com.questwave.player.helpers.utils.PathUtil.stripRootPrefix;
 import static com.questwave.player.helpers.utils.ThreadUtil.assertNonUiThread;
 import static com.questwave.player.helpers.utils.ViewUtil.getFontStyle;
 
@@ -485,9 +486,11 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             var activity = getGameActivity();
             var rootDir = DocumentFileCompat.fromFullPath(activity , fullPathGameDir);
             if (rootDir == null) return null;
+            var rootPath = documentWrap(rootDir).getAbsolutePath(activity);
+            relPath = stripRootPrefix(relPath , rootPath);
             var file = DocumentFileCompat.fromFullPath(
                     activity ,
-                    documentWrap(rootDir).getAbsolutePath(activity) + "/" + relPath ,
+                    rootPath + "/" + relPath ,
                     DocumentFileType.FILE ,
                     true
             );
@@ -503,7 +506,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                         mimeType , null ,
                         activity.getContentResolver().openInputStream(file.getUri()));
             } catch (FileNotFoundException | SecurityException ex) {
-                Log.e(TAG , "Cannot open: " + relPath , ex);
+                Log.e(TAG , "Cannot open: " + file.getUri() , ex);
                 return null;
             }
         }
