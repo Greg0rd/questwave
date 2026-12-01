@@ -22,13 +22,13 @@
             android:summary="@string/binPrefSum"
             android:title="@string/binPrefTitle" />
         <ListPreference
-            android:defaultValue="1/3"
+            android:defaultValue="1/4"
             android:entries="@array/actsHeight"
             android:entryValues="@array/actsHeight"
             android:key="actsHeight"
             android:title="@string/actsHeightTitle" />
         <SwitchPreferenceCompat
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:key="sound"
             android:icon="@drawable/baseline_music_note_24"
             android:title="@string/soundTitle" />
@@ -42,7 +42,7 @@
             android:icon="@drawable/baseline_fullscreen_24"
             android:title="@string/immersiveModeTitle" />
         <SwitchPreferenceCompat
-            android:defaultValue="true"
+            android:defaultValue="false"
             android:key="autoscroll"
             android:icon="@drawable/baseline_move_down_24"
             android:title="@string/autoscrollTitle" />
@@ -72,7 +72,7 @@
             android:key="typeface"
             android:title="@string/fontStyleTitle" />
         <ListPreference
-            android:defaultValue="16"
+            android:defaultValue="12"
             android:entries="@array/fontSize"
             android:entryValues="@array/fontSize"
             android:icon="@drawable/baseline_format_size_24"

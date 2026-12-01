@@ -59,17 +59,17 @@ public class SettingsController {
     private static SettingsController from(@NonNull SharedPreferences preferences) {
         SettingsController settingsController = new SettingsController();
         settingsController.typeface = Integer.parseInt(preferences.getString("typeface", "0"));
-        settingsController.fontSize = Integer.parseInt(preferences.getString("fontSize", "16"));
+        settingsController.fontSize = Integer.parseInt(preferences.getString("fontSize", "12"));
         settingsController.binaryPrefixes = Integer.parseInt(preferences.getString("binPref","1000"));
-        settingsController.actionsHeightRatio = parseActionsHeightRatio(preferences.getString("actsHeight", "1/3"));
-        settingsController.isUseAutoscroll = preferences.getBoolean("autoscroll", true);
+        settingsController.actionsHeightRatio = parseActionsHeightRatio(preferences.getString("actsHeight", "1/4"));
+        settingsController.isUseAutoscroll = preferences.getBoolean("autoscroll", false);
         settingsController.isUseExecString = preferences.getBoolean("execString", false);
         settingsController.isUseImageDebug = preferences.getBoolean("debugImage", false);
         settingsController.isUseMusicDebug = preferences.getBoolean("debugMusic", false);
         settingsController.isUseSeparator = preferences.getBoolean("separator", false);
         settingsController.isUseGameFont = preferences.getBoolean("useGameFont", false);
         settingsController.isUseImmersiveMode = preferences.getBoolean("immersiveMode", true);
-        settingsController.isSoundEnabled = preferences.getBoolean("sound", true);
+        settingsController.isSoundEnabled = preferences.getBoolean("sound", false);
         settingsController.language = preferences.getString("lang", "ru");
         imageSettings(settingsController, preferences);
         colorSettings(settingsController , preferences);
