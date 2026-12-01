@@ -9,6 +9,7 @@ import static com.questwave.player.helpers.utils.StringUtil.getStringOrEmpty;
 import static com.questwave.player.helpers.utils.StringUtil.isNotEmpty;
 import static com.questwave.player.helpers.utils.ThreadUtil.isSameThread;
 import static com.questwave.player.helpers.utils.ThreadUtil.throwIfNotMainThread;
+import static com.questwave.player.helpers.utils.StringUtil.isNullOrEmpty;
 
 import android.content.Context;
 import android.net.Uri;
@@ -16,9 +17,11 @@ import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.SystemClock;
 import android.util.Log;
+import android.content.ContentResolver;
 
 import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
+import androidx.annotation.Nullable;
 
 import com.anggrayudi.storage.file.MimeType;
 
@@ -32,6 +35,7 @@ import com.questwave.player.model.service.AudioPlayer;
 import com.questwave.player.model.service.GameContentResolver;
 import com.questwave.player.model.service.HtmlProcessor;
 import com.questwave.player.ui.game.GameInterface;
+import com.questwave.player.helpers.utils.SafeFileWriter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
@@ -396,18 +400,42 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             showError(R.string.saveFailed);
             return;
         }
-        // "wt": plain "w" does not truncate on newer Android, which would leave the
-        // tail of a longer previous save in the file.
-        try (var out = context.getContentResolver().openOutputStream(uri, "wt")) {
-            if (out != null) {
-                out.write(gameData);
-            } else {
-                throw new IOException("Output is NULL!");
-            }
+        try {
+            writeSave(uri, gameData);
         } catch (IOException | SecurityException ex) {
             Log.e(TAG,"Failed to save the game state", ex);
             showError(R.string.saveFailed);
         }
+    }
+
+    private void writeSave(Uri uri, byte[] gameData) throws IOException {
+        // Keeps the previous save intact if writing fails, where the file is reachable.
+        var file = localFileOf(uri);
+        if (file != null && SafeFileWriter.replace(file, gameData)) return;
+
+        // Other providers offer no atomic replace. "wt": plain "w" does not truncate on
+        // newer Android, which would leave the tail of a longer previous save in the file.
+        try (var out = context.getContentResolver().openOutputStream(uri, "wt")) {
+            if (out == null) {
+                throw new IOException("Output is NULL!");
+            }
+            out.write(gameData);
+        }
+    }
+
+    @Nullable
+    private File localFileOf(Uri uri) {
+        String path = null;
+        if (ContentResolver.SCHEME_FILE.equals(uri.getScheme())) {
+            path = uri.getPath();
+        } else if ("com.android.externalstorage.documents".equals(uri.getAuthority())) {
+            // Only this provider maps its documents to plain files predictably.
+            var document = DocumentFile.fromSingleUri(context, uri);
+            if (document != null) {
+                path = documentWrap(document).getAbsolutePath(context);
+            }
+        }
+        return isNullOrEmpty(path) ? null : new File(path);
     }
 
     @Override
