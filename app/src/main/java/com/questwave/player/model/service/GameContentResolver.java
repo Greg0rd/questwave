@@ -2,6 +2,7 @@ package com.questwave.player.model.service;
 
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
 import static com.questwave.player.helpers.utils.FileUtil.findFileOrDirectory;
+import static com.questwave.player.helpers.utils.PathUtil.normalizeInsideRoot;
 
 import android.content.Context;
 import android.util.Log;
@@ -25,6 +26,9 @@ public class GameContentResolver {
 
     @Nullable
     public FileWrapper.Document getFile(String relPath) {
+        // Empty after resolving ".." means the path would leave the game folder.
+        if (normalizeInsideRoot(relPath) == null) return null;
+
         var tempFile = findFileOrDirectory(gameDir , normalizeContentPath(relPath));
         if (tempFile == null) {
             var fullPathToGameDir = documentWrap(gameDir).getAbsolutePath(context);

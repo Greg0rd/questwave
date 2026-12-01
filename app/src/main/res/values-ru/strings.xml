@@ -30,6 +30,7 @@
         <string name="crashReportTitle">В прошлый раз приложение вылетело</string>
         <string name="crashReportCopy">Скопировать</string>
         <string name="crashReportClose">Закрыть</string>
+        <string name="outsideGameFolder">Игра попыталась открыть файл вне своей папки. Доступ запрещён:\n%1$s</string>
         <string name="saveFailed">Игра не сохранена: не удалось записать файл.</string>
         <string name="loadSaveFailed">Не удалось прочитать файл сохранения.</string>
         <string name="incompatibleSave">Файл сохранения несовместим с движком QSP 5.9.5 или повреждён. Загрузка отменена.</string>
