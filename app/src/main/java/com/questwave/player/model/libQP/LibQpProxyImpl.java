@@ -54,7 +54,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private boolean isStarted; // main thread only
     private volatile long gameStartTime;
     private volatile long lastMsCountCallTime;
-    private GameInterface gameInterface;
+    private volatile GameInterface gameInterface;
 
     private final Context context;
     private final GameContentResolver gameContentResolver;
@@ -457,6 +457,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     @Override
     public void setGameInterface(GameInterface view) {
         gameInterface = view;
+    }
+
+    @Override
+    public void detachGameInterface(GameInterface view) {
+        if (gameInterface == view) {
+            gameInterface = null;
+        }
     }
 
     // endregion LibQpProxy

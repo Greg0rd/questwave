@@ -51,4 +51,10 @@ public interface LibQpProxy {
     GameState getGameState();
 
     void setGameInterface(GameInterface view);
+
+    /**
+     * Removes the interface only if it is still <code>view</code>. A closed game screen
+     * can be destroyed after the next one has already attached itself.
+     */
+    void detachGameInterface(GameInterface view);
 }
