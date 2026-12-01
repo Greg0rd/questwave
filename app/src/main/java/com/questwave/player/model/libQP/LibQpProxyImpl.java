@@ -2,7 +2,6 @@ package com.questwave.player.model.libQP;
 
 import static com.questwave.player.helpers.utils.FileUtil.createFindDFile;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
-import static com.questwave.player.helpers.utils.FileUtil.findFileOrDirectory;
 import static com.questwave.player.helpers.utils.FileUtil.getFileContents;
 import static com.questwave.player.helpers.utils.PathUtil.isInsideRoot;
 import static com.questwave.player.helpers.utils.StringUtil.getStringOrEmpty;
@@ -237,6 +236,16 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         return actions;
     }
 
+    /** The full path of an image which an object's name refers to as HTML. */
+    private String pathOfImageInName(String src) {
+        var relPath = src.replace('\\', '/');
+        while (relPath.startsWith("/")) {
+            relPath = relPath.substring(1);
+        }
+        var gameDirPath = documentWrap(gameState.gameDir).getAbsolutePath(context);
+        return allowedImage(gameDirPath + "/" + relPath);
+    }
+
     @NonNull
     private ArrayList<QpListItem> getObjects() {
         ArrayList<QpListItem> objects = new ArrayList<>();
@@ -244,13 +253,11 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         for (int i = 0; i < count; i++) {
             var objectResult = (ObjectData) nativeMethods.QSPGetObjectData(i);
             var object = new QpListItem();
-            if (objectResult.name.contains("<img")) {
-                if (htmlProcessor.hasHTMLTags(objectResult.name)) {
-                    var tempPath = htmlProcessor.getSrcDir(objectResult.name);
-                    object.pathToImage = String.valueOf(findFileOrDirectory(gameState.gameDir , tempPath));
-                } else {
-                    object.pathToImage = String.valueOf(findFileOrDirectory(gameState.gameDir , objectResult.name));
-                }
+            var imageInName = objectResult.name.contains("<img")
+                    && htmlProcessor.hasHTMLTags(objectResult.name)
+                    ? htmlProcessor.getSrcDir(objectResult.name) : null;
+            if (isNotEmpty(imageInName)) {
+                object.pathToImage = pathOfImageInName(imageInName);
             } else {
                 object.pathToImage = allowedImage(objectResult.image);
                 object.text = gameState.interfaceConfig.useHtml ?

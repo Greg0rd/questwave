@@ -2,16 +2,38 @@ package com.questwave.player.game.service;
 
 import static org.junit.Assert.assertEquals;
 
-import com.questwave.player.model.service.GameContentResolver;
 import com.questwave.player.model.service.HtmlProcessor;
-import com.questwave.player.model.service.ImageProvider;
+import com.questwave.player.ui.settings.SettingsController;
 
 import org.junit.Test;
 
 public class HtmlProcessorTest {
-    private final GameContentResolver gameContentResolver = new GameContentResolver();
-    private final ImageProvider imageProvider = new ImageProvider();
-    private final HtmlProcessor sut = new HtmlProcessor(gameContentResolver, imageProvider);
+    private final HtmlProcessor sut = new HtmlProcessor();
+
+    private String convertImage(boolean autoWidth, boolean autoHeight) {
+        var controller = new SettingsController();
+        controller.isUseAutoWidth = autoWidth;
+        controller.isUseAutoHeight = autoHeight;
+        controller.customWidthImage = 300;
+        controller.customHeightImage = 200;
+        sut.setController(controller);
+        return sut.convertQspHtmlToWebViewHtml("<img src=\"a.png\">");
+    }
+
+    @Test
+    public void imagesFitTheScreenByDefault() {
+        assertEquals("<html><head></head><body><img src=\"a.png\" "
+                        + "style=\"display: inline; height: auto; max-width: 100%;\"></body></html>",
+                convertImage(true, true));
+    }
+
+    @Test
+    public void imagesUseBothOwnSizes() {
+        assertEquals("<html><head></head><body><img src=\"a.png\" "
+                        + "style=\"max-width: 300px; max-height: 200px; width: auto; height: auto;\">"
+                        + "</body></html>",
+                convertImage(false, false));
+    }
 
     @Test
     public void convertQspHtmlToWebViewHtml_escapedQuotes() {
