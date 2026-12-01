@@ -27,6 +27,9 @@
         <string name="gameLoadFailed">Could not open the game. Check that its files still exist and are accessible.</string>
         <string name="gameClosedBySystem">The game was closed by the system. Open it again and load your save.</string>
         <string name="engineCommandFailed">The game engine reported an internal error. If the game stops responding, save and reopen it.</string>
+        <string name="crashReportTitle">The app crashed last time</string>
+        <string name="crashReportCopy">Copy</string>
+        <string name="crashReportClose">Close</string>
         <string name="saveFailed">The game was not saved: the file could not be written.</string>
         <string name="loadSaveFailed">The save file could not be read.</string>
         <string name="incompatibleSave">This save file is incompatible with QSP 5.9.5 or corrupted. It was not loaded.</string>

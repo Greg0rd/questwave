@@ -21,6 +21,7 @@ import android.os.Handler;
 import android.util.Log;
 import android.view.View;
 import android.webkit.MimeTypeMap;
+import android.webkit.RenderProcessGoneDetail;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -38,8 +39,10 @@ import androidx.preference.PreferenceManager;
 import com.anggrayudi.storage.file.DocumentFileCompat;
 import com.anggrayudi.storage.file.DocumentFileType;
 
+import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
+import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.utils.PendingAnswer;
 import com.questwave.player.model.libQP.GameState;
 import com.questwave.player.model.libQP.LibQpProxy;
@@ -411,6 +414,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     public class GameWebViewClient extends WebViewClient {
+        @Override
+        public boolean onRenderProcessGone(WebView view , RenderProcessGoneDetail detail) {
+            // Keep the default (the app is closed), but note the reason.
+            if (BuildConfig.DEBUG) {
+                CrashReport.record(getApplication() ,
+                        "WebView renderer gone, crashed=" + detail.didCrash());
+            }
+            return false;
+        }
+
         @Override
         public boolean shouldOverrideUrlLoading(WebView view , WebResourceRequest request) {
             final var uri = request.getUrl();
