@@ -4,6 +4,8 @@ import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Application;
 import android.content.ComponentCallbacks2;
+import android.content.ContentUris;
+import android.content.ContentValues;
 import android.content.Context;
 import android.content.pm.PackageManager;
 import android.content.res.Configuration;
@@ -15,6 +17,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.StrictMode;
 import android.os.SystemClock;
+import android.provider.MediaStore;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -63,6 +66,8 @@ public final class QuestLog {
     private static final String TAG = "QuestLog";
     private static final long MAX_FILE_BYTES = 5L * 1024 * 1024;
     private static final int KEEP_FILES = 4;
+    private static final int KEEP_MEDIA_FILES = 12;
+    private static final String MEDIA_FOLDER = "Questwave-logs";
     private static final int QUEUE_LIMIT = 20000;
     private static final long TICK_MS = 100;
     private static final long SLOW_MS = 700;
@@ -88,22 +93,20 @@ public final class QuestLog {
     public static synchronized void start(@NonNull Application app) {
         if (started || !BuildConfig.DEBUG) return;
         logDir = chooseDirectory(app);
+        // From Android 10 the log goes to Downloads through MediaStore, which needs no
+        // permission and is visible in every file manager.
+        var media = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
+        var context = app.getApplicationContext();
         started = true;
 
-        startThread("QuestLog-writer", () -> writerLoop(logDir));
-        write('I', TAG, header(app));
+        startThread("QuestLog-writer", () -> writerLoop(context, logDir, media));
+        write('I', TAG, header(app, media));
 
         installUncaughtHandler();
         installStrictMode();
         installLifecycleLogging(app);
         startThread("QuestLog-logcat", QuestLog::logcatLoop);
         startThread("QuestLog-watchdog", () -> watchdogLoop(app));
-    }
-
-    /** Where the log files are written, or null when the log is not running. */
-    @Nullable
-    public static File getLogDirectory() {
-        return started ? logDir : null;
     }
 
     /** A noteworthy event of the player (game started, folder chosen, ...). */
@@ -154,8 +157,8 @@ public final class QuestLog {
         return index == 0 ? "questwave-log.txt" : "questwave-log." + index + ".txt";
     }
 
-    private static void writerLoop(File directory) {
-        var sink = new Sink(directory);
+    private static void writerLoop(Context context, File directory, boolean media) {
+        var sink = new Sink(context, directory, media);
         while (true) {
             Object item;
             try {
@@ -190,14 +193,21 @@ public final class QuestLog {
         }
     }
 
-    /** The current log file with simple size based rotation. */
+    /** The current log file: in Downloads through MediaStore, or in a folder of the app. */
     private static final class Sink {
+        private final Context context;
         private final File directory;
+        private final String session =
+                DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss").format(LocalDateTime.now());
+        private boolean media;
+        private int part;
         private Writer out;
         private long size;
 
-        Sink(File directory) {
+        Sink(Context context, File directory, boolean media) {
+            this.context = context;
             this.directory = directory;
+            this.media = media;
         }
 
         void write(String line) throws IOException {
@@ -207,7 +217,11 @@ public final class QuestLog {
             size += line.length() + 1L;
             if (size >= MAX_FILE_BYTES) {
                 close();
-                rotate();
+                if (media) {
+                    part++;
+                } else {
+                    rotate();
+                }
             }
         }
 
@@ -225,10 +239,68 @@ public final class QuestLog {
         }
 
         private void open() throws IOException {
+            if (media && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                try {
+                    openMedia();
+                    return;
+                } catch (IOException | RuntimeException ex) {
+                    media = false;
+                    Log.w(TAG, "Downloads is not available, the app folder is used", ex);
+                }
+                openFile();
+                out.write(format('W', TAG, "Downloads was not available. Log folder: " + directory));
+                out.write('\n');
+                return;
+            }
+            openFile();
+        }
+
+        private void openFile() throws IOException {
             var file = new File(directory, fileName(0));
             size = file.length();
             out = new BufferedWriter(new OutputStreamWriter(
                     new FileOutputStream(file, true), StandardCharsets.UTF_8));
+        }
+
+        @RequiresApi(Build.VERSION_CODES.Q)
+        private void openMedia() throws IOException {
+            var resolver = context.getContentResolver();
+            var values = new ContentValues();
+            values.put(MediaStore.MediaColumns.DISPLAY_NAME,
+                    "questwave-log-" + session + "-" + part + ".txt");
+            values.put(MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+            values.put(MediaStore.MediaColumns.RELATIVE_PATH,
+                    Environment.DIRECTORY_DOWNLOADS + "/" + MEDIA_FOLDER);
+            var uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) throw new IOException("MediaStore refused the log file");
+            var stream = resolver.openOutputStream(uri, "wa");
+            if (stream == null) throw new IOException("Cannot open " + uri);
+            size = 0;
+            out = new BufferedWriter(new OutputStreamWriter(stream, StandardCharsets.UTF_8));
+            pruneMedia();
+        }
+
+        /** Keeps the newest files of the app in the log folder, deletes the rest. */
+        @RequiresApi(Build.VERSION_CODES.Q)
+        private void pruneMedia() {
+            var resolver = context.getContentResolver();
+            var base = MediaStore.Downloads.EXTERNAL_CONTENT_URI;
+            try (var cursor = resolver.query(base,
+                    new String[]{MediaStore.MediaColumns._ID},
+                    MediaStore.MediaColumns.DISPLAY_NAME + " LIKE ? AND "
+                            + MediaStore.MediaColumns.RELATIVE_PATH + " LIKE ?",
+                    new String[]{"questwave-log-%", Environment.DIRECTORY_DOWNLOADS + "/" + MEDIA_FOLDER + "%"},
+                    MediaStore.MediaColumns._ID + " DESC")) {
+                if (cursor == null) return;
+                var index = 0;
+                while (cursor.moveToNext()) {
+                    if (++index > KEEP_MEDIA_FILES) {
+                        resolver.delete(ContentUris.withAppendedId(base, cursor.getLong(0)), null, null);
+                    }
+                }
+            } catch (RuntimeException ex) {
+                Log.w(TAG, "Cannot remove old log files", ex);
+            }
         }
 
         private void rotate() {
@@ -251,15 +323,15 @@ public final class QuestLog {
     @SuppressWarnings("deprecation")
     private static File chooseDirectory(Context context) {
         try {
-            var wide = Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
-                    ? Environment.isExternalStorageManager()
-                    : context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
+            // Android 10 and newer use MediaStore (see start()); this is for Android 8 and 9.
+            var wide = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
+                    && context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     == PackageManager.PERMISSION_GRANTED;
             if (wide) {
                 // Easy to find with any file manager.
                 var downloads = Environment.getExternalStoragePublicDirectory(
                         Environment.DIRECTORY_DOWNLOADS);
-                var dir = new File(downloads, "Questwave-logs");
+                var dir = new File(downloads, MEDIA_FOLDER);
                 if ((dir.isDirectory() || dir.mkdirs()) && dir.canWrite()) return dir;
             }
         } catch (RuntimeException ex) {
@@ -273,7 +345,7 @@ public final class QuestLog {
         return internal;
     }
 
-    private static String header(Context context) {
+    private static String header(Context context, boolean media) {
         var manager = context.getSystemService(ActivityManager.class);
         return "=== Session start " + new Date() + " ===\n"
                 + "Questwave " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
@@ -282,7 +354,7 @@ public final class QuestLog {
                 + ", ABIs " + String.join(",", Build.SUPPORTED_ABIS)
                 + ", memory class " + (manager == null ? "?" : manager.getMemoryClass()) + " MB"
                 + ", locale " + Locale.getDefault()
-                + "\nLog folder: " + logDir;
+                + "\nLog folder: " + (media ? "Downloads/" + MEDIA_FOLDER : logDir);
     }
 
     private static void installUncaughtHandler() {

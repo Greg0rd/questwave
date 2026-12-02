@@ -6,14 +6,17 @@ sent anywhere: the files stay on the device until you copy them yourself.
 
 ## Where the files are
 
-* With "access to all files" granted: `Download/Questwave-logs/` (any file manager shows it).
-* Otherwise: `Android/data/com.questwave.player/files/logs/` (some file managers cannot
-  open `Android/data` on new Android versions), and as a last resort the private
-  `files/logs/` folder of the app.
+* Android 10 and newer: the **Downloads** folder, subfolder **Questwave-logs**
+  (`Download/Questwave-logs/`). The log is written through MediaStore, so no permission
+  is needed and any file manager (or the system "Files" app) shows it.
+* Android 8 and 9: the same folder, if the storage permission is granted.
+* If Downloads cannot be used: `Android/data/com.questwave.player/files/logs/` (many
+  file managers cannot open `Android/data` on new Android versions). The first line of
+  the file then says that the fallback was used.
 
-Files: `questwave-log.txt` (current) and `questwave-log.1.txt` ... `.3.txt` (older). A file is
-rotated at 5 MB, so the log never takes more than about 20 MB. The log is appended
-across launches; each launch starts with a `=== Session start ===` line.
+Files: one file per launch, `questwave-log-<date>-<time>-<part>.txt`; a new part starts at
+5 MB. The newest 12 files are kept, older ones are deleted by the app. On the fallback
+path the file is `questwave-log.txt` with `.1` ... `.3` as older parts.
 
 ## What is recorded
 
