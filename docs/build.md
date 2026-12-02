@@ -10,7 +10,7 @@ application ID is `com.questwave.player`).
 * Android SDK Platform 34, Build-Tools 34+ (CI uses the runner defaults)
 * Android NDK `27.3.13750724`
 * CMake `3.22.1` (installed through the SDK manager)
-* Windows/Linux/macOS with Gradle wrapper 8.0
+* Windows/Linux/macOS with Gradle wrapper 8.7 and Android Gradle Plugin 8.5.2
 
 `local.properties` must point to the SDK, e.g.:
 
@@ -57,20 +57,22 @@ and builds all four ABIs. Do not add `qsp/` to the include path: it contains a
 
 ## GitHub Actions
 
-`.github/workflows/questwave-debug.yml` builds the debug APK on Ubuntu:
+`.github/workflows/questwave-debug.yml` (name "Questwave CI") runs on Ubuntu:
 
-* JDK 17
-* `android-actions/setup-android`
-* `sdkmanager "ndk;27.3.13750724" "cmake;3.22.1"`
-* `:app:assembleDebug`
-* uploads `questwave-debug-apk` (v4 artifact)
+* validates the Gradle wrapper, sets up JDK 17, the Android SDK, NDK
+  `27.3.13750724`, CMake `3.22.1` and build-tools 35;
+* `:app:testDebugUnitTest`, then `:app:assembleDebug` (uploads `questwave-debug-apk`);
+* `:app:assembleDebugAndroidTest` (compiles the instrumented tests; no device is used);
+* `:app:lintDebug` (uploads `questwave-lint-report`, prints a summary; lint errors fail the build);
+* `:app:assembleRelease` (R8, unsigned) as a check only: the APK is not uploaded and
+  cannot be installed;
+* `.github/scripts/verify-apk.sh` and `zipalign -c -P 16` check that `libndkqsp.so` is
+  present for all four ABIs and aligned to 16 KB.
 
-Trigger it with **Run workflow** or push to
-`feature/questwave-qsp-5.9.5`. No secrets or release keystore are needed.
-
-The older `android-build.yml` workflow builds a release; Questwave has no
-release signing configuration, so use it only after adding your own keystore
-(as with any other Android project).
+Trigger it with **Run workflow**, a pull request or a push to
+`feature/questwave-qsp-5.9.5` or `claude/**`. No secrets or release keystore are
+needed; Questwave has no release signing configuration, so a signed release needs
+your own keystore (never commit it).
 
 ## What the build produces
 
@@ -94,25 +96,8 @@ Quick checks:
 
 ## 16 KB page alignment
 
-The linker is called with `-Wl,-z,max-page-size=16384`, and all four ELF
-libraries report `p_align = 0x4000` on every `LOAD` segment. The APK entry for
-arm64 is already 16 KB aligned with AGP 8.1.2; the other entries are 4 KB
-aligned in the ZIP. If a device requires the ZIP entry itself to be 16 KB
-aligned, post-process and re-sign:
-
-```powershell
-$align = "$env:ANDROID_HOME\build-tools\36.0.0\zipalign.exe"
-$sign  = "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat"
-& $align -P 16 -f 4 app-debug.apk app-debug-aligned.apk
-& $sign sign --ks "$env:USERPROFILE\.android\debug.keystore" `
-  --ks-pass pass:android --key-pass pass:android `
-  --out app-debug-aligned-signed.apk app-debug-aligned.apk
-```
-
-Do not run `zipalign` after `apksigner`; the v2 signature covers the ZIP
-structure.
-
-## Where the engine came from
-
-See `app/src/main/jni/qsp-5.9.5/README.md` for the pinned QSP and Oniguruma
-revisions, licenses and the reason `qsp/` is not an include directory.
+The linker is called with `-Wl,-z,max-page-size=16384`, and all four ELF libraries
+report 16384-byte alignment on every `LOAD` segment. With AGP 8.1.2 the APK stored
+the libraries at 4 KB offsets (`zipalign -P 16` reported BAD); AGP 8.5.2 aligns them to
+16 KB, and CI checks both on every build. `common-page-size`, the NDK and the linker
+flags were deliberately not changed.
