@@ -63,12 +63,9 @@ class LocalGame {
 
     private fun getGameFolders(dirs: List<DocumentFile>): List<GameFolder> {
         val folders = ArrayList<GameFolder>()
-        sortFilesByName(dirs)
-        for (dir in dirs) {
+        for (dir in sortedByName(dirs)) {
             val gameFiles = ArrayList<DocumentFile>()
-            val files = listOf(*dir.listFiles())
-            sortFilesByName(files)
-            for (file in files) {
+            for (file in sortedByName(dir.listFiles().asList())) {
                 val lcName = file.name!!.lowercase()
                 if (lcName.endsWith(".qsp") || lcName.endsWith(".gam")) {
                     gameFiles.add(file)
@@ -79,12 +76,9 @@ class LocalGame {
         return folders
     }
 
-    private fun sortFilesByName(files: List<DocumentFile>) {
-        if (files.size < 2) return
-        files.sortedWith(Comparator.comparing { o: DocumentFile ->
-            o.name!!.lowercase()
-        })
-    }
+    /** The provider's order is arbitrary, so sort explicitly (sortedBy returns a new list). */
+    private fun sortedByName(files: List<DocumentFile>): List<DocumentFile> =
+        if (files.size < 2) files else files.sortedBy { it.name.orEmpty().lowercase() }
 
     private fun getGameInfo(game: GameFolder): String? {
         val gameInfoFiles = FileUtil.findFileOrDirectory(game.dir, GAME_INFO_FILENAME)
