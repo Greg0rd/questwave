@@ -44,6 +44,7 @@ import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.helpers.diagnostics.CrashReport;
+import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.utils.PendingAnswer;
 import com.questwave.player.model.libQP.GameState;
 import com.questwave.player.model.libQP.LibQpProxy;
@@ -418,6 +419,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         @Override
         public boolean onRenderProcessGone(WebView view , RenderProcessGoneDetail detail) {
             // Keep the default (the app is closed), but note the reason.
+            QuestLog.error("WebView", "Renderer gone, crashed=" + detail.didCrash()
+                    + ", priority at exit=" + detail.rendererPriorityAtExit(), null);
             if (BuildConfig.DEBUG) {
                 CrashReport.record(getApplication() ,
                         "WebView renderer gone, crashed=" + detail.didCrash());

@@ -9,6 +9,7 @@ import android.os.Build;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.questwave.player.helpers.diagnostics.CrashReport;
+import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.libQP.LibQpProxyImpl;
 import com.questwave.player.model.service.AudioPlayer;
@@ -35,12 +36,15 @@ public class QuestwaveApplication extends Application {
         super.onCreate();
         if (BuildConfig.DEBUG) {
             CrashReport.install(this);
+            QuestLog.start(this);
         }
         createNotificationChannels();
     }
 
     public void setCustomRootFolder(DocumentFile customRootDir) {
         this.customRootDir = customRootDir;
+        QuestLog.event("Stock", "Root folder selected: "
+                + (customRootDir == null ? null : customRootDir.getUri()));
     }
 
     public GameContentResolver getGameContentResolver() {

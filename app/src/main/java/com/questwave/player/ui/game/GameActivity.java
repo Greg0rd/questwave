@@ -52,6 +52,7 @@ import com.google.android.material.textfield.TextInputLayout;
 import org.jetbrains.annotations.Contract;
 import com.questwave.player.R;
 import com.questwave.player.databinding.ActivityGameBinding;
+import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.service.AudioPlayer;
 import com.questwave.player.model.service.HtmlProcessor;
@@ -389,6 +390,9 @@ public class GameActivity extends AppCompatActivity implements
                 this , gameFileUri ,
                 DocumentFileType.FILE , true
         );
+        QuestLog.event("Game", "Start: id=" + gameId + ", title=" + gameTitle
+                + ", dir=" + gameDirUri + " (found: " + (gameDir != null) + ")"
+                + ", file=" + gameFileUri + " (found: " + (gameFile != null) + ")");
         libQpProxy.runGame(gameId, gameTitle, gameDir, gameFile);
     }
 
