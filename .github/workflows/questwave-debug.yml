@@ -60,6 +60,9 @@ jobs:
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
 
+      - name: Compile instrumented tests
+        run: ./gradlew :app:assembleDebugAndroidTest --no-daemon --console=plain
+
       - name: Android lint
         run: ./gradlew :app:lintDebug --no-daemon --console=plain
 
