@@ -275,7 +275,7 @@ public class StockViewModel extends AndroidViewModel {
                 && tempInnerGameData.modDate.length() > 0) {
             return getStockActivity()
                     .getString(R.string.mod_data)
-                    .replace("-MOD_DATA-" , tempInnerGameData.pubDate);
+                    .replace("-MOD_DATA-" , tempInnerGameData.modDate);
         } else {
             return "";
         }
