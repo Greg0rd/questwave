@@ -64,6 +64,20 @@ changed.
    `.qsp`/`.sav` files under `D:\QSP`, so the manual compatibility matrix is
    still open. Use the checklist below on your own device.
 
+11. **`VIEW` shows images only.** The picture window loads the file as an image. A
+    video, or a file that cannot be decoded, leaves the window empty without a message.
+    This is inherited from Questopia and was not changed.
+12. **`SAVEGAME` with a nested path is not verified.** `OpenGame` uses the full path
+    of the file, `SaveGame` creates the file by its name in the game folder
+    (`saves/x.sav` would become `x.sav`). Games that save through slots or with a plain
+    file name are not affected; no case with a nested path has been found, so the code
+    was left unchanged.
+13. **A script that never ends blocks the engine thread.** QSP runs on one thread; a
+    long `WAIT` or an endless loop delays every later command, including closing the game.
+    A known limit of the current design; it needs a separate study before any change.
+14. **File access.** The player needs "access to all files" because the engine and the
+    game resources use plain paths. A move to the Storage Access Framework is not planned.
+
 ## Manual test checklist
 
 Install the debug APK (it can coexist with Questopia) and test at least:
