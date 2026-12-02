@@ -36,6 +36,7 @@ import androidx.documentfile.provider.DocumentFile;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
 import com.anggrayudi.storage.callback.FolderCallback;
 import com.anggrayudi.storage.file.DocumentFileUtils;
@@ -65,6 +66,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 public class StockViewModel extends AndroidViewModel {
 
@@ -370,13 +372,15 @@ public class StockViewModel extends AndroidViewModel {
                         ? null
                         : installTextVersion.getText().toString();
             }
-            calculateSizeDir(tempInstallDir).observeForever(aLong -> {
-                if (aLong != null) {
-                    gameData.fileSize = formatFileSize(aLong , controller.binaryPrefixes);
-                }
-            });
             gameData.icon = (tempImageFile == null ? null : tempImageFile.getUri().toString());
-            doInstallGame(tempInstallDir , gameData);
+            // The game info is written when copying ends, so the size must be known first.
+            final var srcDir = tempInstallDir;
+            withDirSize(srcDir , size -> {
+                if (size != null) {
+                    gameData.fileSize = formatFileSize(size , controller.binaryPrefixes);
+                }
+                doInstallGame(srcDir , gameData);
+            });
             isSelectFolder.set(false);
             dialogFragments.dismiss();
         }
@@ -406,22 +410,39 @@ public class StockViewModel extends AndroidViewModel {
                 }
             }
             if (tempImageFile != null) tempInnerGameData.icon = tempImageFile.getUri().toString();
-            if (tempInnerGameData.fileSize == null || tempInnerGameData.fileSize.isEmpty()) {
-                calculateSizeDir(tempInnerGameData.gameDir).observeForever(aLong -> {
-                    if (aLong != null) {
-                        tempInnerGameData.fileSize = formatFileSize(aLong , controller.binaryPrefixes);
+            // The dialog is closed at once; the game info is written when the size is known
+            // (nothing waits on the main thread). Copies of the dialog state are used because
+            // the fields may be replaced if another dialog is opened meanwhile.
+            final var data = tempInnerGameData;
+            final var pathFile = tempPathFile;
+            final var modFile = tempModFile;
+            Runnable save = () -> {
+                try {
+                    writeGameInfo(data , data.gameDir);
+                    if (pathFile != null) {
+                        copyFile(getStockActivity() , pathFile , data.gameDir);
                     }
+                    if (modFile != null) {
+                        copyFile(getStockActivity() , modFile ,
+                                findFileOrDirectory(data.gameDir , "mods"));
+                    }
+                } catch (RuntimeException ex) {
+                    Log.e(TAG , "Saving the game info failed" , ex);
+                    getStockActivity().showErrorDialog(
+                            getStockActivity().getString(R.string.error) + ": " + ex);
+                }
+                refreshIntGamesDirectory();
+            };
+            if (data.fileSize == null || data.fileSize.isEmpty()) {
+                withDirSize(data.gameDir , size -> {
+                    if (size != null) {
+                        data.fileSize = formatFileSize(size , controller.binaryPrefixes);
+                    }
+                    save.run();
                 });
+            } else {
+                save.run();
             }
-            writeGameInfo(tempInnerGameData , tempInnerGameData.gameDir);
-            if (tempPathFile != null) {
-                copyFile(getStockActivity() , tempPathFile , tempInnerGameData.gameDir);
-            }
-            if (tempModFile != null) {
-                copyFile(getStockActivity() , tempModFile ,
-                        findFileOrDirectory(tempInnerGameData.gameDir , "mods"));
-            }
-            refreshIntGamesDirectory();
             isHideFAB.set(false);
             dialogFragments.dismiss();
         } catch (NullPointerException ex) {
@@ -604,6 +625,21 @@ public class StockViewModel extends AndroidViewModel {
     private LiveData<Long> calculateSizeDir(DocumentFile srcDir) {
         var installer = new WorkerBuilder(getStockActivity());
         return installer.calculateDirSize(srcDir);
+    }
+
+    /**
+     * Calls {@code onResult} once on the main thread with the size of the folder, or with
+     * null if it could not be calculated; the observer is removed afterwards.
+     */
+    private void withDirSize(DocumentFile dir , Consumer<Long> onResult) {
+        var sizeData = calculateSizeDir(dir);
+        sizeData.observeForever(new Observer<>() {
+            @Override
+            public void onChanged(Long size) {
+                sizeData.removeObserver(this);
+                onResult.accept(size);
+            }
+        });
     }
     // endregion Game install
 
