@@ -68,11 +68,14 @@ public class WorkerBuilder {
 
         WorkManager.getInstance(context).enqueue(workRequest);
 
+        // Always report the end of the work: a failed or cancelled calculation
+        // posts null, so callers waiting for the size do not wait forever.
         observeUntilFinished(workRequest.getId(), workInfo -> {
-            if (workInfo.getState() == WorkInfo.State.SUCCEEDED) {
-                if (!workInfo.getOutputData().equals(Data.EMPTY)) {
-                    dirSize.postValue(workInfo.getOutputData().getLong("dirSize" , 0L));
-                }
+            if (workInfo.getState() == WorkInfo.State.SUCCEEDED
+                    && !workInfo.getOutputData().equals(Data.EMPTY)) {
+                dirSize.postValue(workInfo.getOutputData().getLong("dirSize" , 0L));
+            } else {
+                dirSize.postValue(null);
             }
         });
         return dirSize;
