@@ -3,6 +3,7 @@ package com.questwave.player.helpers.diagnostics;
 import android.app.Activity;
 import android.app.ActivityManager;
 import android.app.Application;
+import android.app.ApplicationExitInfo;
 import android.content.ComponentCallbacks2;
 import android.content.ContentUris;
 import android.content.ContentValues;
@@ -36,9 +37,11 @@ import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStreamWriter;
 import java.io.Writer;
+import java.lang.ref.WeakReference;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.ArrayDeque;
 import java.util.Date;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
@@ -47,28 +50,31 @@ import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
 
 /**
- * A thorough diagnostic log for debug builds. It is off in release builds.
+ * Diagnostic logger for Questwave.
  *
- * <p>Everything stays on the device, in a rotating text file. The sources are:
+ * <p>In debug builds, writes a rotating log file containing:
  * <ul>
- *   <li>the whole logcat stream of this process (every {@code Log.*} call of the app and
- *   its libraries, native {@code __android_log_print}, WebView console, StrictMode reports);</li>
- *   <li>uncaught exceptions, written and flushed before the process dies;</li>
- *   <li>a watchdog for the main thread: when it does not answer for a while, the stack
- *   of the main thread and of the QSP thread is written down;</li>
- *   <li>activity lifecycle, configuration changes and memory trim requests;</li>
- *   <li>a periodic line with memory, threads and open files, to see leaks growing;</li>
- *   <li>the reasons why the previous process ended;</li>
- *   <li>events written with {@link #event}, {@link #error}.</li>
+ *   <li>filtered logcat stream of this process;</li>
+ *   <li>app-relevant StrictMode violations (ignoring vendor ROM noise);</li>
+ *   <li>main-thread watchdog with targeted stack traces;</li>
+ *   <li>activity lifecycle, configuration changes and memory trim events;</li>
+ *   <li>periodic resource heartbeat (heap, native heap, PSS, threads, open FDs);</li>
+ *   <li>previous process exit reasons, native tombstones and ANR traces;</li>
+ *   <li>uncaught exceptions with OOM memory reserve and breadcrumb dump.</li>
  * </ul>
+ *
+ * <p>In release builds, avoids background logcat/StrictMode overhead while keeping
+ * an in-memory ring buffer of recent events and flushing crash/ANR diagnostics on failure.
  */
 public final class QuestLog {
     private static final String TAG = "QuestLog";
+    private static final String APP_PACKAGE = "com.questwave.player";
     private static final long MAX_FILE_BYTES = 5L * 1024 * 1024;
     private static final int KEEP_FILES = 4;
     private static final int KEEP_MEDIA_FILES = 12;
     private static final String MEDIA_FOLDER = "Questwave-logs";
     private static final int QUEUE_LIMIT = 20000;
+    private static final int BREADCRUMB_LIMIT = 200;
     private static final long TICK_MS = 100;
     private static final long SLOW_MS = 700;
     private static final long ANR_MS = 4000;
@@ -77,11 +83,18 @@ public final class QuestLog {
 
     private static final DateTimeFormatter TIME = DateTimeFormatter.ofPattern("MM-dd HH:mm:ss.SSS");
     private static final LinkedBlockingQueue<Object> QUEUE = new LinkedBlockingQueue<>(QUEUE_LIMIT);
+    private static final ArrayDeque<String> BREADCRUMBS = new ArrayDeque<>(BREADCRUMB_LIMIT);
     private static final AtomicInteger DROPPED = new AtomicInteger();
     private static final AtomicInteger STARTED_ACTIVITIES = new AtomicInteger();
 
+    /** Emergency memory reserve released on uncaught exceptions so OOM crashes can still be logged. */
+    @SuppressWarnings("unused")
+    private static volatile byte[] oomReserve = new byte[64 * 1024];
+
     private static volatile boolean started;
+    private static volatile boolean fullMode;
     private static volatile long lastTick = SystemClock.uptimeMillis();
+    private static volatile WeakReference<Thread> qspThreadRef = new WeakReference<>(null);
     private static File logDir;
 
     private QuestLog() {
@@ -89,34 +102,63 @@ public final class QuestLog {
 
     // region Public API
 
-    /** Starts the log. Safe to call more than once; does nothing in release builds. */
+    /** Starts the logger. Safe to call more than once. */
     public static synchronized void start(@NonNull Application app) {
-        if (started || !BuildConfig.DEBUG) return;
+        if (started) return;
+        fullMode = BuildConfig.DEBUG;
         logDir = chooseDirectory(app);
-        // From Android 10 the log goes to Downloads through MediaStore, which needs no
-        // permission and is visible in every file manager.
         var media = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
         var context = app.getApplicationContext();
         started = true;
 
         startThread("QuestLog-writer", () -> writerLoop(context, logDir, media));
-        write('I', TAG, header(app, media));
-
         installUncaughtHandler();
-        installStrictMode();
         installLifecycleLogging(app);
-        startThread("QuestLog-logcat", QuestLog::logcatLoop);
-        startThread("QuestLog-watchdog", () -> watchdogLoop(app));
+
+        if (fullMode) {
+            write('I', TAG, header(app, media, "DEBUG (full)"));
+            installStrictMode();
+            startThread("QuestLog-startup-diag", () -> {
+                logPreviousExitsSafe(app);
+                startThread("QuestLog-logcat", QuestLog::logcatLoop);
+                watchdogLoop();
+            });
+        } else {
+            // In release builds, only record previous exit reasons if the last run ended abnormally.
+            startThread("QuestLog-startup-diag", () -> logAbnormalPreviousExits(app, media));
+        }
     }
 
     /** A noteworthy event of the player (game started, folder chosen, ...). */
     public static void event(@NonNull String tag, @NonNull String message) {
-        write('I', tag, message);
+        var line = format('I', tag, message);
+        recordBreadcrumb(line);
+        if (fullMode) {
+            enqueue(line);
+        }
     }
 
     /** An error that the code handled but that somebody should see. */
     public static void error(@NonNull String tag, @NonNull String message, @Nullable Throwable error) {
-        write('E', tag, error == null ? message : message + "\n" + Log.getStackTraceString(error));
+        var body = error == null ? message : message + "\n" + Log.getStackTraceString(error);
+        var line = format('E', tag, body);
+        recordBreadcrumb(line);
+        if (fullMode) {
+            enqueue(line);
+        }
+    }
+
+    /** Dumps recent in-memory breadcrumbs into the log file (useful for manual bug reports). */
+    public static void dumpBreadcrumbs(@NonNull String reason) {
+        if (!started) return;
+        write('I', TAG, "=== Breadcrumb dump: " + reason + " ===");
+        synchronized (BREADCRUMBS) {
+            for (var crumb : BREADCRUMBS) {
+                enqueue("  " + crumb);
+            }
+        }
+        write('I', TAG, "=== End of breadcrumbs ===");
+        flushNow(1000);
     }
 
     /** Waits (at most {@code timeoutMs}) until everything written so far is in the file. */
@@ -134,11 +176,22 @@ public final class QuestLog {
 
     // endregion Public API
 
-    // region Writing
+    // region Writing & Breadcrumbs
+
+    private static void recordBreadcrumb(String formattedLine) {
+        synchronized (BREADCRUMBS) {
+            if (BREADCRUMBS.size() >= BREADCRUMB_LIMIT) {
+                BREADCRUMBS.removeFirst();
+            }
+            BREADCRUMBS.addLast(formattedLine);
+        }
+    }
 
     private static void write(char level, String tag, String message) {
         if (!started) return;
-        enqueue(format(level, tag, message));
+        var line = format(level, tag, message);
+        recordBreadcrumb(line);
+        enqueue(line);
     }
 
     private static void enqueue(String line) {
@@ -316,19 +369,17 @@ public final class QuestLog {
         }
     }
 
-    // endregion Writing
+    // endregion Writing & Breadcrumbs
 
     // region Sources
 
     @SuppressWarnings("deprecation")
     private static File chooseDirectory(Context context) {
         try {
-            // Android 10 and newer use MediaStore (see start()); this is for Android 8 and 9.
             var wide = Build.VERSION.SDK_INT < Build.VERSION_CODES.Q
                     && context.checkSelfPermission(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
                     == PackageManager.PERMISSION_GRANTED;
             if (wide) {
-                // Easy to find with any file manager.
                 var downloads = Environment.getExternalStoragePublicDirectory(
                         Environment.DIRECTORY_DOWNLOADS);
                 var dir = new File(downloads, MEDIA_FOLDER);
@@ -345,9 +396,9 @@ public final class QuestLog {
         return internal;
     }
 
-    private static String header(Context context, boolean media) {
+    private static String header(Context context, boolean media, String mode) {
         var manager = context.getSystemService(ActivityManager.class);
-        return "=== Session start " + new Date() + " ===\n"
+        return "=== Session start " + new Date() + " [" + mode + "] ===\n"
                 + "Questwave " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")"
                 + ", Android " + Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")"
                 + ", " + Build.MANUFACTURER + " " + Build.MODEL
@@ -360,10 +411,29 @@ public final class QuestLog {
     private static void installUncaughtHandler() {
         var previous = Thread.getDefaultUncaughtExceptionHandler();
         Thread.setDefaultUncaughtExceptionHandler((thread, error) -> {
+            // Release reserve immediately so OOM crashes have enough heap to format and flush.
+            oomReserve = null;
             try {
-                write('F', "Crash", "Uncaught exception in thread \"" + thread.getName() + "\"\n"
-                        + Log.getStackTraceString(error));
+                // Ensure the queue has space even if a tight loop flooded it right before the crash.
+                QUEUE.clear();
+                if (!fullMode) {
+                    enqueue(format('F', "Crash", "=== Release Crash Report ==="));
+                }
+                enqueue(format('F', "Crash", "Uncaught exception in thread \"" + thread.getName() + "\"\n"
+                        + Log.getStackTraceString(error)));
                 dumpThread('F', "Crash", Looper.getMainLooper().getThread());
+                var qsp = findQspThread(false);
+                if (qsp != null && qsp != thread) {
+                    dumpThread('F', "Crash", qsp);
+                }
+                synchronized (BREADCRUMBS) {
+                    if (!BREADCRUMBS.isEmpty()) {
+                        enqueue(format('F', "Crash", "Recent breadcrumbs (" + BREADCRUMBS.size() + "):"));
+                        for (var crumb : BREADCRUMBS) {
+                            enqueue("  " + crumb);
+                        }
+                    }
+                }
                 flushNow(1500);
             } catch (Throwable ignored) {
                 // Reporting must never hide the original crash.
@@ -372,78 +442,119 @@ public final class QuestLog {
         });
     }
 
-    /** StrictMode only logs: disk and network use on the main thread, leaks, unclosed files. */
+    /**
+     * StrictMode logs disk/network use on the main thread and resource leaks.
+     * On API 28+, filters out vendor ROM framework noise (e.g., OplusUIFirstManager)
+     * that does not involve Questwave code.
+     */
     private static void installStrictMode() {
         try {
-            StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
-                    .detectAll().penaltyLog().build());
-            StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder()
-                    .detectAll().penaltyLog().build());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
+                        .detectAll()
+                        .penaltyListener(Runnable::run, violation -> {
+                            var trace = Log.getStackTraceString(violation);
+                            if (isAppRelevantViolation(trace)) {
+                                write('W', "StrictMode", trace);
+                            }
+                        })
+                        .build());
+                StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder()
+                        .detectAll()
+                        .penaltyListener(Runnable::run, violation -> {
+                            var trace = Log.getStackTraceString(violation);
+                            if (isAppRelevantViolation(trace)) {
+                                write('W', "StrictModeVm", trace);
+                            }
+                        })
+                        .build());
+            } else {
+                StrictMode.setThreadPolicy(new StrictMode.ThreadPolicy.Builder()
+                        .detectAll().penaltyLog().build());
+                StrictMode.setVmPolicy(new StrictMode.VmPolicy.Builder()
+                        .detectAll().penaltyLog().build());
+            }
         } catch (RuntimeException ex) {
             write('W', TAG, "StrictMode is not available: " + ex);
         }
+    }
+
+    private static boolean isAppRelevantViolation(String trace) {
+        if (!trace.contains(APP_PACKAGE)) return false;
+        return !trace.contains("OplusUIFirstManager");
     }
 
     private static void installLifecycleLogging(Application app) {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
             public void onActivityCreated(@NonNull Activity activity, @Nullable Bundle state) {
-                write('I', "Life", name(activity) + " created, restored=" + (state != null));
+                logLife(name(activity) + " created, restored=" + (state != null));
             }
 
             @Override
             public void onActivityStarted(@NonNull Activity activity) {
                 lastTick = SystemClock.uptimeMillis();
                 STARTED_ACTIVITIES.incrementAndGet();
-                write('I', "Life", name(activity) + " started");
+                logLife(name(activity) + " started");
             }
 
             @Override
             public void onActivityResumed(@NonNull Activity activity) {
-                write('I', "Life", name(activity) + " resumed");
+                logLife(name(activity) + " resumed");
             }
 
             @Override
             public void onActivityPaused(@NonNull Activity activity) {
-                write('I', "Life", name(activity) + " paused");
+                logLife(name(activity) + " paused");
             }
 
             @Override
             public void onActivityStopped(@NonNull Activity activity) {
                 STARTED_ACTIVITIES.decrementAndGet();
-                write('I', "Life", name(activity) + " stopped");
+                logLife(name(activity) + " stopped");
             }
 
             @Override
             public void onActivitySaveInstanceState(@NonNull Activity activity, @NonNull Bundle state) {
-                write('I', "Life", name(activity) + " saves its state");
+                logLife(name(activity) + " saves its state");
             }
 
             @Override
             public void onActivityDestroyed(@NonNull Activity activity) {
-                write('I', "Life", name(activity) + " destroyed, finishing=" + activity.isFinishing()
+                logLife(name(activity) + " destroyed, finishing=" + activity.isFinishing()
                         + ", changingConfigurations=" + activity.isChangingConfigurations());
             }
         });
         app.registerComponentCallbacks(new ComponentCallbacks2() {
             @Override
             public void onTrimMemory(int level) {
-                write('W', "Memory", "onTrimMemory level " + level);
+                var msg = "onTrimMemory level " + level;
+                recordBreadcrumb(format('W', "Memory", msg));
+                if (fullMode) write('W', "Memory", msg);
             }
 
             @Override
             public void onConfigurationChanged(@NonNull Configuration newConfig) {
-                write('I', "Config", "orientation " + newConfig.orientation
+                var msg = "orientation " + newConfig.orientation
                         + ", uiMode " + newConfig.uiMode
                         + ", screen " + newConfig.screenWidthDp + "x" + newConfig.screenHeightDp + " dp"
-                        + ", locale " + newConfig.getLocales());
+                        + ", locale " + newConfig.getLocales();
+                recordBreadcrumb(format('I', "Config", msg));
+                if (fullMode) write('I', "Config", msg);
             }
 
             @Override
             public void onLowMemory() {
-                write('W', "Memory", "onLowMemory");
+                recordBreadcrumb(format('W', "Memory", "onLowMemory"));
+                if (fullMode) write('W', "Memory", "onLowMemory");
             }
         });
+    }
+
+    private static void logLife(String message) {
+        var line = format('I', "Life", message);
+        recordBreadcrumb(line);
+        if (fullMode) enqueue(line);
     }
 
     private static String name(Activity activity) {
@@ -460,7 +571,6 @@ public final class QuestLog {
                 command.add("threadtime");
                 command.add("--pid=" + android.os.Process.myPid());
                 if (attempt > 0) {
-                    // After a restart do not copy the whole buffer once more.
                     command.add("-T");
                     command.add("1");
                 }
@@ -486,15 +596,7 @@ public final class QuestLog {
         }
     }
 
-    private static void watchdogLoop(Application app) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            try {
-                logPreviousExits(app);
-            } catch (RuntimeException ex) {
-                write('W', TAG, "Cannot read the reasons of earlier exits: " + ex);
-            }
-        }
-
+    private static void watchdogLoop() {
         var main = new Handler(Looper.getMainLooper());
         main.post(new Runnable() {
             @Override
@@ -516,7 +618,6 @@ public final class QuestLog {
             }
             var now = SystemClock.uptimeMillis();
             if (STARTED_ACTIVITIES.get() <= 0) {
-                // Nothing is shown: the process may be frozen, so a gap means nothing.
                 slow = false;
                 anr = false;
                 continue;
@@ -526,15 +627,18 @@ public final class QuestLog {
                 slow = true;
                 blockedSince = lastTick;
                 write('W', "Watchdog", "The main thread did not answer for " + age + " ms");
+                // Only dump the main thread on minor stalls to avoid safepoint-pausing all VM threads.
                 dumpThread('W', "Watchdog", Looper.getMainLooper().getThread());
-                dumpNamedThread('W', "Watchdog", QSP_THREAD);
             }
             if (age >= ANR_MS && !anr) {
                 anr = true;
                 write('E', "Watchdog", "The main thread has been blocked for " + age
                         + " ms: Android may show \"not responding\"");
                 dumpThread('E', "Watchdog", Looper.getMainLooper().getThread());
-                dumpNamedThread('E', "Watchdog", QSP_THREAD);
+                var qsp = findQspThread(true);
+                if (qsp != null) {
+                    dumpThread('E', "Watchdog", qsp);
+                }
             }
             if (age < SLOW_MS && slow) {
                 write('I', "Watchdog", "The main thread answers again, it was blocked for about "
@@ -580,13 +684,22 @@ public final class QuestLog {
         return files == null ? "?" : String.valueOf(files.length);
     }
 
-    private static void dumpNamedThread(char level, String tag, String name) {
+    @Nullable
+    private static Thread findQspThread(boolean allowGlobalScan) {
+        var cached = qspThreadRef.get();
+        if (cached != null && cached.isAlive()) {
+            return cached;
+        }
+        if (!allowGlobalScan) {
+            return null;
+        }
         for (var thread : Thread.getAllStackTraces().keySet()) {
-            if (name.equals(thread.getName())) {
-                dumpThread(level, tag, thread);
-                return;
+            if (QSP_THREAD.equals(thread.getName())) {
+                qspThreadRef = new WeakReference<>(thread);
+                return thread;
             }
         }
+        return null;
     }
 
     private static void dumpThread(char level, String tag, Thread thread) {
@@ -599,29 +712,93 @@ public final class QuestLog {
         write(level, tag, text.toString());
     }
 
+    private static void logPreviousExitsSafe(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        try {
+            logPreviousExits(context, false);
+        } catch (RuntimeException ex) {
+            write('W', TAG, "Cannot read the reasons of earlier exits: " + ex);
+        }
+    }
+
+    private static void logAbnormalPreviousExits(Context context, boolean media) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return;
+        try {
+            var manager = context.getSystemService(ActivityManager.class);
+            if (manager == null) return;
+            var reasons = manager.getHistoricalProcessExitReasons(context.getPackageName(), 0, 1);
+            if (reasons.isEmpty()) return;
+            var lastReason = reasons.get(0).getReason();
+            if (lastReason == ApplicationExitInfo.REASON_CRASH
+                    || lastReason == ApplicationExitInfo.REASON_CRASH_NATIVE
+                    || lastReason == ApplicationExitInfo.REASON_ANR
+                    || lastReason == ApplicationExitInfo.REASON_LOW_MEMORY) {
+                enqueue(format('I', TAG, header(context, media, "RELEASE (post-crash)")));
+                logPreviousExits(context, true);
+                flushNow(1500);
+            }
+        } catch (RuntimeException ignored) {
+            // Never disrupt release startup.
+        }
+    }
+
     @RequiresApi(Build.VERSION_CODES.R)
-    private static void logPreviousExits(Context context) {
+    private static void logPreviousExits(Context context, boolean abnormalOnly) {
         var manager = context.getSystemService(ActivityManager.class);
         if (manager == null) return;
         for (var info : manager.getHistoricalProcessExitReasons(context.getPackageName(), 0, 5)) {
-            write('I', "PreviousExit", new Date(info.getTimestamp())
-                    + ": " + reasonName(info.getReason())
+            var reason = info.getReason();
+            if (abnormalOnly
+                    && reason != ApplicationExitInfo.REASON_CRASH
+                    && reason != ApplicationExitInfo.REASON_CRASH_NATIVE
+                    && reason != ApplicationExitInfo.REASON_ANR
+                    && reason != ApplicationExitInfo.REASON_LOW_MEMORY) {
+                continue;
+            }
+            enqueue(format('I', "PreviousExit", new Date(info.getTimestamp())
+                    + ": " + reasonName(reason)
                     + ", status " + info.getStatus()
                     + ", importance " + info.getImportance()
                     + ", PSS " + (info.getPss() / 1024) + " MB, RSS " + (info.getRss() / 1024) + " MB"
-                    + (info.getDescription() == null ? "" : ", " + info.getDescription()));
-            if (info.getReason() == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+                    + (info.getDescription() == null ? "" : ", " + info.getDescription())));
+
+            if (reason == ApplicationExitInfo.REASON_CRASH_NATIVE
                     && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 try (var in = info.getTraceInputStream()) {
                     if (in != null) {
-                        write('I', "PreviousExit", "Native crash:\n"
-                                + TombstoneText.extract(readLimited(in), 80));
+                        enqueue(format('I', "PreviousExit", "Native crash:\n"
+                                + TombstoneText.extract(readLimited(in), 80)));
                     }
                 } catch (IOException ex) {
-                    write('W', "PreviousExit", "Cannot read the native trace: " + ex);
+                    enqueue(format('W', "PreviousExit", "Cannot read the native trace: " + ex));
+                }
+            } else if (reason == ApplicationExitInfo.REASON_ANR) {
+                try (var in = info.getTraceInputStream()) {
+                    if (in != null) {
+                        enqueue(format('I', "PreviousExit", "ANR trace (excerpt):\n"
+                                + extractAnrExcerpt(in, 90)));
+                    }
+                } catch (IOException ex) {
+                    enqueue(format('W', "PreviousExit", "Cannot read the ANR trace: " + ex));
                 }
             }
         }
+    }
+
+    private static String extractAnrExcerpt(InputStream in, int maxLines) throws IOException {
+        var out = new StringBuilder();
+        try (var reader = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
+            String line;
+            var count = 0;
+            while ((line = reader.readLine()) != null && count < maxLines) {
+                out.append("    ").append(line).append('\n');
+                count++;
+            }
+            if (line != null) {
+                out.append("    ... (truncated)");
+            }
+        }
+        return out.toString();
     }
 
     private static byte[] readLimited(InputStream in) throws IOException {
