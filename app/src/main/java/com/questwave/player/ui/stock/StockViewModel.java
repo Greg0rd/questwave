@@ -373,14 +373,14 @@ public class StockViewModel extends AndroidViewModel {
                         : installTextVersion.getText().toString();
             }
             gameData.icon = (tempImageFile == null ? null : tempImageFile.getUri().toString());
-            // The game info is written when copying ends, so the size must be known first.
-            final var srcDir = tempInstallDir;
-            withDirSize(srcDir , size -> {
+            // The size of a big game takes long to calculate, so the copy is not delayed:
+            // the size is stored when it arrives, normally long before the copy ends.
+            withDirSize(tempInstallDir , size -> {
                 if (size != null) {
                     gameData.fileSize = formatFileSize(size , controller.binaryPrefixes);
                 }
-                doInstallGame(srcDir , gameData);
             });
+            doInstallGame(tempInstallDir , gameData);
             isSelectFolder.set(false);
             dialogFragments.dismiss();
         }
@@ -410,38 +410,39 @@ public class StockViewModel extends AndroidViewModel {
                 }
             }
             if (tempImageFile != null) tempInnerGameData.icon = tempImageFile.getUri().toString();
-            // The dialog is closed at once; the game info is written when the size is known
-            // (nothing waits on the main thread). Copies of the dialog state are used because
-            // the fields may be replaced if another dialog is opened meanwhile.
+            // The changes are written at once. Calculating the size of a big game can take
+            // minutes, so when it is missing it is added with a second write afterwards.
+            // Copies of the dialog state are used because the fields may be replaced if
+            // another dialog is opened meanwhile.
             final var data = tempInnerGameData;
             final var pathFile = tempPathFile;
             final var modFile = tempModFile;
-            Runnable save = () -> {
-                try {
-                    writeGameInfo(data , data.gameDir);
-                    if (pathFile != null) {
-                        copyFile(getStockActivity() , pathFile , data.gameDir);
-                    }
-                    if (modFile != null) {
-                        copyFile(getStockActivity() , modFile ,
-                                findFileOrDirectory(data.gameDir , "mods"));
-                    }
-                } catch (RuntimeException ex) {
-                    Log.e(TAG , "Saving the game info failed" , ex);
-                    getStockActivity().showErrorDialog(
-                            getStockActivity().getString(R.string.error) + ": " + ex);
+            try {
+                writeGameInfo(data , data.gameDir);
+                if (pathFile != null) {
+                    copyFile(getStockActivity() , pathFile , data.gameDir);
                 }
-                refreshIntGamesDirectory();
-            };
+                if (modFile != null) {
+                    copyFile(getStockActivity() , modFile ,
+                            findFileOrDirectory(data.gameDir , "mods"));
+                }
+            } catch (RuntimeException ex) {
+                Log.e(TAG , "Saving the game info failed" , ex);
+                getStockActivity().showErrorDialog(
+                        getStockActivity().getString(R.string.error) + ": " + ex);
+            }
+            refreshIntGamesDirectory();
             if (data.fileSize == null || data.fileSize.isEmpty()) {
                 withDirSize(data.gameDir , size -> {
-                    if (size != null) {
-                        data.fileSize = formatFileSize(size , controller.binaryPrefixes);
+                    if (size == null) return;
+                    data.fileSize = formatFileSize(size , controller.binaryPrefixes);
+                    try {
+                        writeGameInfo(data , data.gameDir);
+                        refreshIntGamesDirectory();
+                    } catch (RuntimeException ex) {
+                        Log.e(TAG , "Saving the game size failed" , ex);
                     }
-                    save.run();
                 });
-            } else {
-                save.run();
             }
             isHideFAB.set(false);
             dialogFragments.dismiss();
