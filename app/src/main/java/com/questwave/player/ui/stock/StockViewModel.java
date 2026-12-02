@@ -398,9 +398,12 @@ public class StockViewModel extends AndroidViewModel {
             }
             var editTextVersion = editBinding.ET2.getEditText();
             if (editTextVersion != null) {
-                tempInnerGameData.version = editTextVersion.toString().isEmpty()
-                        ? removeExtension(tempInnerGameData.version)
-                        : editTextVersion.getText().toString();
+                // A blank field keeps the version as it was; the text of the view itself
+                // (toString()) is never empty, and removeExtension() would cut "1.2" to "1".
+                var versionText = editTextVersion.getText().toString().trim();
+                if (!versionText.isEmpty()) {
+                    tempInnerGameData.version = versionText;
+                }
             }
             if (tempImageFile != null) tempInnerGameData.icon = tempImageFile.getUri().toString();
             if (tempInnerGameData.fileSize == null || tempInnerGameData.fileSize.isEmpty()) {
