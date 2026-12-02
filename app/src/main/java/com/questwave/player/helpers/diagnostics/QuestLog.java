@@ -538,7 +538,8 @@ public final class QuestLog {
                     + ", importance " + info.getImportance()
                     + ", PSS " + (info.getPss() / 1024) + " MB, RSS " + (info.getRss() / 1024) + " MB"
                     + (info.getDescription() == null ? "" : ", " + info.getDescription()));
-            if (info.getReason() == 5 && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            if (info.getReason() == android.app.ApplicationExitInfo.REASON_CRASH_NATIVE
+                    && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 try (var in = info.getTraceInputStream()) {
                     if (in != null) {
                         write('I', "PreviousExit", "Native crash:\n"
