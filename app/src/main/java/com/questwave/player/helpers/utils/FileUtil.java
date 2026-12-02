@@ -236,12 +236,13 @@ public final class FileUtil {
             return;
         }
         try (var in = context.getContentResolver().openInputStream(srcFile.getUri());
-             var out = context.getContentResolver().openOutputStream(destFile.getUri())) {
-            if (in != null) {
-                StreamUtil.copy(in , out);
-            } else {
+             // "wt" truncates the target; plain "w" does not for every provider, so a
+             // shorter file could keep the tail of the old one.
+             var out = context.getContentResolver().openOutputStream(destFile.getUri() , "wt")) {
+            if (in == null || out == null) {
                 throw new IOException();
             }
+            StreamUtil.copy(in , out);
         } catch (IOException ex) {
             throw new WorkerException("CGF");
         }
