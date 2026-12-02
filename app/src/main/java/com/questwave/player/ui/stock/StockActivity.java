@@ -604,8 +604,7 @@ public class StockActivity extends AppCompatActivity implements
                 filteredList.add(item);
             }
         }
-        if (!filteredList.isEmpty()) {
-            stockViewModel.setGameDataList(filteredList);
-        }
+        // Always show the result, also when nothing matches.
+        stockViewModel.setGameDataList(filteredList);
     }
 }
