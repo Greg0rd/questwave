@@ -160,6 +160,28 @@ public class StockActivity extends AppCompatActivity implements
             return null;
         });
 
+        // Ask only on a fresh start: after a rotation or recreation the system dialogs
+        // and the settings screen would otherwise pop up again on top of the user.
+        if (savedInstanceState == null) requestStartupPermissions();
+
+        loadSettings();
+
+        Log.i(TAG,"Stock Activity created");
+
+        setContentView(activityStockBinding.getRoot());
+        if (BuildConfig.DEBUG) {
+            showCrashReportIfAny();
+        }
+
+        var navFragment = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.stockFragHost);
+        if (navFragment != null) {
+            navController = navFragment.getNavController();
+        }
+        // Registered after the NavHostFragment exists, so it is asked first.
+        getOnBackPressedDispatcher().addCallback(this , backCallback);
+    }
+
+    private void requestStartupPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             if (ActivityCompat.checkSelfPermission(this , Manifest.permission.POST_NOTIFICATIONS)
                     != PackageManager.PERMISSION_GRANTED) {
@@ -187,22 +209,6 @@ public class StockActivity extends AppCompatActivity implements
                 ActivityCompat.requestPermissions(this, permission , READ_EXTERNAL_STORAGE_CODE);
             }
         }
-
-        loadSettings();
-
-        Log.i(TAG,"Stock Activity created");
-
-        setContentView(activityStockBinding.getRoot());
-        if (BuildConfig.DEBUG) {
-            showCrashReportIfAny();
-        }
-
-        var navFragment = (NavHostFragment) getSupportFragmentManager().findFragmentById(R.id.stockFragHost);
-        if (navFragment != null) {
-            navController = navFragment.getNavController();
-        }
-        // Registered after the NavHostFragment exists, so it is asked first.
-        getOnBackPressedDispatcher().addCallback(this , backCallback);
     }
 
     @Override
