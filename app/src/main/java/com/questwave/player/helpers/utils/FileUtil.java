@@ -125,6 +125,10 @@ public final class FileUtil {
     public static String readFileAsString(Context context , DocumentFile file) {
         var result = new StringBuilder();
         try (var in = context.getContentResolver().openInputStream(file.getUri())) {
+            if (in == null) {
+                Log.w(TAG , "Cannot open " + file.getUri());
+                return null;
+            }
             var inReader = new InputStreamReader(in);
             try (var bufReader = new BufferedReader(inReader)) {
                 String line;
