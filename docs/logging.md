@@ -30,6 +30,7 @@ path the file is `questwave-log.txt` with `.1` ... `.3` as older parts.
 | every 15 s while the app is shown | `Heartbeat` | Java heap, native heap, PSS, number of threads, number of open files (growth means a leak) |
 | earlier exits | `PreviousExit` | why the previous process ended (killed for memory, ANR, native crash with a trace) |
 | player events | `Game`, `Stock`, `WebView`, `Load`, `Save` | game start with the resolved folder and file, chosen or restored root folder, WebView renderer lost, every load and save (slot, bytes, time, how it was written, engine errors) |
+| game pages in the WebView (debug only) | `WebRes`, `WebJS`, `Media` | `WebRes`: every file request of the page (path inside the game folder, extension, MIME type, size, how the file was opened, what was answered, the `Range` header if the page asked for one), page start/finish, load errors, the picture dialog. `WebJS`: what happens inside the page, reported by a script: `<video>`, `<audio>` and `<img>` events (loadedmetadata, error with the `MediaError` code, play, stalled...), JS errors, `console.error/warn`, and a summary of all media elements right after the load, after 2.5 s and after 8 s. `Media`: the WebView version and the video decoders of the phone (VP8, VP9, AV1, H.264, H.265, hardware or software, maximum size). Lines start with `[main]` (the main description tab) or `[vars]` (the additional description tab) |
 | breadcrumbs | `Crash` | the last 200 events are printed before the stack of a crash |
 
 ## Limits

@@ -18,12 +18,14 @@ import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
+import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.webkit.MimeTypeMap;
 import android.webkit.RenderProcessGoneDetail;
+import android.webkit.WebResourceError;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 import android.webkit.WebView;
@@ -46,6 +48,7 @@ import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.diagnostics.QuestLog;
+import com.questwave.player.helpers.diagnostics.WebDiagnostics;
 import com.questwave.player.helpers.utils.PendingAnswer;
 import com.questwave.player.model.libQP.GameState;
 import com.questwave.player.model.libQP.LibQpProxy;
@@ -204,6 +207,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         webClientSettings.setUseWideViewPort(true);
         view.setOverScrollMode(View.OVER_SCROLL_NEVER);
         view.setWebViewClient(getWebViewClient());
+        WebDiagnostics.attach(view);
         return view;
     }
 
@@ -264,11 +268,23 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
      */
     @Nullable
     public String getImageAbsolutePath(String src) {
-        if (src == null || !src.startsWith("file:")) return null;
+        if (src == null || !src.startsWith("file:")) {
+            WebDiagnostics.imageTap(src , "REJECTED: not a file: address");
+            return null;
+        }
         var relPath = normalizeInsideRoot(Uri.parse(src).getPath());
-        if (relPath == null) return null;
+        if (relPath == null) {
+            WebDiagnostics.imageTap(src , "REJECTED: outside the game folder");
+            return null;
+        }
         var file = gameContentResolver.getFile(relPath);
-        return file != null ? file.getAbsolutePath(getGameActivity()) : null;
+        if (file == null) {
+            WebDiagnostics.imageTap(src , "FILE NOT FOUND for " + relPath);
+            return null;
+        }
+        var path = file.getAbsolutePath(getGameActivity());
+        WebDiagnostics.imageTap(src , "resolved to " + path);
+        return path;
     }
 
     public LiveData<String> getMainDescObserver () {
@@ -497,38 +513,98 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             }
         }
 
+        @Override
+        public void onPageStarted(WebView view , String url , Bitmap favicon) {
+            super.onPageStarted(view , url , favicon);
+            WebDiagnostics.pageStarted(view , url);
+        }
+
+        @Override
+        public void onPageFinished(WebView view , String url) {
+            super.onPageFinished(view , url);
+            WebDiagnostics.pageFinished(view , url);
+        }
+
+        @Override
+        public void onPageCommitVisible(WebView view , String url) {
+            super.onPageCommitVisible(view , url);
+            WebDiagnostics.pageVisible(view , url);
+        }
+
+        @Override
+        public void onReceivedError(WebView view , WebResourceRequest request ,
+                                    WebResourceError error) {
+            super.onReceivedError(view , request , error);
+            WebDiagnostics.loadError(view , request , error);
+        }
+
+        @Override
+        public void onReceivedHttpError(WebView view , WebResourceRequest request ,
+                                        WebResourceResponse errorResponse) {
+            super.onReceivedHttpError(view , request , errorResponse);
+            WebDiagnostics.httpError(view , request , errorResponse);
+        }
+
+        @Override
+        public void onLoadResource(WebView view , String url) {
+            super.onLoadResource(view , url);
+            WebDiagnostics.resourceLoading(view , url);
+        }
+
         @Nullable
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view ,
                                                           @NonNull WebResourceRequest request) {
             var uri = request.getUrl();
+            var startedAt = SystemClock.elapsedRealtime();
             if (!"file".equalsIgnoreCase(uri.getScheme())) {
+                WebDiagnostics.passedThrough(view , request);
                 return super.shouldInterceptRequest(view , request);
             }
-            var response = openGameResource(uri.getPath());
-            if (response != null) return response;
+            var trace = BuildConfig.DEBUG ? new WebDiagnostics.Trace() : null;
+            var response = openGameResource(uri.getPath() , trace);
+            if (response != null) {
+                if (trace != null) WebDiagnostics.request(view , request , trace , response , startedAt);
+                return response;
+            }
 
             if (getSettingsController().isUseImageDebug) {
                 showError(getGameActivity().getString(R.string.notFoundImage) + uri.getPath());
             }
             // Never return null for a file URL: the WebView would then read the path
             // from the device root, outside the game folder.
-            return new WebResourceResponse(
+            var empty = new WebResourceResponse(
                     "text/plain" , "utf-8" , new ByteArrayInputStream(new byte[0]));
+            if (trace != null) WebDiagnostics.request(view , request , trace , empty , startedAt);
+            return empty;
         }
 
         @Nullable
-        private WebResourceResponse openGameResource(@Nullable String requestPath) {
+        private WebResourceResponse openGameResource(@Nullable String requestPath ,
+                                                     @Nullable WebDiagnostics.Trace trace) {
+            if (trace != null) trace.requestedPath = requestPath;
             var relPath = normalizeInsideRoot(requestPath);
             if (relPath == null || fullPathGameDir == null) {
                 Log.w(TAG , "Rejected a resource path outside the game folder");
+                if (trace != null) {
+                    trace.outcome = relPath == null
+                            ? "REJECTED: path outside the game folder" : "NO GAME FOLDER SET";
+                }
                 return null;
             }
             var activity = getGameActivity();
             var rootDir = DocumentFileCompat.fromFullPath(activity , fullPathGameDir);
-            if (rootDir == null) return null;
+            if (rootDir == null) {
+                if (trace != null) trace.outcome = "GAME FOLDER NOT FOUND: " + fullPathGameDir;
+                return null;
+            }
             var rootPath = documentWrap(rootDir).getAbsolutePath(activity);
             relPath = stripRootPrefix(relPath , rootPath);
+            if (trace != null) {
+                trace.relPath = relPath;
+                trace.root = rootPath;
+                trace.extension = getExtension(relPath);
+            }
             var file = DocumentFileCompat.fromFullPath(
                     activity ,
                     rootPath + "/" + relPath ,
@@ -537,17 +613,28 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             );
             if (file == null) {
                 Log.e(TAG , "File not found: " + relPath);
+                if (trace != null) trace.outcome = "FILE NOT FOUND";
                 return null;
             }
             var extension = getExtension(relPath);
             var mimeType = extension == null ? null : MimeTypeMap.getSingleton()
                     .getMimeTypeFromExtension(extension.toLowerCase(Locale.ROOT));
+            if (trace != null) {
+                trace.mime = mimeType;
+                trace.size = file.length();
+            }
             try {
-                return new WebResourceResponse(
-                        mimeType , null ,
-                        activity.getContentResolver().openInputStream(file.getUri()));
+                var stream = activity.getContentResolver().openInputStream(file.getUri());
+                if (trace != null) {
+                    trace.outcome = stream == null ? "OPEN GAVE A NULL STREAM" : "OK";
+                }
+                return new WebResourceResponse(mimeType , null , stream);
             } catch (FileNotFoundException | SecurityException ex) {
                 Log.e(TAG , "Cannot open: " + file.getUri() , ex);
+                if (trace != null) {
+                    trace.outcome = "OPEN FAILED: " + ex.getClass().getSimpleName();
+                    trace.error = ex;
+                }
                 return null;
             }
         }

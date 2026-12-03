@@ -55,3 +55,11 @@ L-3–L-7, ручные сценарии раздела 11 ТЗ.
 QSP, JNI ABI и поведение движка не менялись. Пользовательские файлы тестами не затрагивались.
 Единственное изменение рядом с сохранениями — запись через временный файл (этап 2) и
 журналирование.
+
+## WebView diagnostics (gif / webm on the additional description tab)
+
+Debug builds only. `helpers/diagnostics/WebDiagnostics` logs, under the tags `WebRes`,
+`WebJS` and `Media` (see `docs/logging.md`), every file request handled in
+`GameWebViewClient.shouldInterceptRequest`, the page callbacks, the state of the media
+elements inside the page, the full-screen picture dialog and the decoders of the phone.
+The behavior of the player is unchanged; the answers to the WebView are the same as before.

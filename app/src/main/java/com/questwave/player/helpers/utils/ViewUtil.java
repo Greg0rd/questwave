@@ -20,6 +20,7 @@ public final class ViewUtil {
         if (webView == null) return;
         webView.stopLoading();
         if (jsInterfaceName != null) webView.removeJavascriptInterface(jsInterfaceName);
+        webView.removeJavascriptInterface("qlog");
         webView.setWebViewClient(new android.webkit.WebViewClient());
         if (webView.getParent() instanceof android.view.ViewGroup parent) {
             parent.removeView(webView);
