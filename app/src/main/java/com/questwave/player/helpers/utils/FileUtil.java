@@ -143,48 +143,55 @@ public final class FileUtil {
         return result.toString();
     }
 
-    public static <T> void deleteDirectory(T dir) {
+    /**
+     * Deletes the folder with everything inside it.
+     *
+     * @return true only if the folder and all its content are gone; a file that could not
+     *         be deleted, an unreadable folder or an unsupported type gives false
+     */
+    public static <T> boolean deleteDirectory(T dir) {
         if (dir instanceof File delDir) {
-            if (delDir.listFiles() != null) {
-                for (var file : delDir.listFiles()) {
-                    if (file.isDirectory()) {
-                        deleteDirectory(file);
-                    } else {
-                        if (file.delete()) {
-                            Log.i(TAG , "File delete");
-                        } else {
-                            Log.e(TAG , "File not delete");
-                        }
-                    }
-                }
-                if (delDir.delete()) {
-                    Log.i(TAG , "Directory delete");
-                } else {
-                    Log.e(TAG , "Directory not delete");
+            var children = delDir.listFiles();
+            if (children == null) {
+                Log.e(TAG , "Cannot list " + delDir.getName());
+                return false;
+            }
+            var ok = true;
+            for (var file : children) {
+                if (file.isDirectory()) {
+                    ok &= deleteDirectory(file);
+                } else if (!file.delete()) {
+                    Log.e(TAG , "File not deleted: " + file.getName());
+                    ok = false;
                 }
             }
+            if (!delDir.delete()) {
+                Log.e(TAG , "Directory not deleted: " + delDir.getName());
+                ok = false;
+            }
+            return ok;
         } else if (dir instanceof DocumentFile delDir) {
             try {
+                var ok = true;
                 for (var file : delDir.listFiles()) {
                     if (file.isDirectory()) {
-                        deleteDirectory(file);
-                    } else {
-                        if (file.delete()) {
-                            Log.i(TAG , "File delete");
-                        } else {
-                            Log.e(TAG , "File not delete");
-                        }
+                        ok &= deleteDirectory(file);
+                    } else if (!file.delete()) {
+                        Log.e(TAG , "File not deleted: " + file.getName());
+                        ok = false;
                     }
                 }
-                if (delDir.delete()) {
-                    Log.i(TAG , "Directory delete");
-                } else {
-                    Log.e(TAG , "Directory not delete");
+                if (!delDir.delete()) {
+                    Log.e(TAG , "Directory not deleted: " + delDir.getName());
+                    ok = false;
                 }
-            } catch (UnsupportedOperationException e) {
+                return ok;
+            } catch (RuntimeException e) {
                 Log.e(TAG , "Error: " , e);
+                return false;
             }
         }
+        return false;
     }
 
     @Nullable

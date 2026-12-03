@@ -398,15 +398,14 @@ public class StockViewModel extends AndroidViewModel {
         try {
             var editTextTitle = editBinding.ET0.getEditText();
             if (editTextTitle != null) {
-                tempInnerGameData.title = editTextTitle.getText().toString().isEmpty()
-                        ? removeExtension(tempInnerGameData.title)
-                        : editTextTitle.getText().toString();
+                // Typed text is kept as typed: a title such as "Project 2.5" has no extension.
+                var typedTitle = editTextTitle.getText().toString();
+                if (!typedTitle.isEmpty()) tempInnerGameData.title = typedTitle;
             }
             var editTextAuthor = editBinding.ET1.getEditText();
             if (editTextAuthor != null) {
-                tempInnerGameData.author = editTextAuthor.getText().toString().isEmpty()
-                        ? removeExtension(tempInnerGameData.author)
-                        : editTextAuthor.getText().toString();
+                var typedAuthor = editTextAuthor.getText().toString();
+                if (!typedAuthor.isEmpty()) tempInnerGameData.author = typedAuthor;
             }
             var editTextVersion = editBinding.ET2.getEditText();
             if (editTextVersion != null) {
