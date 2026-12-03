@@ -4,7 +4,6 @@ import static androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener;
 import static com.questwave.player.helpers.utils.FileUtil.createFindDFile;
 import static com.questwave.player.helpers.utils.FileUtil.createFindDFolder;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
-import static com.questwave.player.helpers.utils.FileUtil.findFileOrDirectory;
 import static com.questwave.player.helpers.utils.ThreadUtil.isMainThread;
 
 import android.annotation.SuppressLint;
@@ -67,6 +66,8 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
@@ -698,22 +699,40 @@ public class GameActivity extends AppCompatActivity implements
         var gameRunning = libQpProxy.getGameState().gameRunning;
         menu.setGroupVisible(R.id.menuGroup_running , gameRunning);
         if (gameRunning) {
+            // The folder is read once for both menus: every provider query is slow.
+            var slots = readSaveSlots();
             var loadItem = menu.findItem(R.id.menu_loadGame);
-            addSaveSlotsSubMenu(loadItem, LOAD);
+            addSaveSlotsSubMenu(loadItem, LOAD, slots);
             var saveItem = menu.findItem(R.id.menu_saveGame);
-            addSaveSlotsSubMenu(saveItem, SAVE);
+            addSaveSlotsSubMenu(saveItem, SAVE, slots);
         }
         return true;
     }
 
-    private void addSaveSlotsSubMenu(MenuItem parent, int action) {
-        if (parent == null) {
+    /** The "saves" folder of the game and the files in it, by name. */
+    private record SaveSlots(DocumentFile dir, Map<String, DocumentFile> files) {
+    }
+
+    @Nullable
+    private SaveSlots readSaveSlots() {
+        var dir = createFindDFolder(libQpProxy.getGameState().gameDir , "saves");
+        if (dir == null) return null;
+        var files = new HashMap<String, DocumentFile>();
+        var list = dir.listFiles();
+        for (var file : list) {
+            var name = file.getName();
+            if (name != null) files.put(name , file);
+        }
+        return new SaveSlots(dir , files);
+    }
+
+    private void addSaveSlotsSubMenu(MenuItem parent, int action, @Nullable SaveSlots slots) {
+        if (parent == null || slots == null) {
             return;
         }
 
         final var proxy = libQpProxy;
-        final var savesDir = createFindDFolder(libQpProxy.getGameState().gameDir , "saves");
-        if (savesDir == null) return;
+        final var savesDir = slots.dir();
 
         var id = parent.getItemId();
         mainMenu.removeItem(id);
@@ -730,7 +749,8 @@ public class GameActivity extends AppCompatActivity implements
         MenuItem item;
         for (int i = 0; i <= MAX_SAVE_SLOTS; i++) {
             final var filename = getSaveSlotFilename(i);
-            final var loadFile = findFileOrDirectory(savesDir, filename);
+            final var loadFile = slots.files().get(filename);
+            final var slotNumber = i + 1;
             var title = "";
 
             if (loadFile != null) {
@@ -745,6 +765,8 @@ public class GameActivity extends AppCompatActivity implements
 
             item = subMenu.add(title);
             item.setOnMenuItemClickListener(menuItem -> {
+                QuestLog.event(action == LOAD ? "Load" : "Save", "Slot " + slotNumber
+                        + " chosen, file in the slot: " + (loadFile != null));
                 switch (action) {
                     case LOAD -> {
                         if (loadFile != null) {

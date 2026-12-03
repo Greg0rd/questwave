@@ -25,6 +25,7 @@ import androidx.annotation.Nullable;
 import com.anggrayudi.storage.file.MimeType;
 
 import com.questwave.player.R;
+import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.dto.libQP.ActionData;
 import com.questwave.player.dto.libQP.ErrorData;
 import com.questwave.player.dto.libQP.GetVarValuesResponse;
@@ -366,6 +367,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             return;
         }
         if (uri == null) return;
+        final var started = SystemClock.uptimeMillis();
+        QuestLog.event("Load", "Loading the game state from " + uri);
         final byte[] gameData;
         try (var in = context.getContentResolver().openInputStream(uri)) {
             try (var out = new ByteArrayOutputStream()) {
@@ -378,6 +381,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             }
         } catch (IOException | SecurityException ex) {
             Log.e(TAG,"Failed to load game state", ex);
+            QuestLog.error("Load", "Cannot read the save " + uri, ex);
             showError(R.string.loadSaveFailed);
             return;
         }
@@ -388,10 +392,17 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             if (errorData != null) {
                 Log.e(TAG, "Failed to load save: " + getStringOrEmpty(nativeMethods.QSPGetErrorDesc(errorData.errorNum)));
             }
+            QuestLog.error("Load", "The engine rejected the save " + uri + " (" + gameData.length
+                    + " bytes), error "
+                    + (errorData == null ? "unknown" : errorData.errorNum + ": "
+                    + getStringOrEmpty(nativeMethods.QSPGetErrorDesc(errorData.errorNum))), null);
             if (gameInterface != null) {
                 gameInterface.showError(context.getString(R.string.incompatibleSave));
             }
+            return;
         }
+        QuestLog.event("Load", "Loaded " + gameData.length + " bytes in "
+                + (SystemClock.uptimeMillis() - started) + " ms");
     }
 
     @Override
@@ -401,16 +412,22 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             return;
         }
         if (uri == null) return;
+        final var started = SystemClock.uptimeMillis();
+        QuestLog.event("Save", "Saving the game state to " + uri);
         byte[] gameData = nativeMethods.QSPSaveGameAsData(false);
         if (gameData == null) {
             Log.e(TAG,"The engine returned no save data");
+            QuestLog.error("Save", "The engine returned no save data for " + uri, null);
             showError(R.string.saveFailed);
             return;
         }
         try {
             writeSave(uri, gameData);
+            QuestLog.event("Save", "Saved " + gameData.length + " bytes in "
+                    + (SystemClock.uptimeMillis() - started) + " ms");
         } catch (IOException | SecurityException ex) {
             Log.e(TAG,"Failed to save the game state", ex);
+            QuestLog.error("Save", "Cannot write the save " + uri, ex);
             showError(R.string.saveFailed);
         }
     }
@@ -418,7 +435,12 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private void writeSave(Uri uri, byte[] gameData) throws IOException {
         // Keeps the previous save intact if writing fails, where the file is reachable.
         var file = localFileOf(uri);
-        if (file != null && SafeFileWriter.replace(file, gameData)) return;
+        if (file != null && SafeFileWriter.replace(file, gameData)) {
+            QuestLog.event("Save", "Written through a temporary file: " + file);
+            return;
+        }
+        QuestLog.event("Save", "Written through the provider stream"
+                + (file == null ? "" : " (the safe replace of " + file + " failed)"));
 
         // Other providers offer no atomic replace. "wt": plain "w" does not truncate on
         // newer Android, which would leave the tail of a longer previous save in the file.
@@ -643,6 +665,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                 var saveFile = new File(filename);
                 if (isAllowedGameFile(filename) && saveFile.exists()) {
                     inter.doWithCounterDisabled(() -> loadGameState(Uri.fromFile(saveFile)));
+                } else {
+                    QuestLog.event("Load", "The game asked to open " + filename + ": allowed="
+                            + isAllowedGameFile(filename) + ", exists=" + saveFile.exists());
                 }
             } else {
                 Log.e(TAG , "Save file not found");
