@@ -4,7 +4,11 @@ import android.app.Application;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
+import android.provider.DocumentsContract;
+import android.util.Log;
 
 import androidx.documentfile.provider.DocumentFile;
 
@@ -15,6 +19,8 @@ import com.questwave.player.model.libQP.LibQpProxyImpl;
 import com.questwave.player.model.service.AudioPlayer;
 import com.questwave.player.model.service.GameContentResolver;
 import com.questwave.player.model.service.HtmlProcessor;
+
+import java.io.File;
 
 public class QuestwaveApplication extends Application {
 
@@ -29,7 +35,12 @@ public class QuestwaveApplication extends Application {
     private final AudioPlayer audioPlayer = new AudioPlayer();
     private final LibQpProxyImpl libQspProxy = new LibQpProxyImpl(this, gameContentResolver, htmlProcessor, audioPlayer);
 
+    private static final String TAG = "QuestwaveApplication";
+    private static final String STATE_PREFS = "questwave_state";
+    private static final String KEY_ROOT_URI = "custom_root_uri";
+
     private DocumentFile customRootDir;
+    private boolean rootFolderRestored;
 
     @Override
     public void onCreate() {
@@ -43,6 +54,8 @@ public class QuestwaveApplication extends Application {
 
     public void setCustomRootFolder(DocumentFile customRootDir) {
         this.customRootDir = customRootDir;
+        rootFolderRestored = true;
+        saveRootFolder(customRootDir);
         QuestLog.event("Stock", "Root folder selected: "
                 + (customRootDir == null ? null : customRootDir.getUri()));
     }
@@ -64,7 +77,70 @@ public class QuestwaveApplication extends Application {
     }
 
     public DocumentFile getCustomRootDir() {
+        if (customRootDir == null && !rootFolderRestored) {
+            rootFolderRestored = true;
+            customRootDir = restoreRootFolder();
+        }
         return customRootDir;
+    }
+
+    /** Remembers the chosen folder with the games, so it survives a restart of the process. */
+    private void saveRootFolder(DocumentFile dir) {
+        try {
+            var prefs = getSharedPreferences(STATE_PREFS, MODE_PRIVATE);
+            if (dir == null) {
+                prefs.edit().remove(KEY_ROOT_URI).apply();
+                return;
+            }
+            var uri = dir.getUri();
+            if (DocumentsContract.isTreeUri(uri)) {
+                // The picker gives ".../tree/<id>/document/<id>"; the grant belongs to ".../tree/<id>".
+                uri = DocumentsContract.buildTreeDocumentUri(
+                        uri.getAuthority(), DocumentsContract.getTreeDocumentId(uri));
+                try {
+                    getContentResolver().takePersistableUriPermission(uri,
+                            Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                } catch (SecurityException | IllegalArgumentException ex) {
+                    Log.w(TAG, "The folder permission cannot be kept: " + uri, ex);
+                    QuestLog.error("Stock", "The folder permission cannot be kept: " + uri, ex);
+                }
+            }
+            prefs.edit().putString(KEY_ROOT_URI, uri.toString()).apply();
+        } catch (RuntimeException ex) {
+            Log.w(TAG, "Cannot remember the games folder", ex);
+        }
+    }
+
+    /** Returns the remembered folder, or null if there is none or it is no longer accessible. */
+    private DocumentFile restoreRootFolder() {
+        try {
+            var prefs = getSharedPreferences(STATE_PREFS, MODE_PRIVATE);
+            var saved = prefs.getString(KEY_ROOT_URI, null);
+            if (saved == null) return null;
+            var uri = Uri.parse(saved);
+            DocumentFile result = null;
+            if ("file".equals(uri.getScheme())) {
+                var dir = uri.getPath() == null ? null : new File(uri.getPath());
+                if (dir != null && dir.isDirectory()) result = DocumentFile.fromFile(dir);
+            } else {
+                for (var permission : getContentResolver().getPersistedUriPermissions()) {
+                    if (permission.getUri().equals(uri)
+                            && permission.isReadPermission() && permission.isWritePermission()) {
+                        result = DocumentFile.fromTreeUri(this, uri);
+                        break;
+                    }
+                }
+            }
+            if (result == null) {
+                prefs.edit().remove(KEY_ROOT_URI).apply();
+            }
+            QuestLog.event("Stock", "Root folder restored: " + (result == null ? "none (" + saved + ")" : saved));
+            return result;
+        } catch (RuntimeException ex) {
+            Log.w(TAG, "Cannot restore the games folder", ex);
+            return null;
+        }
     }
 
     public void createNotificationChannels() {
