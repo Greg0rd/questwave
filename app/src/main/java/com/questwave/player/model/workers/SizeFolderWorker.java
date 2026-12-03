@@ -38,6 +38,5 @@ public class SizeFolderWorker extends Worker {
             Log.d(this.getClass().getSimpleName() , "Error: " , e);
             return Result.failure();
         }
-        return Result.success();
     }
 }
