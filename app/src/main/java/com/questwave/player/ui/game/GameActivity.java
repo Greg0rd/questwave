@@ -715,15 +715,21 @@ public class GameActivity extends AppCompatActivity implements
 
     @Nullable
     private SaveSlots readSaveSlots() {
-        var dir = createFindDFolder(libQpProxy.getGameState().gameDir , "saves");
-        if (dir == null) return null;
-        var files = new HashMap<String, DocumentFile>();
-        var list = dir.listFiles();
-        for (var file : list) {
-            var name = file.getName();
-            if (name != null) files.put(name , file);
+        try {
+            var dir = createFindDFolder(libQpProxy.getGameState().gameDir , "saves");
+            if (dir == null) return null;
+            var files = new HashMap<String, DocumentFile>();
+            for (var file : dir.listFiles()) {
+                var name = file.getName();
+                if (name != null) files.put(name , file);
+            }
+            return new SaveSlots(dir , files);
+        } catch (RuntimeException ex) {
+            // A revoked permission or a failing provider must not break the menu.
+            Log.e(TAG , "Cannot read the save slots" , ex);
+            QuestLog.error("Save" , "Cannot read the save slots" , ex);
+            return null;
         }
-        return new SaveSlots(dir , files);
     }
 
     private void addSaveSlotsSubMenu(MenuItem parent, int action, @Nullable SaveSlots slots) {

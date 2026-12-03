@@ -22,14 +22,15 @@ path the file is `questwave-log.txt` with `.1` ... `.3` as older parts.
 
 | Source | Tag in the file | What it catches |
 |---|---|---|
-| logcat of the whole process | original tags | every `Log.*` call of the app and the libraries, the native `QuestwaveQSP` messages, the WebView console, QSP errors |
+| logcat of the process (filtered) | original tags | `Log.*` calls of the app and the libraries, the native `QuestwaveQSP` messages, the WebView console, QSP errors; known vendor ROM noise (for example `Oplus*`) is filtered out on Android 9 and newer |
 | uncaught exceptions | `Crash` | the stack of the failing thread and of the main thread, flushed before the process dies |
 | main thread watchdog | `Watchdog` | main thread silent for 700 ms (warning) and 4 s (error) with the stack of the main thread and of the QSP thread `libQsp` |
 | StrictMode (log only) | `StrictMode` | disk and network use on the main thread, leaked activities and closeables, cleartext traffic |
 | lifecycle | `Life`, `Config`, `Memory` | create/start/resume/destroy of every activity (with `restored` and `changingConfigurations`), rotation, `onTrimMemory` |
 | every 15 s while the app is shown | `Heartbeat` | Java heap, native heap, PSS, number of threads, number of open files (growth means a leak) |
 | earlier exits | `PreviousExit` | why the previous process ended (killed for memory, ANR, native crash with a trace) |
-| player events | `Game`, `Stock`, `WebView` | game start with the resolved folder and file, chosen root folder, WebView renderer lost |
+| player events | `Game`, `Stock`, `WebView`, `Load`, `Save` | game start with the resolved folder and file, chosen or restored root folder, WebView renderer lost, every load and save (slot, bytes, time, how it was written, engine errors) |
+| breadcrumbs | `Crash` | the last 200 events are printed before the stack of a crash |
 
 ## Limits
 
