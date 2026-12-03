@@ -478,9 +478,9 @@ public class StockViewModel extends AndroidViewModel {
                 getStockActivity().startGameActivity(intent);
             }
             default -> {
-                if (outputIntObserver.hasObservers()) {
-                    outputIntObserver = new MutableLiveData<>();
-                }
+                // Always a fresh LiveData: a reused one would hand the previous choice
+                // to the new observer at once.
+                outputIntObserver = new MutableLiveData<>();
                 var names = new ArrayList<String>();
                 for (var file : tempInnerGameData.gameFiles) {
                     names.add(file.getName());
@@ -495,7 +495,8 @@ public class StockViewModel extends AndroidViewModel {
                     @Override
                     public void onChanged(Integer integer) {
                         selection.removeObserver(this);
-                        if (integer == null) return;
+                        if (integer == null || integer < 0
+                                || integer >= tempInnerGameData.gameFiles.size()) return;
                         var tempFile = documentWrap(tempInnerGameData.gameFiles.get(integer));
                         intent.putExtra("gameFileUri" , tempFile.getAbsolutePath(getStockActivity()));
                         getStockActivity().startGameActivity(intent);
