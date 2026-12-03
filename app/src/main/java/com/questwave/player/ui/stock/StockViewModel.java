@@ -63,7 +63,6 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
-import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -391,13 +390,6 @@ public class StockViewModel extends AndroidViewModel {
                         : installTextVersion.getText().toString();
             }
             gameData.icon = (tempImageFile == null ? null : tempImageFile.getUri().toString());
-            // The size of a big game takes long to calculate, so the copy is not delayed:
-            // the size is stored when it arrives, normally long before the copy ends.
-            withDirSize(tempInstallDir , size -> {
-                if (size != null) {
-                    gameData.fileSize = formatFileSize(size , controller.binaryPrefixes);
-                }
-            });
             doInstallGame(tempInstallDir , gameData);
             isSelectFolder.set(false);
             dialogFragments.dismiss();
@@ -578,52 +570,125 @@ public class StockViewModel extends AndroidViewModel {
             return;
         }
 
-        var builder =
-                new NotifyBuilder(getStockActivity() , CHANNEL_INSTALL_GAME);
-        var notificationManager =
-                NotificationManagerCompat.from(getStockActivity());
+        var activity = getStockActivity();
+        var builder = new NotifyBuilder(activity , CHANNEL_INSTALL_GAME);
+        var notificationManager = NotificationManagerCompat.from(activity);
 
         isHideFAB.set(false);
 
-        builder.setTitleNotify(getStockActivity().getString(R.string.titleCopyNotify));
-        builder.setTextNotify(getStockActivity().getString(R.string.bodyCopyNotify));
+        builder.setTitleNotify(activity.getString(R.string.titleCopyNotify));
+        builder.setTextNotify(activity.getString(R.string.bodyCopyNotify));
         notificationManager.notify(INSTALL_GAME_NOTIFICATION_ID , builder.buildStandardNotification());
 
-        var installer = new WorkerBuilder(getStockActivity());
-        installer.getErrorCode().observeForever(error -> {
-            switch (error) {
-                case "NIG" -> getStockActivity().showErrorDialog(getStockActivity()
-                        .getString(R.string.installError)
-                        .replace("-GAMENAME-" , innerGameData.title));
-                case "NFE" -> getStockActivity().showErrorDialog(getStockActivity()
-                        .getString(R.string.noGameFilesError));
+        // The size calculation and the copy run independently. Keep the result until
+        // metadata has been written, so a slow size calculation cannot leave stale XML.
+        var installedDir = new DocumentFile[1];
+        var metadataWritten = new boolean[1];
+        var failureReported = new java.util.concurrent.atomic.AtomicBoolean(false);
+
+        Consumer<String> reportFailure = reason -> mainHandler.post(() -> {
+            notificationManager.cancel(INSTALL_GAME_NOTIFICATION_ID);
+            if (failureReported.compareAndSet(false , true)) {
+                Log.e(TAG , "Game installation failed: " + reason);
+                var currentActivity = activityObservableField.get();
+                if (currentActivity != null) {
+                    if ("NO_GAME_FILES".equals(reason)) {
+                        currentActivity.showErrorDialog(
+                                currentActivity.getString(R.string.noGameFilesError));
+                    } else {
+                        var message = currentActivity.getString(R.string.installError)
+                                .replace("-GAMENAME-" , innerGameData.title);
+                        currentActivity.showErrorDialog(message);
+                    }
+                }
             }
+            refreshGameData();
         });
+
+        try {
+            withDirSize(gameFile , size -> {
+                if (size == null) return;
+                innerGameData.fileSize = formatFileSize(size , controller.binaryPrefixes);
+                if (metadataWritten[0] && installedDir[0] != null) {
+                    writeGameInfo(innerGameData , installedDir[0]);
+                }
+            });
+        } catch (RuntimeException ex) {
+            // Size is optional metadata. A failed calculation must not block installation.
+            Log.w(TAG , "Could not calculate installed game size" , ex);
+        }
 
         var folderCallback = new FolderCallback() {
             @Override
+            public void onFailed(ErrorCode errorCode) {
+                reportFailure.accept(errorCode.name());
+            }
+
+            @Override
             public void onCompleted(Result result) {
-                super.onCompleted(result);
-                notificationManager.cancel(INSTALL_GAME_NOTIFICATION_ID);
-                builder.setTitleNotify(getStockActivity().getString(R.string.titleNotify));
-                var gameName = getStockActivity()
-                        .getString(R.string.bodyCopiedNotify)
-                        .replace("-GAMENAME-" , innerGameData.title);
-                builder.setTextNotify(gameName);
-                notificationManager.notify(
-                        POST_INSTALL_GAME_NOTIFICATION_ID ,
-                        builder.buildStandardNotification()
-                );
-                writeGameInfo(innerGameData , result.getFolder());
-                refreshGameData();
+                if (!result.getSuccess()) {
+                    reportFailure.accept("COPY_FAILED");
+                    return;
+                }
+
+                // DocumentFile providers can be slow. Validate the copied game folder away
+                // from the UI thread before marking it as installed.
+                try {
+                    Io.FILES.execute(() -> {
+                        final boolean containsGameFiles;
+                        try {
+                            containsGameFiles = doesDirectoryContainGameFiles(result.getFolder());
+                        } catch (RuntimeException ex) {
+                            Log.e(TAG , "Could not validate copied game files" , ex);
+                            reportFailure.accept("VALIDATION_FAILED");
+                            return;
+                        }
+
+                        mainHandler.post(() -> {
+                            if (failureReported.get()) return;
+                            if (!containsGameFiles) {
+                                reportFailure.accept("NO_GAME_FILES");
+                                return;
+                            }
+
+                            notificationManager.cancel(INSTALL_GAME_NOTIFICATION_ID);
+                            installedDir[0] = result.getFolder();
+                            writeGameInfo(innerGameData , installedDir[0]);
+                            metadataWritten[0] = true;
+
+                            builder.setTitleNotify(activity.getString(R.string.titleNotify));
+                            var gameName = activity.getString(R.string.bodyCopiedNotify)
+                                    .replace("-GAMENAME-" , innerGameData.title);
+                            builder.setTextNotify(gameName);
+                            notificationManager.notify(
+                                    POST_INSTALL_GAME_NOTIFICATION_ID ,
+                                    builder.buildStandardNotification()
+                            );
+                            refreshGameData();
+                        });
+                    });
+                } catch (RuntimeException ex) {
+                    Log.e(TAG , "Could not schedule game folder validation" , ex);
+                    reportFailure.accept("VALIDATION_FAILED");
+                }
             }
         };
 
-        CompletableFuture.runAsync(() ->
-                        DocumentFileUtils.copyFolderTo(
-                                gameFile , getApplication() , gamesDir ,
-                                false , null , folderCallback) ,
-                Io.FILES);
+        try {
+            Io.FILES.execute(() -> {
+                try {
+                    DocumentFileUtils.copyFolderTo(
+                            gameFile , getApplication() , gamesDir ,
+                            false , null , folderCallback);
+                } catch (RuntimeException ex) {
+                    Log.e(TAG , "Game folder copy failed" , ex);
+                    reportFailure.accept(ex.getClass().getSimpleName());
+                }
+            });
+        } catch (RuntimeException ex) {
+            Log.e(TAG , "Could not schedule game folder copy" , ex);
+            reportFailure.accept(ex.getClass().getSimpleName());
+        }
     }
 
     public void writeGameInfo(InnerGameData innerGameData , DocumentFile gameDir) {
