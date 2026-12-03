@@ -16,9 +16,6 @@ import androidx.work.WorkerParameters;
 
 import com.anggrayudi.storage.file.DocumentFileCompat;
 
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
-
 public class CopyFolderWorker extends Worker {
     private final DocumentFile destDir = DocumentFileCompat.fromUri(getApplicationContext() , Uri.parse(getInputData().getString("destDir")));
     private final DocumentFile srcDir = DocumentFileCompat.fromUri(getApplicationContext() , Uri.parse(getInputData().getString("srcDir")));
@@ -39,21 +36,16 @@ public class CopyFolderWorker extends Worker {
                 .putString("errorTwo" , "NFE")
                 .build();
 
-        var service = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
-        var task = service.submit(() -> {
+        try {
             for (var file : srcDir.listFiles()) {
                 copyFileOrDirectory(getApplicationContext() , file , destDir);
             }
-        });
-
-        try {
-            task.get();
             normalizeGameDirectory(getApplicationContext() , destDir);
             if (!doesDirectoryContainGameFiles(destDir)) {
                 return Result.failure(outputErrorTwo);
             }
-        } catch (ExecutionException | InterruptedException e) {
-            Log.d(this.getClass().getSimpleName() , "Eror: " , e);
+        } catch (RuntimeException e) {
+            Log.d(this.getClass().getSimpleName() , "Error: " , e);
             return Result.failure();
         }
         return Result.success();

@@ -14,9 +14,6 @@ import androidx.work.WorkerParameters;
 
 import com.anggrayudi.storage.file.DocumentFileCompat;
 
-import java.util.concurrent.ExecutionException;
-import java.util.concurrent.Executors;
-
 public class SizeFolderWorker extends Worker {
     private final DocumentFile srcDir = DocumentFileCompat.fromUri(getApplicationContext(), Uri.parse(getInputData().getString("srcDir")));
 
@@ -32,17 +29,12 @@ public class SizeFolderWorker extends Worker {
             return Result.failure();
         }
 
-        var service = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
-        var task = service.submit(() -> dirSize(srcDir));
-
+        // doWork() already runs on a WorkManager thread; no extra pool is needed.
         try {
-            if (task.get() != null) {
-                var outputDirSize = new Data.Builder()
-                        .putLong("dirSize" , task.get())
-                        .build();
-                return Result.success(outputDirSize);
-            }
-        } catch (ExecutionException | InterruptedException e) {
+            return Result.success(new Data.Builder()
+                    .putLong("dirSize" , dirSize(srcDir))
+                    .build());
+        } catch (RuntimeException e) {
             Log.d(this.getClass().getSimpleName() , "Error: " , e);
             return Result.failure();
         }

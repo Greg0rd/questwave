@@ -50,6 +50,7 @@ import com.questwave.player.databinding.DialogEditBinding;
 import com.questwave.player.databinding.DialogInstallBinding;
 import com.questwave.player.dto.stock.InnerGameData;
 import com.questwave.player.helpers.repository.LocalGame;
+import com.questwave.player.helpers.utils.Io;
 import com.questwave.player.model.notify.NotifyBuilder;
 import com.questwave.player.model.workers.WorkerBuilder;
 import com.questwave.player.ui.dialogs.StockDialogFrags;
@@ -612,7 +613,7 @@ public class StockViewModel extends AndroidViewModel {
                         DocumentFileUtils.copyFolderTo(
                                 gameFile , getApplication() , gamesDir ,
                                 false , null , folderCallback) ,
-                Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors()));
+                Io.FILES);
     }
 
     public void writeGameInfo(InnerGameData innerGameData , DocumentFile gameDir) {
