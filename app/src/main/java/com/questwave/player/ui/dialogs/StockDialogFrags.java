@@ -35,17 +35,6 @@ public class StockDialogFrags extends StockPatternDialogFrags {
         this.onReleased = onReleased;
     }
 
-    @Override
-    public void onDestroy() {
-        // The binding holds the Activity it was inflated with; do not keep it after the dialog.
-        installBinding = null;
-        editBinding = null;
-        var released = onReleased;
-        onReleased = null;
-        if (released != null) released.run();
-        super.onDestroy();
-    }
-
     public void setInstallBinding(DialogInstallBinding installBinding) {
         this.installBinding = installBinding;
     }
@@ -169,5 +158,9 @@ public class StockDialogFrags extends StockPatternDialogFrags {
         if (editBinding != null) {
             editBinding = null;
         }
+        // Lets the owner drop its own reference to the same views.
+        var released = onReleased;
+        onReleased = null;
+        if (released != null) released.run();
     }
 }
