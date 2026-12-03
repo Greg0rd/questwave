@@ -110,6 +110,8 @@
         <string name="addFolderSum1">Текущий корневая директория это внешняя директория устройства</string>
     <!-- FragmentImageBox -->
         <string name="image">Изображение</string>
+    <string name="mediaLoading">Загрузка медиафайла…</string>
+    <string name="mediaPlaybackFailed">Не удалось открыть этот медиафайл. Возможно, формат не поддерживается или файл повреждён.</string>
     <!-- Use in menu -->
     <!-- Menu game -->
         <!-- Group running -->
