@@ -456,12 +456,16 @@ public class StockActivity extends AppCompatActivity implements
                         var service = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
                         for (var data : selectList) {
                             CompletableFuture
-                                    .runAsync(() -> deleteDirectory(data.gameDir) , service)
-                                    .thenRun(stockViewModel::refreshGameData)
-                                    .exceptionally(ex -> {
-                                        showErrorDialog("Error: " + "\n" + ex);
-                                        return null;
-                                    });
+                                    .supplyAsync(() -> deleteDirectory(data.gameDir) , service)
+                                    .whenComplete((deleted , ex) -> runOnUiThread(() -> {
+                                        stockViewModel.refreshGameData();
+                                        if (ex != null) {
+                                            showErrorDialog("Error: " + "\n" + ex);
+                                        } else if (!Boolean.TRUE.equals(deleted)) {
+                                            showErrorDialog(getString(R.string.deleteGameFailed)
+                                                    .replace("-GAMENAME-" , String.valueOf(data.title)));
+                                        }
+                                    }));
                         }
                         actionMode.finish();
                     }

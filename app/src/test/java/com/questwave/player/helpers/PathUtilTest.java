@@ -1,6 +1,7 @@
 package com.questwave.player.helpers;
 
 import static com.questwave.player.helpers.utils.PathUtil.isInsideRoot;
+import static com.questwave.player.helpers.utils.PathUtil.normalizeFolderName;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeInsideRoot;
 import static com.questwave.player.helpers.utils.PathUtil.stripRootPrefix;
 import static org.junit.Assert.assertEquals;
@@ -69,5 +70,24 @@ public class PathUtilTest {
         assertFalse(isInsideRoot(root + "/a.png", null));
         assertFalse(isInsideRoot(root + "/a.png", ""));
         assertFalse(isInsideRoot(null, root));
+    }
+
+    @Test
+    public void folderNameKeepsOrdinaryTitles() {
+        assertEquals("Project_2.5", normalizeFolderName("Project 2.5"));
+        assertEquals("Тень_и_Свет", normalizeFolderName("Тень и Свет"));
+        assertEquals("Game", normalizeFolderName("Game..."));
+    }
+
+    @Test
+    public void folderNameIsOnePathComponent() {
+        assertEquals("a_b", normalizeFolderName("a/b"));
+        assertEquals("a_b", normalizeFolderName("a\\b"));
+        assertEquals("a_b", normalizeFolderName("a\nb"));
+        assertEquals("_", normalizeFolderName(""));
+        assertEquals("_", normalizeFolderName("."));
+        assertEquals("_", normalizeFolderName(".."));
+        assertEquals("_", normalizeFolderName("..."));
+        assertFalse(normalizeFolderName("../x").contains("/"));
     }
 }

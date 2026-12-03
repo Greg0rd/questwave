@@ -56,8 +56,11 @@ public final class PathUtil {
     @NonNull
     public static String normalizeFolderName(@NonNull String name) {
         var result = name.endsWith("...") ? name.substring(0, name.length() - 3) : name;
-        return result.replaceAll("[:\"?*|<> ]", "_")
+        // A folder name is one path component: separators and control characters go too.
+        result = result.replaceAll("[:\"?*|<> /\\\\\\p{Cntrl}]", "_")
                 .replace("__", "_");
+        // "", "." and ".." would name the folder itself or its parent.
+        return result.replace(".", "").isEmpty() ? "_" : result;
     }
 
     @NonNull

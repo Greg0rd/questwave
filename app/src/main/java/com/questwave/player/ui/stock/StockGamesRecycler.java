@@ -75,18 +75,25 @@ public class StockGamesRecycler extends RecyclerView.Adapter<StockGamesRecycler.
         holder.listItemGameBinding(getGameData().get(position));
         var gameData = getItem(position);
 
+        // Every field is set on every bind: a recycled row must not show the previous game.
+        var iconView = holder.listItemGameBinding.gameIcon;
         if (gameData.icon != null) {
             Picasso.get()
                     .load(Uri.parse(gameData.icon))
                     .fit()
                     .error(R.drawable.baseline_broken_image_24)
-                    .into(holder.listItemGameBinding.gameIcon);
+                    .into(iconView);
+        } else {
+            Picasso.get().cancelRequest(iconView);
+            iconView.setImageDrawable(null);
         }
 
         if (gameData.fileSize != null) {
             holder.listItemGameBinding.gameSize
                     .setText(context.getString(R.string.fileSize)
                             .replace("-SIZE-", gameData.getFileSize()));
+        } else {
+            holder.listItemGameBinding.gameSize.setText("");
         }
     }
 

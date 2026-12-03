@@ -77,7 +77,7 @@ public class GameActivity extends AppCompatActivity implements
 
     private final String TAG = this.getClass().getSimpleName();
 
-    private static final int MAX_SAVE_SLOTS = 5;
+    private static final int MAX_SAVE_SLOTS = 6;
     public static final int TAB_MAIN_DESC_AND_ACTIONS = 0;
     public static final int TAB_OBJECTS = 1;
     public static final int TAB_VARS_DESC = 2;
@@ -747,7 +747,7 @@ public class GameActivity extends AppCompatActivity implements
         subMenu.setHeaderTitle(getString(R.string.selectSlot));
 
         MenuItem item;
-        for (int i = 0; i <= MAX_SAVE_SLOTS; i++) {
+        for (int i = 0; i < MAX_SAVE_SLOTS; i++) {
             final var filename = getSaveSlotFilename(i);
             final var loadFile = slots.files().get(filename);
             final var slotNumber = i + 1;
