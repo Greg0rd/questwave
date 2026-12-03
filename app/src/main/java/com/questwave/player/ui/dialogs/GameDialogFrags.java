@@ -232,6 +232,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                     return;
                 }
 
+                Log.d(TAG, "GIF decoded successfully: " + movie.width() + "x" + movie.height());
                 gifView = new AnimatedGifView(target.getContext(), movie);
                 target.addView(gifView, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
@@ -265,6 +266,8 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         controller.setAnchorView(view);
         view.setMediaController(controller);
         view.setOnPreparedListener(player -> {
+            Log.d(TAG, "Video prepared: " + player.getVideoWidth() + "x"
+                    + player.getVideoHeight() + ", duration=" + player.getDuration());
             if (savedVideoPosition > 0) {
                 view.seekTo(savedVideoPosition);
                 savedVideoPosition = 0;
@@ -367,18 +370,12 @@ public class GameDialogFrags extends GamePatternDialogFrags {
 
     private static class AnimatedGifView extends View {
         private final Movie movie;
-        private final TextView errorView;
         private long animationStartedAt;
         private boolean animating;
 
         AnimatedGifView(android.content.Context context, Movie movie) {
-            this(context, movie, null);
-        }
-
-        AnimatedGifView(android.content.Context context, Movie movie, TextView errorView) {
             super(context);
             this.movie = movie;
-            this.errorView = errorView;
             setLayerType(View.LAYER_TYPE_SOFTWARE, null);
         }
 
@@ -397,14 +394,6 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         @Override
         protected void onDraw(Canvas canvas) {
             super.onDraw(canvas);
-            if (movie == null) {
-                if (errorView != null) {
-                    errorView.layout(0, 0, getWidth(), getHeight());
-                    errorView.draw(canvas);
-                }
-                return;
-            }
-
             int duration = movie.duration();
             if (duration <= 0) duration = 1000;
             int frameTime = (int) ((SystemClock.uptimeMillis() - animationStartedAt) % duration);
