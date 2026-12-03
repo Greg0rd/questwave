@@ -72,6 +72,18 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         this.message = message;
     }
 
+    public void applyTemplate(@NonNull String text) {
+        template = text;
+        var dialog = getDialog();
+        if (dialog instanceof AlertDialog alertDialog) {
+            var textInputLayout =
+                    (TextInputLayout) alertDialog.findViewById(R.id.inputBox_edit);
+            if (textInputLayout != null && textInputLayout.getEditText() != null) {
+                textInputLayout.getEditText().setText(text);
+            }
+        }
+    }
+
     @NonNull
     @Override
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
@@ -91,6 +103,9 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             }
             if (savedInstanceState.containsKey("processedMsg")) {
                 processedMsg = savedInstanceState.getString("processedMsg");
+            }
+            if (savedInstanceState.containsKey("template")) {
+                template = savedInstanceState.getString("template");
             }
             savedVideoPosition = savedInstanceState.getInt("videoPosition", 0);
         }
@@ -307,9 +322,6 @@ public class GameDialogFrags extends GamePatternDialogFrags {
     @Override
     public void onResume() {
         super.onResume();
-        if (getArguments() != null) {
-            template = getArguments().getString("template");
-        }
         final var dialog = (AlertDialog) getDialog();
         if (dialogType.equals(GameDialogType.EXECUTOR_DIALOG) ||
                 dialogType.equals(GameDialogType.INPUT_DIALOG)) {
@@ -344,6 +356,9 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         }
         if (processedMsg != null) {
             outState.putString("processedMsg", processedMsg);
+        }
+        if (template != null) {
+            outState.putString("template", template);
         }
     }
 
