@@ -280,11 +280,10 @@ public class GameActivity extends AppCompatActivity implements
         var manager = getFragManager();
         if (manager != null) {
             for (var fragment : manager.getFragments()) {
-                if (Objects.equals(fragment.getTag() , "executorDialogFragment")
-                        || Objects.equals(fragment.getTag() , "inputDialogFragment")) {
-                    var bundle = new Bundle();
-                    bundle.putString("template" , text);
-                    fragment.setArguments(bundle);
+                if ((Objects.equals(fragment.getTag() , "executorDialogFragment")
+                        || Objects.equals(fragment.getTag() , "inputDialogFragment"))
+                        && fragment instanceof GameDialogFrags dialogFragment) {
+                    dialogFragment.applyTemplate(text);
                 }
             }
         }
