@@ -237,7 +237,10 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 target.addView(gifView, new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT));
-                if (isStarted()) gifView.startAnimation();
+                if (getLifecycle().getCurrentState().isAtLeast(
+                        androidx.lifecycle.Lifecycle.State.STARTED)) {
+                    gifView.startAnimation();
+                }
             });
         });
     }
