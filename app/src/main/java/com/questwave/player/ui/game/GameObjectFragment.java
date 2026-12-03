@@ -44,6 +44,16 @@ public class GameObjectFragment extends Fragment {
     }
 
     @Override
+    public void onDestroyView() {
+        // The adapter lives in the view model and keeps an observer that points at the
+        // RecyclerView (and so at the Activity); detach it or every rotation leaks one Activity.
+        if (recyclerView != null) recyclerView.setAdapter(null);
+        recyclerView = null;
+        recyclerBinding = null;
+        super.onDestroyView();
+    }
+
+    @Override
     public void onViewCreated(@NonNull View view , @Nullable Bundle savedInstanceState) {
         recyclerView.addOnItemTouchListener(new RecyclerItemClickListener(
                 requireContext() ,
