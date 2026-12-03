@@ -49,6 +49,7 @@ import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.databinding.ActivityStockBinding;
 import com.questwave.player.dto.stock.InnerGameData;
+import com.questwave.player.helpers.utils.Io;
 import com.questwave.player.helpers.utils.ViewUtil;
 import com.questwave.player.ui.dialogs.StockDialogFrags;
 import com.questwave.player.ui.dialogs.StockDialogType;
@@ -60,7 +61,6 @@ import java.util.ArrayList;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.concurrent.CompletableFuture;
-import java.util.concurrent.Executors;
 
 public class StockActivity extends AppCompatActivity implements
         StockPatternDialogFrags.StockPatternDialogList, StockPatternFragment.StockPatternFragmentList {
@@ -453,10 +453,9 @@ public class StockActivity extends AppCompatActivity implements
                 int itemId = item.getItemId();
                 switch (itemId) {
                     case R.id.delete_game -> {
-                        var service = Executors.newFixedThreadPool(Runtime.getRuntime().availableProcessors());
                         for (var data : selectList) {
                             CompletableFuture
-                                    .supplyAsync(() -> deleteDirectory(data.gameDir) , service)
+                                    .supplyAsync(() -> deleteDirectory(data.gameDir) , Io.FILES)
                                     .whenComplete((deleted , ex) -> runOnUiThread(() -> {
                                         stockViewModel.refreshGameData();
                                         if (ex != null) {
