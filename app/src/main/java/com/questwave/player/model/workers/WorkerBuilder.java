@@ -26,7 +26,8 @@ public class WorkerBuilder {
     }
 
     public WorkerBuilder(Context context) {
-        this.context = context;
+        // The application context: a builder must not keep an Activity alive.
+        this.context = context.getApplicationContext();
     }
 
     public LiveData<Boolean> copyDirToAnotherDir(DocumentFile srcDir, DocumentFile destDir) {

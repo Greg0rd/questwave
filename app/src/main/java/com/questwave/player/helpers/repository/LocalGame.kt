@@ -13,7 +13,8 @@ class LocalGame {
     private var context: Context? = null
 
     fun getGames(context: Context?, gamesDir: DocumentFile?): List<InnerGameData> {
-        this.context = context
+        // Application context: this object lives in a ViewModel and must not hold an Activity.
+        this.context = context?.applicationContext
         if (gamesDir == null) {
             return emptyList()
         }

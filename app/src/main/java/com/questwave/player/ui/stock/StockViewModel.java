@@ -490,10 +490,16 @@ public class StockViewModel extends AndroidViewModel {
                 dialogFragments.setNames(names);
                 getStockActivity()
                         .showDialogFragment(dialogFragments , StockDialogType.SELECT_DIALOG);
-                outputIntObserver.observeForever(integer -> {
-                    var tempFile = documentWrap(tempInnerGameData.gameFiles.get(integer));
-                    intent.putExtra("gameFileUri" , tempFile.getAbsolutePath(getStockActivity()));
-                    getStockActivity().startGameActivity(intent);
+                var selection = outputIntObserver;
+                selection.observeForever(new Observer<>() {
+                    @Override
+                    public void onChanged(Integer integer) {
+                        selection.removeObserver(this);
+                        if (integer == null) return;
+                        var tempFile = documentWrap(tempInnerGameData.gameFiles.get(integer));
+                        intent.putExtra("gameFileUri" , tempFile.getAbsolutePath(getStockActivity()));
+                        getStockActivity().startGameActivity(intent);
+                    }
                 });
             }
         }

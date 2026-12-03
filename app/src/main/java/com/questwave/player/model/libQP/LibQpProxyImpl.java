@@ -158,6 +158,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     private void showLastQspError() {
         var errorData = (ErrorData) nativeMethods.QSPGetLastErrorData();
+        if (errorData == null) {
+            Log.e(TAG, "The engine reported an error but gave no details");
+            if (gameInterface != null) {
+                gameInterface.showError(context.getString(R.string.gameLoadFailed));
+            }
+            return;
+        }
         var locName = getStringOrEmpty(errorData.locName);
         var desc = getStringOrEmpty(nativeMethods.QSPGetErrorDesc(errorData.errorNum));
         final var message = String.format(
@@ -573,26 +580,16 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             }
         }
         if (nativeMethods.QSPIsActionsChanged()) {
-            if (gameState.actions != null) {
-                if (gameState.actions != getActions()) {
-                    gameState.actions = getActions();
-                    request.actionsChanged = true;
-                }
-            } else {
-                gameState.actions = getActions();
-                request.actionsChanged = true;
-            }
+            // The native side said the list changed; fetch it once (a fresh list is never
+            // reference-equal to the previous one, so the old comparison always fired anyway).
+            gameState.actions = getActions();
+            request.actionsChanged = true;
         }
         if (nativeMethods.QSPIsObjectsChanged()) {
-            if (gameState.objects != null) {
-                if (gameState.objects != getObjects()) {
-                    gameState.objects = getObjects();
-                    request.objectsChanged = true;
-                }
-            } else {
-                gameState.objects = getObjects();
-                request.objectsChanged = true;
-            }
+            // The native side said the list changed; fetch it once (a fresh list is never
+            // reference-equal to the previous one, so the old comparison always fired anyway).
+            gameState.objects = getObjects();
+            request.objectsChanged = true;
         }
         if (nativeMethods.QSPIsVarsDescChanged()) {
             if (gameState.varsDesc != null) {
