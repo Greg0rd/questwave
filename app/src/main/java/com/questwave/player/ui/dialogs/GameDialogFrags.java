@@ -5,7 +5,10 @@ import android.graphics.Canvas;
 import android.graphics.Movie;
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
@@ -30,13 +33,23 @@ import java.io.FileInputStream;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 public class GameDialogFrags extends GamePatternDialogFrags {
+    private static final String TAG = "GameDialogFrags";
+    private static final Handler MAIN_HANDLER = new Handler(Looper.getMainLooper());
     private ArrayList<String> items;
     private GameDialogType dialogType;
     private DialogImageBinding imageBinding;
     private VideoView videoView;
     private AnimatedGifView gifView;
+    private FrameLayout mediaContainer;
+    private ExecutorService gifDecoder;
+    private Future<?> gifDecodeTask;
+    private int savedVideoPosition;
+    private boolean videoFailed;
     private String processedMsg;
     private String message;
     private String template;
@@ -79,6 +92,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             if (savedInstanceState.containsKey("processedMsg")) {
                 processedMsg = savedInstanceState.getString("processedMsg");
             }
+            savedVideoPosition = savedInstanceState.getInt("videoPosition", 0);
         }
         switch (dialogType) {
             case EXECUTOR_DIALOG , INPUT_DIALOG -> {
@@ -114,11 +128,19 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 String extension = getExtension(mediaPath);
 
                 if ("gif".equals(extension)) {
-                    gifView = createGifView(mediaPath);
-                    builder.setView(createMediaContainer(gifView));
+                    mediaContainer = createMediaContainer(createStatusView(R.string.mediaLoading));
+                    builder.setView(mediaContainer);
+                    decodeGifAsync(mediaPath, mediaContainer);
                 } else if (isVideoExtension(extension)) {
                     videoView = createVideoView(mediaPath);
-                    builder.setView(createMediaContainer(videoView));
+                    mediaContainer = createMediaContainer(videoView);
+                    videoView.setOnErrorListener((player, what, extra) -> {
+                        videoFailed = true;
+                        Log.e(TAG, "Video playback failed (what=" + what + ", extra=" + extra + ")");
+                        showMediaError();
+                        return true;
+                    });
+                    builder.setView(mediaContainer);
                 } else {
                     // Keep the existing Picasso path unchanged for still images.
                     imageBinding = DialogImageBinding.inflate(getLayoutInflater());
@@ -177,19 +199,64 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         return container;
     }
 
-    private AnimatedGifView createGifView(String path) {
-        try (var input = new FileInputStream(new File(path))) {
-            Movie movie = Movie.decodeStream(input);
-            if (movie != null) {
-                return new AnimatedGifView(requireContext(), movie);
-            }
-        } catch (IOException | RuntimeException ignored) {
-            // The fallback below keeps a missing or unsupported GIF from crashing the dialog.
+    private void decodeGifAsync(@Nullable String path, @NonNull FrameLayout target) {
+        if (path == null) {
+            showMediaError();
+            return;
         }
-        var error = new TextView(requireContext());
-        error.setText(R.string.image);
-        error.setGravity(android.view.Gravity.CENTER);
-        return new AnimatedGifView(requireContext(), null, error);
+
+        gifDecoder = Executors.newSingleThreadExecutor(runnable -> {
+            var thread = new Thread(runnable, "Questwave-GifDecoder");
+            thread.setDaemon(true);
+            return thread;
+        });
+        gifDecodeTask = gifDecoder.submit(() -> {
+            Movie decodedMovie = null;
+            try (var input = new FileInputStream(new File(path))) {
+                decodedMovie = Movie.decodeStream(input);
+            } catch (IOException | RuntimeException error) {
+                Log.e(TAG, "Could not decode GIF", error);
+            }
+
+            if (Thread.currentThread().isInterrupted()) return;
+            final Movie movie = decodedMovie;
+            MAIN_HANDLER.post(() -> {
+                // A dismissed or recreated dialog must not receive an old decode result.
+                if (!isAdded() || mediaContainer != target) return;
+                target.removeAllViews();
+                if (movie == null) {
+                    target.addView(createStatusView(R.string.mediaPlaybackFailed),
+                            new FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT));
+                    return;
+                }
+
+                gifView = new AnimatedGifView(target.getContext(), movie);
+                target.addView(gifView, new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
+                if (isStarted()) gifView.startAnimation();
+            });
+        });
+    }
+
+    private TextView createStatusView(int messageResource) {
+        var status = new TextView(requireContext());
+        status.setText(messageResource);
+        status.setGravity(android.view.Gravity.CENTER);
+        int padding = (int) (24 * getResources().getDisplayMetrics().density);
+        status.setPadding(padding, padding, padding, padding);
+        return status;
+    }
+
+    private void showMediaError() {
+        if (mediaContainer == null) return;
+        mediaContainer.removeAllViews();
+        mediaContainer.addView(createStatusView(R.string.mediaPlaybackFailed),
+                new FrameLayout.LayoutParams(
+                        ViewGroup.LayoutParams.MATCH_PARENT,
+                        ViewGroup.LayoutParams.MATCH_PARENT));
     }
 
     private VideoView createVideoView(String path) {
@@ -197,18 +264,20 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         var controller = new MediaController(requireContext());
         controller.setAnchorView(view);
         view.setMediaController(controller);
-        view.setVideoURI(Uri.fromFile(new File(path)));
-        view.setOnErrorListener((player, what, extra) -> {
-            view.setVisibility(View.INVISIBLE);
-            return true;
+        view.setOnPreparedListener(player -> {
+            if (savedVideoPosition > 0) {
+                view.seekTo(savedVideoPosition);
+                savedVideoPosition = 0;
+            }
         });
+        view.setVideoURI(Uri.fromFile(new File(path)));
         return view;
     }
 
     @Override
     public void onStart() {
         super.onStart();
-        if (videoView != null) {
+        if (videoView != null && !videoFailed) {
             videoView.start();
         }
         if (gifView != null) {
@@ -219,6 +288,8 @@ public class GameDialogFrags extends GamePatternDialogFrags {
     @Override
     public void onStop() {
         if (videoView != null) {
+            int position = videoView.getCurrentPosition();
+            if (position > 0) savedVideoPosition = position;
             videoView.pause();
         }
         if (gifView != null) {
@@ -251,6 +322,11 @@ public class GameDialogFrags extends GamePatternDialogFrags {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putString("selectedDialogType", dialogType.toString());
+        if (videoView != null) {
+            int position = videoView.getCurrentPosition();
+            if (position > 0) savedVideoPosition = position;
+        }
+        outState.putInt("videoPosition", savedVideoPosition);
         if (items != null) {
             outState.putStringArrayList("items", items);
         }
@@ -267,6 +343,14 @@ public class GameDialogFrags extends GamePatternDialogFrags {
 
     @Override
     public void onDestroyView() {
+        if (gifDecodeTask != null) {
+            gifDecodeTask.cancel(true);
+            gifDecodeTask = null;
+        }
+        if (gifDecoder != null) {
+            gifDecoder.shutdownNow();
+            gifDecoder = null;
+        }
         if (videoView != null) {
             videoView.stopPlayback();
             videoView = null;
@@ -275,6 +359,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             gifView.stopAnimation();
             gifView = null;
         }
+        mediaContainer = null;
         super.onDestroyView();
         if (imageBinding != null)
             imageBinding = null;
