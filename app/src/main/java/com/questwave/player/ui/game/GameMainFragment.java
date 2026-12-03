@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.constraintlayout.widget.ConstraintLayout;
@@ -18,6 +19,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.questwave.player.R;
 import com.questwave.player.databinding.FragmentGameMainBinding;
 import com.questwave.player.helpers.adapters.RecyclerItemClickListener;
+import com.questwave.player.helpers.utils.ViewUtil;
 
 public class GameMainFragment extends Fragment {
 
@@ -30,7 +32,7 @@ public class GameMainFragment extends Fragment {
     private final Runnable onScroll = new Runnable() {
         @Override
         public void run() {
-            if (!isAdded()) return;
+            if (!isAdded() || mainDescView == null) return;
             if (mainDescView.getContentHeight()
                     * getResources().getDisplayMetrics().density
                     >= mainDescView.getScrollY()) {
@@ -119,6 +121,13 @@ public class GameMainFragment extends Fragment {
     @Override
     public void onDestroyView() {
         mainDescView.removeCallbacks(onScroll);
+        // The adapter belongs to the view model; the views must not outlive this screen.
+        actionsView.setAdapter(null);
+        ViewUtil.releaseWebView(mainDescView , "img");
+        mainDescView = null;
+        actionsView = null;
+        layoutTop = null;
+        separatorView = null;
         super.onDestroyView();
     }
 

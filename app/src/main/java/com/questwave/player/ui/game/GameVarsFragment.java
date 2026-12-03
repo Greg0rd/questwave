@@ -14,6 +14,8 @@ import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.questwave.player.helpers.utils.ViewUtil;
+
 public class GameVarsFragment extends Fragment {
 
     private WebView varsDescView;
@@ -58,5 +60,12 @@ public class GameVarsFragment extends Fragment {
         layout.setGravity(Gravity.CENTER);
         layout.addView(varsDescView);
         return layout;
+    }
+
+    @Override
+    public void onDestroyView() {
+        ViewUtil.releaseWebView(varsDescView , "img");
+        varsDescView = null;
+        super.onDestroyView();
     }
 }
