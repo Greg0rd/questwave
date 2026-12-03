@@ -88,6 +88,14 @@ jobs:
       - name: Check ABIs and 16 KB alignment of native libraries
         run: .github/scripts/verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk
 
+      - name: Check that R8 keeps the JavaScript interface methods
+        run: |
+          m=app/build/outputs/mapping/release/mapping.txt
+          test -f "$m"
+          grep -n "onClickImage" "$m" || true
+          # A kept method keeps its name: "onClickImage -> onClickImage".
+          grep -Eq "onClickImage\(java.lang.String\):[0-9]+:[0-9]+ -> onClickImage|void onClickImage\(java.lang.String\) -> onClickImage" "$m"
+
       - name: Check 16 KB zipalign of the release APK
         run: |
           status=0
