@@ -28,6 +28,24 @@ public class StockDialogFrags extends StockPatternDialogFrags {
         this.dialogType = dialogType;
     }
 
+    private Runnable onReleased;
+
+    /** Called once when this dialog is destroyed; its views are no longer in use then. */
+    public void setOnReleased(@Nullable Runnable onReleased) {
+        this.onReleased = onReleased;
+    }
+
+    @Override
+    public void onDestroy() {
+        // The binding holds the Activity it was inflated with; do not keep it after the dialog.
+        installBinding = null;
+        editBinding = null;
+        var released = onReleased;
+        onReleased = null;
+        if (released != null) released.run();
+        super.onDestroy();
+    }
+
     public void setInstallBinding(DialogInstallBinding installBinding) {
         this.installBinding = installBinding;
     }

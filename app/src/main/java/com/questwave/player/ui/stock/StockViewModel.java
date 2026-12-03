@@ -325,7 +325,11 @@ public class StockViewModel extends AndroidViewModel {
 
     public void showDialogInstall() {
         dialogFragments.setDialogType(StockDialogType.INSTALL_DIALOG);
-        dialogFragments.setInstallBinding(formingInstallView());
+        var binding = formingInstallView();
+        dialogFragments.setInstallBinding(binding);
+        dialogFragments.setOnReleased(() -> {
+            if (installBinding == binding) installBinding = null;
+        });
         dialogFragments.onCancel(new DialogInterface() {
             @Override
             public void cancel() {
@@ -344,7 +348,11 @@ public class StockViewModel extends AndroidViewModel {
     public void showDialogEdit() {
         dialogFragments = new StockDialogFrags();
         dialogFragments.setDialogType(StockDialogType.EDIT_DIALOG);
-        dialogFragments.setEditBinding(formingEditView());
+        var binding = formingEditView();
+        dialogFragments.setEditBinding(binding);
+        dialogFragments.setOnReleased(() -> {
+            if (editBinding == binding) editBinding = null;
+        });
         dialogFragments.onCancel(new DialogInterface() {
             @Override
             public void cancel() {
@@ -360,6 +368,7 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public void createInstallIntent() {
+        if (installBinding == null) return;
         if (tempInstallDir != null && tempInstallDir.getName() != null) {
             var gameData = new InnerGameData();
             gameData.id = removeExtension(tempInstallDir.getName());
@@ -396,6 +405,7 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public void createEditIntent() {
+        if (editBinding == null) return;
         try {
             var editTextTitle = editBinding.ET0.getEditText();
             if (editTextTitle != null) {
@@ -525,16 +535,16 @@ public class StockViewModel extends AndroidViewModel {
 
     @NonNull
     private DialogInstallBinding formingInstallView() {
-        installBinding =
-                DialogInstallBinding.inflate(LayoutInflater.from(getStockActivity()));
-        installBinding.setStockVM(this);
-        installBinding.buttonSelectFolder.setOnClickListener(v ->
-                sendIntent(installBinding.buttonSelectFolder));
-        installBinding.buttonSelectIcon.setOnClickListener(v ->
-                sendIntent(installBinding.buttonSelectIcon));
-        installBinding.copyBT.setOnClickListener(v ->
+        var binding = DialogInstallBinding.inflate(LayoutInflater.from(getStockActivity()));
+        installBinding = binding;
+        binding.setStockVM(this);
+        binding.buttonSelectFolder.setOnClickListener(v ->
+                sendIntent(binding.buttonSelectFolder));
+        binding.buttonSelectIcon.setOnClickListener(v ->
+                sendIntent(binding.buttonSelectIcon));
+        binding.copyBT.setOnClickListener(v ->
                 createInstallIntent());
-        return installBinding;
+        return binding;
     }
 
     @NonNull
