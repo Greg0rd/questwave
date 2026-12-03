@@ -68,26 +68,32 @@ public final class DirUtil {
             return false;
         }
         if (dir instanceof File tempDir) {
-            if (tempDir.listFiles() == null) {
+            var files = tempDir.listFiles(); // one listing: every call is a provider query
+            if (files == null) {
                 return false;
-            } else {
-                for (var file : tempDir.listFiles()) {
-                    var name = file.getName();
-                    var lcName = name.toLowerCase(Locale.ROOT);
-                    if (lcName.endsWith(".qsp") || lcName.endsWith(".gam"))
-                        return true;
+            }
+            for (var file : files) {
+                var name = file.getName();
+                if (name == null) {
+                    continue;
                 }
+                var lcName = name.toLowerCase(Locale.ROOT);
+                if (lcName.endsWith(".qsp") || lcName.endsWith(".gam"))
+                    return true;
             }
         } else if (dir instanceof DocumentFile tempDir) {
-            if (tempDir.listFiles() == null) {
+            var files = tempDir.listFiles(); // one listing: every call is a provider query
+            if (files == null) {
                 return false;
-            } else {
-                for (var file : tempDir.listFiles()) {
-                    var name = file.getName();
-                    var lcName = name.toLowerCase(Locale.ROOT);
-                    if (lcName.endsWith(".qsp") || lcName.endsWith(".gam"))
-                        return true;
+            }
+            for (var file : files) {
+                var name = file.getName();
+                if (name == null) {
+                    continue;
                 }
+                var lcName = name.toLowerCase(Locale.ROOT);
+                if (lcName.endsWith(".qsp") || lcName.endsWith(".gam"))
+                    return true;
             }
         }
         return false;

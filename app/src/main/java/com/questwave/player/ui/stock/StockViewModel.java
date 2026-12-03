@@ -292,9 +292,17 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public boolean isGameInstalled() {
-        return tempInnerGameData != null
-                && tempInnerGameData.isInstalled()
-                && doesDirectoryContainGameFiles(tempInnerGameData.gameDir);
+        if (tempInnerGameData == null || !tempInnerGameData.isInstalled()) {
+            return false;
+        }
+        // This is called by the data binding of the game card on the main thread, several
+        // times per frame. The folder scan has already listed the game files off the main
+        // thread, so use that result: asking the provider again took 1-2 seconds per bind.
+        var files = tempInnerGameData.gameFiles;
+        if (files != null) {
+            return !files.isEmpty();
+        }
+        return doesDirectoryContainGameFiles(tempInnerGameData.gameDir);
     }
 
     public boolean isHasRemoteUrl() {
