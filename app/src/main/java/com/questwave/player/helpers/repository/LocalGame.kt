@@ -65,11 +65,16 @@ class LocalGame {
         val folders = ArrayList<GameFolder>()
         for (dir in sortedByName(dirs)) {
             val gameFiles = ArrayList<DocumentFile>()
-            for (file in sortedByName(dir.listFiles().asList())) {
-                val lcName = file.name!!.lowercase()
-                if (lcName.endsWith(".qsp") || lcName.endsWith(".gam")) {
-                    gameFiles.add(file)
+            // One folder that cannot be read must not hide all the other games.
+            try {
+                for (file in sortedByName(dir.listFiles().asList())) {
+                    val lcName = file.name?.lowercase() ?: continue
+                    if (lcName.endsWith(".qsp") || lcName.endsWith(".gam")) {
+                        gameFiles.add(file)
+                    }
                 }
+            } catch (e: RuntimeException) {
+                Log.w(TAG, "Cannot list the folder " + dir.name, e)
             }
             folders.add(GameFolder(dir, gameFiles))
         }

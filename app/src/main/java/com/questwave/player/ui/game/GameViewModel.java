@@ -19,6 +19,7 @@ import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.SystemClock;
 import android.util.Log;
 import android.view.View;
 import android.webkit.MimeTypeMap;
@@ -114,7 +115,13 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     private final Handler counterHandler = new Handler();
 
-    private int counterInterval = 500;
+    /** SETTIMER 0 (or a negative value) would run the counter in a tight loop. */
+    private static final int MIN_COUNTER_INTERVAL_MS = 20;
+
+    // Written by the QSP thread (SETTIMER), read by the main thread.
+    private volatile int counterInterval = 500;
+
+    private long rendererRecoveredAt;
 
     private final Runnable counterTask = new Runnable() {
         @Override
@@ -418,14 +425,28 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     public class GameWebViewClient extends WebViewClient {
         @Override
         public boolean onRenderProcessGone(WebView view , RenderProcessGoneDetail detail) {
-            // Keep the default (the app is closed), but note the reason.
             QuestLog.error("WebView", "Renderer gone, crashed=" + detail.didCrash()
                     + ", priority at exit=" + detail.rendererPriorityAtExit(), null);
             if (BuildConfig.DEBUG) {
                 CrashReport.record(getApplication() ,
                         "WebView renderer gone, crashed=" + detail.didCrash());
             }
-            return false;
+            // Returning false closes the whole app, with the unsaved progress. Recreating
+            // the activity builds new WebViews and draws the game state again, like a
+            // rotation; the engine keeps running in its own thread.
+            // Both WebViews report the same loss, so a second call right after the first
+            // is part of the same incident. A renderer that dies again soon after the
+            // recovery gets the default treatment, so there is no endless loop.
+            var now = SystemClock.elapsedRealtime();
+            var since = now - rendererRecoveredAt;
+            if (rendererRecoveredAt != 0 && since < 2000) return true;
+            if (rendererRecoveredAt != 0 && since < 20000) return false;
+            var activity = gameActivityObservableField.get();
+            if (activity == null || activity.isFinishing() || activity.isDestroyed()) return false;
+            rendererRecoveredAt = now;
+            QuestLog.event("WebView", "The screen is recreated to recover from the lost renderer");
+            activity.recreate();
+            return true;
         }
 
         @Override
@@ -666,7 +687,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     @Override
     public void setCounterInterval(int millis) {
-        counterInterval = millis;
+        counterInterval = Math.max(millis , MIN_COUNTER_INTERVAL_MS);
     }
 
     @Override
