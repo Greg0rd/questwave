@@ -5,6 +5,7 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.webkit.JavascriptInterface;
 import android.webkit.WebView;
 import android.widget.LinearLayout;
 
@@ -29,6 +30,15 @@ public class GameVarsFragment extends Fragment {
                 ViewGroup.LayoutParams.MATCH_PARENT));
         varsDescView.setBackgroundColor(viewModel.getBackgroundColor());
         varsDescView = viewModel.getDefaultWebClient(varsDescView);
+        // The same hook as on the main tab: HtmlProcessor adds img.onClickImage(...) to
+        // every picture when fullscreen images are on, so it must exist on this page too.
+        varsDescView.addJavascriptInterface(new Object() {
+            @JavascriptInterface
+            public void onClickImage(String src) {
+                var path = viewModel.getImageAbsolutePath(src);
+                if (path != null) viewModel.showPicture(path);
+            }
+        } , "img");
         viewModel.getControllerObserver().observe(getViewLifecycleOwner() , settingsController -> {
             varsDescView.setBackgroundColor(viewModel.getBackgroundColor());
             varsDescView.refreshDrawableState();
