@@ -110,6 +110,8 @@
         <string name="addFolderSum1">Current root dir is external directory of the device</string>
     <!-- FragmentImageBox -->
         <string name="image">Image</string>
+    <string name="mediaLoading">Loading media…</string>
+    <string name="mediaPlaybackFailed">Could not open this media file. The format may be unsupported or the file may be damaged.</string>
     <!-- Use in menu -->
     <!-- Menu game -->
         <!-- Group running -->
