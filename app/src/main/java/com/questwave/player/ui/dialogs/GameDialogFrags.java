@@ -1,8 +1,18 @@
 package com.questwave.player.ui.dialogs;
 
 import android.app.Dialog;
+import android.graphics.Canvas;
+import android.graphics.Movie;
+import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
+import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.MediaController;
+import android.widget.TextView;
+import android.widget.VideoView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -15,12 +25,18 @@ import com.google.android.material.textfield.TextInputLayout;
 import com.questwave.player.R;
 import com.questwave.player.databinding.DialogImageBinding;
 
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Locale;
 
 public class GameDialogFrags extends GamePatternDialogFrags {
     private ArrayList<String> items;
     private GameDialogType dialogType;
     private DialogImageBinding imageBinding;
+    private VideoView videoView;
+    private AnimatedGifView gifView;
     private String processedMsg;
     private String message;
     private String template;
@@ -94,10 +110,22 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 return builder.create();
             }
             case IMAGE_DIALOG -> {
-                imageBinding = DialogImageBinding.inflate(getLayoutInflater());
-                imageBinding.setDialogFragment(this);
-                imageBinding.imageBox.setOnClickListener(v -> dismiss());
-                builder.setView(imageBinding.getRoot());
+                String mediaPath = pathToImage.get();
+                String extension = getExtension(mediaPath);
+
+                if ("gif".equals(extension)) {
+                    gifView = createGifView(mediaPath);
+                    builder.setView(createMediaContainer(gifView));
+                } else if (isVideoExtension(extension)) {
+                    videoView = createVideoView(mediaPath);
+                    builder.setView(createMediaContainer(videoView));
+                } else {
+                    // Keep the existing Picasso path unchanged for still images.
+                    imageBinding = DialogImageBinding.inflate(getLayoutInflater());
+                    imageBinding.setDialogFragment(this);
+                    imageBinding.imageBox.setOnClickListener(v -> dismiss());
+                    builder.setView(imageBinding.getRoot());
+                }
                 return builder.create();
             }
             case LOAD_DIALOG -> {
@@ -122,6 +150,81 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             }
         }
         return super.onCreateDialog(savedInstanceState);
+    }
+
+    @Nullable
+    private String getExtension(@Nullable String path) {
+        if (path == null) return "";
+        int dot = path.lastIndexOf('.');
+        if (dot < 0 || dot == path.length() - 1) return "";
+        return path.substring(dot + 1).toLowerCase(Locale.ROOT);
+    }
+
+    private boolean isVideoExtension(String extension) {
+        return "webm".equals(extension) || "mp4".equals(extension)
+                || "3gp".equals(extension);
+    }
+
+    private FrameLayout createMediaContainer(View mediaView) {
+        var metrics = getResources().getDisplayMetrics();
+        int width = (int) (metrics.widthPixels * 0.90f);
+        int height = (int) (metrics.heightPixels * 0.72f);
+        var container = new FrameLayout(requireContext());
+        container.setLayoutParams(new ViewGroup.LayoutParams(width, height));
+        container.addView(mediaView, new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT));
+        return container;
+    }
+
+    private AnimatedGifView createGifView(String path) {
+        try (var input = new FileInputStream(new File(path))) {
+            Movie movie = Movie.decodeStream(input);
+            if (movie != null) {
+                return new AnimatedGifView(requireContext(), movie);
+            }
+        } catch (IOException | RuntimeException ignored) {
+            // The fallback below keeps a missing or unsupported GIF from crashing the dialog.
+        }
+        var error = new TextView(requireContext());
+        error.setText(R.string.image);
+        error.setGravity(android.view.Gravity.CENTER);
+        return new AnimatedGifView(requireContext(), null, error);
+    }
+
+    private VideoView createVideoView(String path) {
+        var view = new VideoView(requireContext());
+        var controller = new MediaController(requireContext());
+        controller.setAnchorView(view);
+        view.setMediaController(controller);
+        view.setVideoURI(Uri.fromFile(new File(path)));
+        view.setOnErrorListener((player, what, extra) -> {
+            view.setVisibility(View.INVISIBLE);
+            return true;
+        });
+        return view;
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        if (videoView != null) {
+            videoView.start();
+        }
+        if (gifView != null) {
+            gifView.startAnimation();
+        }
+    }
+
+    @Override
+    public void onStop() {
+        if (videoView != null) {
+            videoView.pause();
+        }
+        if (gifView != null) {
+            gifView.stopAnimation();
+        }
+        super.onStop();
     }
 
     @Override
@@ -164,8 +267,79 @@ public class GameDialogFrags extends GamePatternDialogFrags {
 
     @Override
     public void onDestroyView() {
+        if (videoView != null) {
+            videoView.stopPlayback();
+            videoView = null;
+        }
+        if (gifView != null) {
+            gifView.stopAnimation();
+            gifView = null;
+        }
         super.onDestroyView();
         if (imageBinding != null)
             imageBinding = null;
+    }
+
+    private static class AnimatedGifView extends View {
+        private final Movie movie;
+        private final TextView errorView;
+        private long animationStartedAt;
+        private boolean animating;
+
+        AnimatedGifView(android.content.Context context, Movie movie) {
+            this(context, movie, null);
+        }
+
+        AnimatedGifView(android.content.Context context, Movie movie, TextView errorView) {
+            super(context);
+            this.movie = movie;
+            this.errorView = errorView;
+            setLayerType(View.LAYER_TYPE_SOFTWARE, null);
+        }
+
+        void startAnimation() {
+            if (movie != null && !animating) {
+                animationStartedAt = SystemClock.uptimeMillis();
+                animating = true;
+                invalidate();
+            }
+        }
+
+        void stopAnimation() {
+            animating = false;
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            super.onDraw(canvas);
+            if (movie == null) {
+                if (errorView != null) {
+                    errorView.layout(0, 0, getWidth(), getHeight());
+                    errorView.draw(canvas);
+                }
+                return;
+            }
+
+            int duration = movie.duration();
+            if (duration <= 0) duration = 1000;
+            int frameTime = (int) ((SystemClock.uptimeMillis() - animationStartedAt) % duration);
+            movie.setTime(frameTime);
+
+            float scale = Math.min(
+                    (float) getWidth() / Math.max(1, movie.width()),
+                    (float) getHeight() / Math.max(1, movie.height()));
+            float left = (getWidth() - movie.width() * scale) / 2f;
+            float top = (getHeight() - movie.height() * scale) / 2f;
+
+            int saveCount = canvas.save();
+            canvas.translate(left, top);
+            canvas.scale(scale, scale);
+            movie.draw(canvas, 0, 0);
+            canvas.restoreToCount(saveCount);
+
+            if (animating) {
+                postInvalidateOnAnimation();
+            }
+        }
     }
 }
