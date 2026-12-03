@@ -8,9 +8,11 @@ import android.widget.ImageView;
 import androidx.core.content.res.ResourcesCompat;
 import androidx.databinding.BindingAdapter;
 
+import com.squareup.picasso.Callback;
 import com.squareup.picasso.Picasso;
 
 import com.questwave.player.R;
+import com.questwave.player.helpers.diagnostics.WebDiagnostics;
 
 import java.io.File;
 
@@ -24,15 +26,27 @@ public class Bind {
         webViewSettings.setJavaScriptEnabled(true);
         webViewSettings.setUseWideViewPort(true);
         view.setWebViewClient(client);
+        WebDiagnostics.attach(view);
     }
 
     @BindingAdapter({"imageUrl"})
     public static void loadImage(ImageView view, String imageUrl) {
         if (imageUrl != null && !imageUrl.isEmpty()) {
             if (view.getId() == R.id.imageBox) {
+                WebDiagnostics.imageDialog(imageUrl);
                 Picasso.get()
                         .load(new File(imageUrl))
-                        .into(view);
+                        .into(view , new Callback() {
+                            @Override
+                            public void onSuccess() {
+                                WebDiagnostics.imageDialogResult(imageUrl , null);
+                            }
+
+                            @Override
+                            public void onError(Exception e) {
+                                WebDiagnostics.imageDialogResult(imageUrl , e);
+                            }
+                        });
             } else {
                 Picasso.get()
                         .load(imageUrl)
