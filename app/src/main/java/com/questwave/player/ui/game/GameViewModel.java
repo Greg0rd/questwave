@@ -1,7 +1,6 @@
 package com.questwave.player.ui.game;
 
-import static com.questwave.player.helpers.utils.Base64Util.decodeBase64;
-import static com.questwave.player.helpers.utils.Base64Util.hasBase64;
+import static com.questwave.player.helpers.utils.ExecCommandUtil.getExecCommand;
 import static com.questwave.player.helpers.utils.ColorUtil.convertRGBAToBGRA;
 import static com.questwave.player.helpers.utils.ColorUtil.getHexColor;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
@@ -468,24 +467,21 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         @Override
         public boolean shouldOverrideUrlLoading(WebView view , WebResourceRequest request) {
             final var uri = request.getUrl();
-            final var uriDecode = Uri.decode(uri.toString());
             final var scheme = uri.getScheme();
             if (scheme == null) return true;
             switch (scheme.toLowerCase(Locale.ROOT)) {
-                case "exec" -> {
-                    var tempUriDecode = uriDecode.substring(5);
-                    if (hasBase64(tempUriDecode)) {
-                        tempUriDecode = decodeBase64(uriDecode.substring(5));
-                    } else {
-                        tempUriDecode = uriDecode.substring(5);
+                case "exec", "exec-b64" -> {
+                    var command = getExecCommand(uri);
+                    if (command == null) {
+                        Log.w(TAG, "Ignored an invalid exec link: " + uri);
+                        return true;
                     }
                     var proxy = libQpProxy;
                     if (proxy == null) return true;
-                    if (htmlProcessor.hasHTMLTags(tempUriDecode)) {
-                        proxy.execute(htmlProcessor.removeHTMLTags(tempUriDecode));
-                    } else {
-                        proxy.execute(tempUriDecode);
+                    if (htmlProcessor.hasHTMLTags(command)) {
+                        command = htmlProcessor.removeHTMLTags(command);
                     }
+                    proxy.execute(command);
                 }
                 case "https" , "http" , "file" -> openInBrowser(request);
                 default -> Log.w(TAG , "Ignored a link with an unsupported scheme");

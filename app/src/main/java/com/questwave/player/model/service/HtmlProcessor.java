@@ -15,12 +15,10 @@ import com.questwave.player.helpers.utils.ImageStyle;
 import com.questwave.player.ui.settings.SettingsController;
 
 import java.util.ArrayList;
-import java.util.Objects;
 import java.util.regex.Pattern;
 
 public class HtmlProcessor {
     private final String TAG = this.getClass().getSimpleName();
-    private static final Pattern execPattern = Pattern.compile("href=\"exec:([\\s\\S]*?)\"", Pattern.CASE_INSENSITIVE);
     private static final String HTML_PATTERN = "<(\"[^\"]*\"|'[^']*'|[^'\">])*>";
     private final Pattern pattern = Pattern.compile(HTML_PATTERN);
     private SettingsController controller;
@@ -35,15 +33,13 @@ public class HtmlProcessor {
      */
     public String convertQspHtmlToWebViewHtml(String html) {
         if (isNullOrEmpty(html)) return "";
-        var result = unescapeQuotes(html);
-        result = encodeExec(result);
-        result = lineBreaksInHTML(result);
-        var document = Jsoup.parse(result);
+        var document = Jsoup.parse(unescapeQuotes(html));
         document.outputSettings().prettyPrint(false);
         var body = document.body();
+        encodeExec(body);
         processHTMLImages(body);
         processHTMLVideos(body);
-        return document.toString();
+        return lineBreaksInHTML(document.toString());
     }
 
     @NonNull
@@ -51,17 +47,20 @@ public class HtmlProcessor {
         return str.replace("\\\"", "'");
     }
 
-    @NonNull
-    private String encodeExec(String html) {
-        var matcher = execPattern.matcher(html);
-        var sb = new StringBuffer();
-        while (matcher.find()) {
-            var exec = normalizePathsInExec(Objects.requireNonNull(matcher.group(1)));
-            var encodedExec = encodeBase64(exec, Base64.NO_WRAP);
-            matcher.appendReplacement(sb, "href=\"exec:" + encodedExec + "\"");
+    private void encodeExec(@NonNull Element documentBody) {
+        for (var anchor : documentBody.select("a[href]")) {
+            var href = anchor.attr("href");
+            if (href.regionMatches(true, 0, "exec:", 0, 5)) {
+                var exec = normalizePathsInExec(href.substring(5));
+                var encodedExec = encodeBase64(exec, Base64.NO_WRAP);
+                anchor.attr("href", "exec-b64:" + encodedExec);
+            }
         }
-        matcher.appendTail(sb);
-        return sb.toString();
+    }
+
+    private boolean isExecHref(@NonNull String href) {
+        return href.regionMatches(true, 0, "exec:", 0, 5)
+                || href.regionMatches(true, 0, "exec-b64:", 0, 9);
     }
 
     @NonNull
@@ -78,7 +77,7 @@ public class HtmlProcessor {
     private void processHTMLImages(@NonNull Element documentBody) {
         var dynBlackList = new ArrayList<String>();
         for (var element : documentBody.select("a")) {
-            if (element.attr("href").contains("exec:")) {
+            if (isExecHref(element.attr("href"))) {
                 dynBlackList.add(element.select("img").attr("src"));
             }
         }
