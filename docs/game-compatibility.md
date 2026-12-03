@@ -64,9 +64,11 @@ changed.
    `.qsp`/`.sav` files under `D:\QSP`, so the manual compatibility matrix is
    still open. Use the checklist below on your own device.
 
-11. **`VIEW` shows images only.** The picture window loads the file as an image. A
-    video, or a file that cannot be decoded, leaves the window empty without a message.
-    This is inherited from Questopia and was not changed.
+11. **`VIEW` media support is platform-dependent.** Still images continue through
+    Picasso. GIF files use Android's legacy `Movie` decoder and are decoded off the UI
+    thread. `webm`, `mp4` and `3gp` files use Android `VideoView`. A readable error
+    is shown when GIF decoding or video playback fails. Actual codec support still
+    depends on the Android device; this does not guarantee every encoding or container.
 12. **`SAVEGAME` with a nested path is not verified.** `OpenGame` uses the full path
     of the file, `SaveGame` creates the file by its name in the game folder
     (`saves/x.sav` would become `x.sav`). Games that save through slots or with a plain
@@ -85,7 +87,9 @@ Install the debug APK (it can coexist with Questopia) and test at least:
 - [ ] Several old QSP 5.7 games: first location, ~50 actions, save, close,
       reopen the save.
 - [ ] A heavy game (many objects/actions, HTML tags, large images).
-- [ ] GIF animation and video playback smoothness versus Questopia 3.19.4.
+- [ ] Open animated GIFs and `webm` / `mp4` / `3gp` files in the `VIEW` dialog;
+      verify loading feedback, playback, error feedback and rotation during video.
+- [ ] Compare GIF animation and video playback smoothness versus Questopia 3.19.4.
 - [ ] Music/sound start, stop (including `CLOSEFILE` with no argument).
 - [ ] Audio/video does not stutter while the main text is refreshing.
 - [ ] Menu with images and many items; cancel the menu.
