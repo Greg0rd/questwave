@@ -95,7 +95,6 @@ public final class QuestLog {
     private static volatile boolean fullMode;
     private static volatile long lastTick = SystemClock.uptimeMillis();
     private static volatile WeakReference<Thread> qspThreadRef = new WeakReference<>(null);
-    private static File logDir;
 
     private QuestLog() {
     }
@@ -106,12 +105,13 @@ public final class QuestLog {
     public static synchronized void start(@NonNull Application app) {
         if (started) return;
         fullMode = BuildConfig.DEBUG;
-        logDir = chooseDirectory(app);
         var media = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
         var context = app.getApplicationContext();
         started = true;
 
-        startThread("QuestLog-writer", () -> writerLoop(context, logDir, media));
+        // Resolving/creating the log directory can touch external storage. Do it in the
+        // writer thread rather than delaying Application.onCreate() on the main thread.
+        startThread("QuestLog-writer", () -> writerLoop(context, media));
         installUncaughtHandler();
         installLifecycleLogging(app);
 
@@ -210,7 +210,8 @@ public final class QuestLog {
         return index == 0 ? "questwave-log.txt" : "questwave-log." + index + ".txt";
     }
 
-    private static void writerLoop(Context context, File directory, boolean media) {
+    private static void writerLoop(Context context, boolean media) {
+        var directory = chooseDirectory(context);
         var sink = new Sink(context, directory, media);
         while (true) {
             Object item;
@@ -405,7 +406,8 @@ public final class QuestLog {
                 + ", ABIs " + String.join(",", Build.SUPPORTED_ABIS)
                 + ", memory class " + (manager == null ? "?" : manager.getMemoryClass()) + " MB"
                 + ", locale " + Locale.getDefault()
-                + "\nLog folder: " + (media ? "Downloads/" + MEDIA_FOLDER : logDir);
+                + "\nLog folder: " + (media ? "Downloads/" + MEDIA_FOLDER
+                        : "app log directory (external storage or internal fallback)");
     }
 
     private static void installUncaughtHandler() {
