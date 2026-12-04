@@ -28,6 +28,11 @@ public final class AppLocaleUtil {
             var systemLocales = context.getResources().getConfiguration().getLocales();
             if (!systemLocales.isEmpty()
                     && language.equalsIgnoreCase(systemLocales.get(0).getLanguage())) {
+                // Preserve the user's app-language choice independently of future system
+                // language changes, while retaining the exact active locale (for example,
+                // ru-RU instead of replacing it with the less specific ru).
+                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(
+                        systemLocales.get(0).toLanguageTag()));
                 return;
             }
         }
