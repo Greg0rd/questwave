@@ -453,20 +453,30 @@ public class StockActivity extends AppCompatActivity implements
                 int itemId = item.getItemId();
                 switch (itemId) {
                     case R.id.delete_game -> {
-                        for (var data : selectList) {
-                            CompletableFuture
-                                    .supplyAsync(() -> deleteDirectory(data.gameDir) , Io.FILES)
-                                    .whenComplete((deleted , ex) -> runOnUiThread(() -> {
-                                        stockViewModel.refreshGameData();
-                                        if (ex != null) {
-                                            showErrorDialog("Error: " + "\n" + ex);
-                                        } else if (!Boolean.TRUE.equals(deleted)) {
-                                            showErrorDialog(getString(R.string.deleteGameFailed)
-                                                    .replace("-GAMENAME-" , String.valueOf(data.title)));
-                                        }
-                                    }));
-                        }
-                        actionMode.finish();
+                        // Keep the selected games intact until the user explicitly confirms.
+                        new androidx.appcompat.app.AlertDialog.Builder(StockActivity.this)
+                                .setTitle(R.string.deleteGameTitle)
+                                .setMessage(getString(R.string.deleteGamesConfirm, selectList.size()))
+                                .setNegativeButton(android.R.string.cancel, null)
+                                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
+                                    // Snapshot the selection before leaving contextual action mode.
+                                    var gamesToDelete = new ArrayList<>(selectList);
+                                    for (var data : gamesToDelete) {
+                                        CompletableFuture
+                                                .supplyAsync(() -> deleteDirectory(data.gameDir) , Io.FILES)
+                                                .whenComplete((deleted , ex) -> runOnUiThread(() -> {
+                                                    stockViewModel.refreshGameData();
+                                                    if (ex != null) {
+                                                        showErrorDialog("Error: " + "\\n" + ex);
+                                                    } else if (!Boolean.TRUE.equals(deleted)) {
+                                                        showErrorDialog(getString(R.string.deleteGameFailed)
+                                                                .replace("-GAMENAME-" , String.valueOf(data.title)));
+                                                    }
+                                                }));
+                                    }
+                                    actionMode.finish();
+                                })
+                                .show();
                     }
                     case R.id.select_all -> {
                         var displayed = stockViewModel.getDisplayedGames();
