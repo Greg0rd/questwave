@@ -190,4 +190,5 @@
         <string name="saveTo">To File…</string>
     <!-- Menu plugins -->
         <string name="pluginMenuTitle">Plugins</string>
+    <string name="deleteGamesConfirm">Deleting %1$d selected game(s) cannot be undone. Continue?</string>
 </resources>
