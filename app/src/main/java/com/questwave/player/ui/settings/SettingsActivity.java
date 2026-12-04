@@ -4,8 +4,6 @@ import android.os.Bundle;
 
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
@@ -37,12 +35,6 @@ public class SettingsActivity extends AppCompatActivity {
         var settingsViewModel = new ViewModelProvider(this)
                 .get(SettingsViewModel.class);
         settingsViewModel.settingsActivityObservableField.set(this);
-
-        if (settingsViewModel.getSettingsController().language.equals("ru")) {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ru"));
-        } else {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"));
-        }
 
         if (savedInstanceState == null) {
             navController.navigate(R.id.settingsFragment);
