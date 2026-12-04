@@ -26,7 +26,6 @@ import android.view.MenuItem;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.view.ActionMode;
 import androidx.cardview.widget.CardView;
