@@ -56,6 +56,9 @@ public class QuestwaveApplication extends Application {
     }
 
     private void applySavedAppLanguage() {
+        // On Android 13+ the framework locale can be set before any Activity exists.
+        // Older versions use AppCompat's auto-stored locale after Activity.onCreate().
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return;
         try {
             var language = PreferenceManager.getDefaultSharedPreferences(this)
                     .getString("lang" , "ru");
