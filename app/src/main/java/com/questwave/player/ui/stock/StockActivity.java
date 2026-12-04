@@ -31,7 +31,6 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.view.ActionMode;
 import androidx.cardview.widget.CardView;
 import androidx.core.app.ActivityCompat;
-import androidx.core.os.LocaleListCompat;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.Lifecycle;
@@ -49,6 +48,7 @@ import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.databinding.ActivityStockBinding;
 import com.questwave.player.dto.stock.InnerGameData;
+import com.questwave.player.helpers.utils.AppLocaleUtil;
 import com.questwave.player.helpers.utils.Io;
 import com.questwave.player.helpers.utils.ViewUtil;
 import com.questwave.player.ui.dialogs.StockDialogFrags;
@@ -75,6 +75,7 @@ public class StockActivity extends AppCompatActivity implements
     private NavController navController;
 
     private ActionMode actionMode;
+    private boolean reloadSettingsOnResume;
     protected ActivityStockBinding activityStockBinding;
     private boolean isEnable = false;
     private FloatingActionButton mFAB;
@@ -89,8 +90,7 @@ public class StockActivity extends AppCompatActivity implements
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        var splashScreen = SplashScreen.installSplashScreen(this);
-        splashScreen.setKeepOnScreenCondition(() -> false);
+        SplashScreen.installSplashScreen(this);
         super.onCreate(savedInstanceState);
 
         activityStockBinding = ActivityStockBinding.inflate(getLayoutInflater());
@@ -289,11 +289,7 @@ public class StockActivity extends AppCompatActivity implements
     private void loadSettings() {
         settingsController = stockViewModel.getSettingsController();
         stockViewModel.setController(settingsController);
-        if (settingsController.language.equals("ru")) {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ru"));
-        } else {
-            AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"));
-        }
+        AppLocaleUtil.applyPreferredLanguage(this , settingsController.language);
     }
 
     private boolean isStockListShown() {
@@ -339,21 +335,35 @@ public class StockActivity extends AppCompatActivity implements
     }
 
     private void showCrashReportIfAny() {
-        var report = CrashReport.collect(this);
-        if (report == null) return;
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle(R.string.crashReportTitle)
-                .setMessage(report)
-                .setCancelable(false)
-                .setPositiveButton(R.string.crashReportCopy , (dialog , which) -> {
-                    var clipboard = getSystemService(android.content.ClipboardManager.class);
-                    clipboard.setPrimaryClip(
-                            android.content.ClipData.newPlainText("Questwave" , report));
-                    CrashReport.markSeen(this);
-                })
-                .setNegativeButton(R.string.crashReportClose ,
-                        (dialog , which) -> CrashReport.markSeen(this))
-                .show();
+        var appContext = getApplicationContext();
+        try {
+            Io.FILES.execute(() -> {
+                var report = CrashReport.collect(appContext);
+                if (report == null) return;
+
+                runOnUiThread(() -> {
+                    if (isFinishing() || isDestroyed()
+                            || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) {
+                        return;
+                    }
+                    new androidx.appcompat.app.AlertDialog.Builder(this)
+                            .setTitle(R.string.crashReportTitle)
+                            .setMessage(report)
+                            .setCancelable(false)
+                            .setPositiveButton(R.string.crashReportCopy , (dialog , which) -> {
+                                var clipboard = getSystemService(android.content.ClipboardManager.class);
+                                clipboard.setPrimaryClip(
+                                        android.content.ClipData.newPlainText("Questwave" , report));
+                                CrashReport.markSeen(this);
+                            })
+                            .setNegativeButton(R.string.crashReportClose ,
+                                    (dialog , which) -> CrashReport.markSeen(this))
+                            .show();
+                });
+            });
+        } catch (RuntimeException ex) {
+            Log.e(TAG , "Could not schedule crash report lookup" , ex);
+        }
     }
 
     public void startGameActivity(Intent intent) {
@@ -555,7 +565,10 @@ public class StockActivity extends AppCompatActivity implements
     @Override
     public void onResume() {
         super.onResume();
-        loadSettings();
+        if (reloadSettingsOnResume) {
+            reloadSettingsOnResume = false;
+            loadSettings();
+        }
 
         if (getSupportActionBar() != null) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(false);
@@ -605,6 +618,7 @@ public class StockActivity extends AppCompatActivity implements
     }
 
     private void showSettings() {
+        reloadSettingsOnResume = true;
         var intent = new Intent(this, SettingsActivity.class);
         startActivity(intent);
     }
