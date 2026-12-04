@@ -190,17 +190,5 @@
         <string name="saveTo">В файл…</string>
     <!-- Menu plugins -->
         <string name="pluginMenuTitle">Плагины</string>
+    <string name="deleteGamesConfirm">Удаление выбранных игр (%1$d) нельзя отменить. Продолжить?</string>
 </resources>
-
-
-
-
-
-
-
-
-
-
-
-
-
