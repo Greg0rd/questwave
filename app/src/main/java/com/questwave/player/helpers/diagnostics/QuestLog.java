@@ -211,7 +211,13 @@ public final class QuestLog {
     }
 
     private static void writerLoop(Context context, boolean media) {
-        var directory = chooseDirectory(context);
+        final File directory;
+        try {
+            directory = chooseDirectory(context);
+        } catch (RuntimeException ex) {
+            Log.e(TAG, "Cannot resolve the diagnostic log directory", ex);
+            return;
+        }
         var sink = new Sink(context, directory, media);
         while (true) {
             Object item;
