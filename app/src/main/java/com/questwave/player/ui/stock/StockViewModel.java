@@ -91,6 +91,8 @@ public class StockViewModel extends AndroidViewModel {
     private final HashMap<String, InnerGameData> gamesMap = new HashMap<>();
     private final ExecutorService scanExecutor = Executors.newSingleThreadExecutor();
     private final AtomicInteger latestScan = new AtomicInteger();
+    // Invalidates directory lookups when a newer refresh request arrives.
+    private final AtomicInteger latestDirectoryRefresh = new AtomicInteger();
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
     private DocumentFile gamesDir , tempInstallDir, tempImageFile, tempPathFile, tempModFile;
 
@@ -735,33 +737,69 @@ public class StockViewModel extends AndroidViewModel {
     // endregion Game install
 
     // region Refresh
-    public void refreshIntGamesDirectory() {
-        var rootDir = ((QuestwaveApplication) getApplication()).getCustomRootDir();
-        if (rootDir != null) {
-            var tempGameDir = createFindDFolder(rootDir , "games");
-            if (!isWritableDirectory(tempGameDir)) {
-                var message = getStockActivity().getString(R.string.gamesFolderError);
-                getStockActivity().showErrorDialog(message);
-                return;
+    private static final class GamesDirectoryResult {
+        @Nullable
+        final DocumentFile directory;
+        final int errorMessageRes;
+
+        GamesDirectoryResult(@Nullable DocumentFile directory , int errorMessageRes) {
+            this.directory = directory;
+            this.errorMessageRes = errorMessageRes;
+        }
+    }
+
+    /**
+     * Resolves and validates the games directory. This method performs filesystem and
+     * DocumentFile provider operations and must only be called from a background thread.
+     */
+    private GamesDirectoryResult prepareGamesDirectory() {
+        try {
+            var rootDir = ((QuestwaveApplication) getApplication()).getCustomRootDir();
+            if (rootDir != null) {
+                var tempGameDir = createFindDFolder(rootDir , "games");
+                if (!isWritableDirectory(tempGameDir)) {
+                    return new GamesDirectoryResult(null , R.string.gamesFolderError);
+                }
+                return new GamesDirectoryResult(tempGameDir , 0);
             }
-            setGamesDir(tempGameDir);
-            refreshGameData();
-        } else {
+
             var intFilesDir = getApplication().getExternalFilesDir(null);
             if (intFilesDir == null) {
-                var message = getStockActivity().getString(R.string.interFolderError);
-                getStockActivity().showErrorDialog(message);
-                return;
+                return new GamesDirectoryResult(null , R.string.interFolderError);
             }
-            var tempGameDir = createFindFolder(intFilesDir, "games");
+
+            var tempGameDir = createFindFolder(intFilesDir , "games");
             if (!isWritableDirectory(tempGameDir)) {
-                var message = getStockActivity().getString(R.string.gamesFolderError);
-                getStockActivity().showErrorDialog(message);
-                return;
+                return new GamesDirectoryResult(null , R.string.gamesFolderError);
             }
-            setGamesDir(DocumentFile.fromFile(tempGameDir));
-            refreshGameData();
+            return new GamesDirectoryResult(DocumentFile.fromFile(tempGameDir) , 0);
+        } catch (RuntimeException ex) {
+            Log.e(TAG , "Failed to prepare the games directory" , ex);
+            return new GamesDirectoryResult(null , R.string.gamesFolderError);
         }
+    }
+
+    public void refreshIntGamesDirectory() {
+        // Restoring a custom root can read SharedPreferences, and the directory helpers
+        // query/list/create files. Keep all of that work off the main thread.
+        var refresh = latestDirectoryRefresh.incrementAndGet();
+        scanExecutor.execute(() -> {
+            var result = prepareGamesDirectory();
+            mainHandler.post(() -> {
+                if (refresh != latestDirectoryRefresh.get()) return;
+
+                var activity = activityObservableField.get();
+                if (activity == null || activity.isFinishing() || activity.isDestroyed()) return;
+
+                if (result.directory == null) {
+                    activity.showErrorDialog(activity.getString(result.errorMessageRes));
+                    return;
+                }
+
+                setGamesDir(result.directory);
+                refreshGameData();
+            });
+        });
     }
 
     public void refreshGameData() {
