@@ -11,9 +11,11 @@ import android.provider.DocumentsContract;
 import android.util.Log;
 
 import androidx.documentfile.provider.DocumentFile;
+import androidx.preference.PreferenceManager;
 
 import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.diagnostics.QuestLog;
+import com.questwave.player.helpers.utils.AppLocaleUtil;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.libQP.LibQpProxyImpl;
 import com.questwave.player.model.service.AudioPlayer;
@@ -45,11 +47,22 @@ public class QuestwaveApplication extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+        applySavedAppLanguage();
         if (BuildConfig.DEBUG) {
             CrashReport.install(this);
             QuestLog.start(this);
         }
         createNotificationChannels();
+    }
+
+    private void applySavedAppLanguage() {
+        try {
+            var language = PreferenceManager.getDefaultSharedPreferences(this)
+                    .getString("lang" , "ru");
+            AppLocaleUtil.applyPreferredLanguage(this , language);
+        } catch (RuntimeException ex) {
+            Log.w(TAG , "Could not apply the saved app language" , ex);
+        }
     }
 
     public void setCustomRootFolder(DocumentFile customRootDir) {
