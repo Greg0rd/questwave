@@ -472,6 +472,12 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             switch (scheme.toLowerCase(Locale.ROOT)) {
                 case "exec", "exec-b64" -> {
                     var command = getExecCommand(uri);
+                    var raw = uri.toString();
+                    QuestLog.event("Exec" , "Link tapped: scheme=" + scheme + ", link="
+                            + (raw.length() > 160 ? raw.substring(0 , 160) + "..." : raw)
+                            + " -> " + (command == null ? "INVALID, ignored"
+                            : "command=[" + (command.length() > 300
+                            ? command.substring(0 , 300) + "..." : command) + "]"));
                     if (command == null) {
                         Log.w(TAG, "Ignored an invalid exec link: " + uri);
                         return true;

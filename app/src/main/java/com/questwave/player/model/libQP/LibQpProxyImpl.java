@@ -176,6 +176,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                 errorData.errorNum,
                 desc);
         Log.e(TAG,message);
+        QuestLog.error("Exec" , "Engine error: " + message.replace('\n' , ' ') , null);
         if (gameInterface != null) {
             gameInterface.showError(message);
         }
@@ -523,7 +524,15 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     @Override
     public void execute(final String code) {
         runOnQspThread(() -> {
-            if (!nativeMethods.QSPExecString(code, true)) {
+            var started = android.os.SystemClock.elapsedRealtime();
+            var done = nativeMethods.QSPExecString(code, true);
+            var ms = android.os.SystemClock.elapsedRealtime() - started;
+            if (done) {
+                QuestLog.event("Exec" , "Executed in " + ms + " ms");
+            } else {
+                QuestLog.error("Exec" , "The engine rejected the command after " + ms
+                        + " ms: [" + (code != null && code.length() > 300
+                        ? code.substring(0 , 300) + "..." : code) + "]" , null);
                 showLastQspError();
             }
         });
