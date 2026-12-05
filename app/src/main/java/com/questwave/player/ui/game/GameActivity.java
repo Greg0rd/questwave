@@ -697,7 +697,9 @@ public class GameActivity extends AppCompatActivity implements
             var dialogFragment = new GameDialogFrags();
             dialogFragment.setDialogType(GameDialogType.MENU_DIALOG);
             dialogFragment.setItems(items);
-            dialogFragment.setCancelable(false);
+            // A tap outside or Back closes the menu; the dialog then reports -1, which means
+            // that nothing was chosen (see onDialogNegativeClick).
+            dialogFragment.setCancelable(true);
             showAllowingStateLoss(manager , dialogFragment , "showMenuDialogFragment");
             gameViewModel.outputIntObserver.observeForever(resultQueue::offer);
         }
