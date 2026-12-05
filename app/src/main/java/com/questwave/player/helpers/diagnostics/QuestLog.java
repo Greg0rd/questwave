@@ -501,6 +501,8 @@ public final class QuestLog {
 
     private static boolean isAppRelevantViolation(String trace) {
         if (!trace.contains(APP_PACKAGE)) return false;
+        // The leak probe forces a collection by itself.
+        if (trace.contains("watchForLeak")) return false;
         return !trace.contains("OplusUIFirstManager");
     }
 
@@ -512,10 +514,26 @@ public final class QuestLog {
     private static void watchForLeak(Activity activity) {
         final var label = name(activity);
         final var ref = new java.lang.ref.WeakReference<>(activity);
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+        final var handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        final var destroyedAt = SystemClock.uptimeMillis();
+        handler.postDelayed(() -> {
             Runtime.getRuntime().gc();
-            if (ref.get() != null) write('W', "Leak", label + " is still alive 20 s after onDestroy");
-            else write('I', "Leak", label + " was collected");
+            if (ref.get() == null) {
+                write('I', "Leak", label + " was collected");
+                return;
+            }
+            write('W', "Leak", label + " is still alive 20 s after onDestroy");
+            // A late release is not a leak: look once more a minute later.
+            handler.postDelayed(() -> {
+                Runtime.getRuntime().gc();
+                var seconds = (SystemClock.uptimeMillis() - destroyedAt) / 1000;
+                if (ref.get() == null) {
+                    write('I', "Leak", label + " was released late, within " + seconds + " s");
+                } else {
+                    write('E', "Leak", label + " is STILL alive " + seconds
+                            + " s after onDestroy: a real leak");
+                }
+            }, 40000);
         }, 20000);
     }
 
