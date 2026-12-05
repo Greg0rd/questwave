@@ -61,6 +61,8 @@ public final class WebDiagnostics {
     private static final class Bridge {
         private final String label;
         private final AtomicInteger count = new AtomicInteger();
+        volatile long startedAt;
+        volatile long finishedAt;
 
         Bridge(String label) {
             this.label = label;
@@ -163,20 +165,33 @@ public final class WebDiagnostics {
     public static void pageStarted(@NonNull WebView view, @Nullable String url) {
         if (!BuildConfig.DEBUG) return;
         var bridge = bridgeOf(view);
-        if (bridge != null) bridge.reset();
-        QuestLog.event(TAG, label(view) + " page started: " + tail(url));
+        if (bridge != null) {
+            bridge.reset();
+            bridge.startedAt = SystemClock.elapsedRealtime();
+            bridge.finishedAt = 0;
+        }
     }
 
     public static void pageFinished(@NonNull WebView view, @Nullable String url) {
         if (!BuildConfig.DEBUG) return;
-        QuestLog.event(TAG, label(view) + " page finished: " + tail(url)
-                + " (progress " + view.getProgress() + "%)");
+        var bridge = bridgeOf(view);
+        if (bridge != null) bridge.finishedAt = SystemClock.elapsedRealtime();
         view.evaluateJavascript(SCRIPT, null);
     }
 
+    /** One line per page: how long the load and the first frame took. */
     public static void pageVisible(@NonNull WebView view, @Nullable String url) {
         if (!BuildConfig.DEBUG) return;
-        QuestLog.event(TAG, label(view) + " first frame of the page is visible: " + tail(url));
+        var bridge = bridgeOf(view);
+        var now = SystemClock.elapsedRealtime();
+        if (bridge == null || bridge.startedAt == 0) {
+            QuestLog.event(TAG, label(view) + " page shown");
+            return;
+        }
+        QuestLog.event(TAG, label(view) + " page shown: loaded in "
+                + (bridge.finishedAt == 0 ? "?" : String.valueOf(bridge.finishedAt - bridge.startedAt))
+                + " ms, first frame after " + (now - bridge.startedAt) + " ms"
+                + (url != null && !url.equals("file:///") ? " (" + tail(url) + ")" : ""));
     }
 
     public static void loadError(@NonNull WebView view, @NonNull WebResourceRequest request,
@@ -196,8 +211,11 @@ public final class WebDiagnostics {
     }
 
     public static void resourceLoading(@NonNull WebView view, @Nullable String url) {
-        if (!BuildConfig.DEBUG || url == null || url.startsWith("file:")) return;
-        QuestLog.event(TAG, label(view) + " WebView loads " + tail(url));
+        // The page of the game itself (data:) and game files (file:) are normal; anything
+        // else, in particular http(s), means the game text reaches for the network.
+        if (!BuildConfig.DEBUG || url == null || url.startsWith("file:")
+                || url.startsWith("data:")) return;
+        QuestLog.event(TAG, label(view) + " NETWORK: the WebView loads " + tail(url));
     }
 
     // endregion
@@ -207,6 +225,8 @@ public final class WebDiagnostics {
     /** A request that is not for a game file; the WebView handles it by itself. */
     public static void passedThrough(@NonNull WebView view, @NonNull WebResourceRequest request) {
         if (!BuildConfig.DEBUG) return;
+        // The text page itself is loaded as data: on every refresh; not worth a line.
+        if ("data".equals(request.getUrl().getScheme()) && request.isForMainFrame()) return;
         QuestLog.event(TAG, label(view) + " " + request.getMethod() + " PASSED to the WebView, "
                 + "scheme=" + request.getUrl().getScheme() + " url="
                 + tail(request.getUrl().toString()) + " mainFrame=" + request.isForMainFrame());
@@ -231,6 +251,16 @@ public final class WebDiagnostics {
                 if (name.equals("range")) range = entry.getValue();
                 if (name.equals("accept")) accept = entry.getValue();
             }
+        }
+        if (ok && range == null && "GET".equals(request.getMethod()) && response.getStatusCode() == 200) {
+            // The usual case: a short line. Everything unusual keeps the full detail below.
+            var brief = new StringBuilder(label(view)).append(" GET ")
+                    .append(trace.relPath != null ? trace.relPath : trace.requestedPath)
+                    .append(" | ").append(trace.mime).append(" | ").append(trace.size).append(" B")
+                    .append(" | ").append(SystemClock.elapsedRealtime() - startedAt).append(" ms");
+            if (repeats > 0) brief.append(" | +").append(repeats).append(" repeats");
+            QuestLog.event(TAG, brief.toString());
+            return;
         }
         var line = new StringBuilder(label(view)).append(' ').append(request.getMethod())
                 .append(" rel=").append(trace.relPath != null ? trace.relPath
