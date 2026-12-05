@@ -252,7 +252,8 @@ public final class WebDiagnostics {
                 if (name.equals("accept")) accept = entry.getValue();
             }
         }
-        if (ok && range == null && "GET".equals(request.getMethod()) && response.getStatusCode() == 200) {
+        if (ok && range == null && "GET".equals(request.getMethod())
+                && (response.getStatusCode() == 200 || response.getStatusCode() == 0)) {
             // The usual case: a short line. Everything unusual keeps the full detail below.
             var brief = new StringBuilder(label(view)).append(" GET ")
                     .append(trace.relPath != null ? trace.relPath : trace.requestedPath)
@@ -267,7 +268,7 @@ public final class WebDiagnostics {
                         : trace.requestedPath)
                 .append(" | ext=").append(trace.extension)
                 .append(" | mime=").append(trace.mime == null && trace.extension != null
-                        ? "NULL (unknown extension)" : trace.mime)
+                        ? (ok ? "NULL (unknown extension)" : "-") : trace.mime)
                 .append(" | size=").append(trace.size)
                 .append(" | open: ").append(trace.outcome)
                 .append(" | answer ").append(response.getStatusCode()).append(' ')

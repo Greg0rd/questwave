@@ -143,7 +143,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     reports++;
                     var running = android.os.SystemClock.elapsedRealtime() - startedAt;
                     QuestLog.event("Engine" , "A script has been running for " + running
-                            + " ms (of that " + jobWaitedMs + " ms in WAIT)"
+                            + " ms (of that " + jobWaitedMs + " ms in WAIT or waiting for the player)"
                             + (currentCommand == null ? "" : ", command: [" + currentCommand + "]")
                             + "; the engine handles nothing else, closing the game waits for it");
                     // The stack shows whether it sleeps in WAIT or spins in the engine.
@@ -165,7 +165,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                 var took = android.os.SystemClock.elapsedRealtime() - startedAt;
                 if (took >= LONG_SCRIPT_MS) {
                     QuestLog.event("Engine" , "The script finished after " + took + " ms (of that "
-                            + jobWaitedMs + " ms in WAIT)"
+                            + jobWaitedMs + " ms in WAIT or waiting for the player)"
                             + (currentCommand == null ? "" : ", command: [" + currentCommand + "]"));
                 }
                 currentCommand = null;
@@ -639,7 +639,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             var done = nativeMethods.QSPExecString(code, true);
             var ms = android.os.SystemClock.elapsedRealtime() - started;
             if (done) {
-                QuestLog.event("Exec" , "Executed in " + ms + " ms");
+                QuestLog.event("Exec" , "Executed in " + ms + " ms"
+                        + (jobWaitedMs > 0 ? " (of that " + jobWaitedMs + " ms the engine waited for"
+                        + " the player or WAIT)" : ""));
             } else {
                 QuestLog.error("Exec" , "The engine rejected the command after " + ms
                         + " ms: [" + (code != null && code.length() > 300
@@ -753,7 +755,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     public void ShowMessage(String message) {
         var inter = gameInterface;
         if (inter != null) {
+            final var since = SystemClock.elapsedRealtime();
             inter.showMessage(message);
+            jobWaitedMs += SystemClock.elapsedRealtime() - since;
         }
     }
 
@@ -817,7 +821,11 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public String InputBox(String prompt) {
-        return gameInterface != null ? gameInterface.showInputDialog(prompt) : null;
+        if (gameInterface == null) return null;
+        final var since = SystemClock.elapsedRealtime();
+        final var answer = gameInterface.showInputDialog(prompt);
+        jobWaitedMs += SystemClock.elapsedRealtime() - since;
+        return answer;
     }
 
     @Override
@@ -843,7 +851,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     public void ShowMenu() {
         var inter = gameInterface;
         if (inter == null) return;
+        final var since = SystemClock.elapsedRealtime();
         int result = inter.showMenu();
+        jobWaitedMs += SystemClock.elapsedRealtime() - since;
         if (result != -1) {
             nativeMethods.QSPSelectMenuItem(result);
         }

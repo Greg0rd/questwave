@@ -27,8 +27,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.ActionBar;
 import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.app.AppCompatDelegate;
-import androidx.core.os.LocaleListCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 import androidx.core.view.WindowInsetsControllerCompat;
@@ -52,6 +50,7 @@ import org.jetbrains.annotations.Contract;
 import com.questwave.player.R;
 import com.questwave.player.databinding.ActivityGameBinding;
 import com.questwave.player.helpers.diagnostics.QuestLog;
+import com.questwave.player.helpers.utils.AppLocaleUtil;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.service.AudioPlayer;
 import com.questwave.player.model.service.HtmlProcessor;
@@ -509,11 +508,10 @@ public class GameActivity extends AppCompatActivity implements
         if (!isMainThread()) {
             runOnUiThread(this::applySettings);
         } else {
-            if (settingsController.language.equals("ru")) {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("ru"));
-            } else {
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags("en"));
-            }
+            // Only changes the locale when it really differs: setting the same language
+            // again as "ru" over "ru_RU" restarted the game screen on every start.
+            AppLocaleUtil.applyPreferredLanguage(this,
+                    settingsController.language.equals("ru") ? "ru" : "en");
             htmlProcessor = gameViewModel.getHtmlProcessor();
         }
     }
@@ -845,16 +843,18 @@ public class GameActivity extends AppCompatActivity implements
                                     proxy.loadGameState(loadFile.getUri()));
                         }
                     }
-                    case SAVE -> {
+                    case SAVE -> Io.FILES.execute(() -> {
+                        // Looking for or creating the file is disk work: not on the main thread.
                         var saveFile = createFindDFile(
                                 savesDir ,
                                 MimeType.TEXT ,
                                 filename
                         );
                         if (saveFile != null) {
-                            proxy.saveGameState(saveFile.getUri());
+                            // The proxy lives longer than the screen: save even if it was rotated.
+                            runOnUiThread(() -> proxy.saveGameState(saveFile.getUri()));
                         }
-                    }
+                    });
                 }
                 return true;
             });
