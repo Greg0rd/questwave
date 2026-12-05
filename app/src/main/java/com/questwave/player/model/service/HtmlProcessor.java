@@ -104,7 +104,18 @@ public class HtmlProcessor {
      * acceptable for display in {@linkplain android.webkit.WebView}.
      */
     public String convertQspStringToWebViewHtml(String str) {
-        return isNotEmpty(str) ? lineBreaksInHTML(str) : "";
+        if (isNullOrEmpty(str)) return "";
+
+        // QSP strings can contain HTML anchors even when useHtml is disabled.
+        // Encode exec URLs here too, so commands containing HTML entities or
+        // URI-special characters survive WebView URL parsing unchanged.
+        if (str.toLowerCase(java.util.Locale.ROOT).contains("<a")) {
+            var document = Jsoup.parseBodyFragment(str);
+            document.outputSettings().prettyPrint(false);
+            encodeExec(document.body());
+            str = document.body().html();
+        }
+        return lineBreaksInHTML(str);
     }
 
     /**
