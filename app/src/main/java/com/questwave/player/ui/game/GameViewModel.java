@@ -125,9 +125,14 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     private long rendererRecoveredAt;
 
+    // True between onResume and onPause of the game screen. The counter must not run (and
+    // must not be started by a game or a load that finishes meanwhile) while the app is away.
+    private volatile boolean screenActive;
+
     private final Runnable counterTask = new Runnable() {
         @Override
         public void run() {
+            if (!screenActive) return;
             if (libQpProxy != null) {
                 libQpProxy.executeCounter();
                 counterHandler.postDelayed(this, counterInterval);
@@ -381,10 +386,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         objectLiveData.postValue(objectsRecycler);
     }
 
+    /** Called by the game screen on resume (true) and on pause (false). */
+    public void setScreenActive(boolean active) {
+        screenActive = active;
+        if (!active) counterHandler.removeCallbacks(counterTask);
+    }
+
     public void setCallback () {
         // Never schedule a second chain: it would run the counter twice as often.
         counterHandler.removeCallbacks(counterTask);
-        counterHandler.postDelayed(counterTask, counterInterval);
+        if (screenActive) counterHandler.postDelayed(counterTask, counterInterval);
     }
 
     public void removeCallback() {

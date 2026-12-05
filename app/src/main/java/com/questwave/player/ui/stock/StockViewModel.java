@@ -858,17 +858,13 @@ public class StockViewModel extends AndroidViewModel {
         runScan(() -> {
             if (scan != latestScan.get()) return;
             try {
+                // The folder is the key. Two folders with the same id (a copy of a game, two
+                // versions) are two games; merging them showed the data of one with the
+                // folder of the other.
                 var found = new HashMap<String, InnerGameData>();
                 for (var localGameData : localGame.getGames(activity , dir)) {
-                    var sameId = found.get(localGameData.id);
-                    if (sameId != null) {
-                        var aggregateGameData = new InnerGameData(sameId);
-                        aggregateGameData.gameDir = localGameData.gameDir;
-                        aggregateGameData.gameFiles = localGameData.gameFiles;
-                        found.put(localGameData.id , aggregateGameData);
-                    } else {
-                        found.put(localGameData.id , localGameData);
-                    }
+                    var key = localGameData.folderKey();
+                    found.put(key != null ? key : localGameData.id , localGameData);
                 }
                 mainHandler.post(() -> publishGames(scan , found));
             } catch (RuntimeException ex) {
