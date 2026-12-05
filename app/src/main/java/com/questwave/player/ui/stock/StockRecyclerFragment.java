@@ -24,7 +24,10 @@ public class StockRecyclerFragment extends StockPatternFragment {
     private RecyclerView mRecyclerView;
 
     Observer<ArrayList<InnerGameData>> gameData = gameData -> {
-        var adapter = new StockGamesRecycler(requireActivity());
+        // Keep the adapter that is already shown: the diff then updates only the rows that
+        // changed, and the list keeps its scroll position (a new adapter reset it).
+        var adapter = mRecyclerView.getAdapter() instanceof StockGamesRecycler existing
+                ? existing : new StockGamesRecycler(requireActivity());
         var activity = stockViewModel.activityObservableField.get();
         if (activity != null) {
             // The selection belongs to the activity: it outlives this adapter.
@@ -32,7 +35,7 @@ public class StockRecyclerFragment extends StockPatternFragment {
             adapter.setSelectionChecker(activity::isSelected);
         }
         adapter.submitList(gameData);
-        mRecyclerView.setAdapter(adapter);
+        if (mRecyclerView.getAdapter() != adapter) mRecyclerView.setAdapter(adapter);
     };
 
     @Nullable
