@@ -1,10 +1,7 @@
 package com.questwave.player.model.service;
 
-import static com.questwave.player.helpers.utils.Base64Util.encodeBase64;
-import static com.questwave.player.helpers.utils.StringUtil.isNotEmpty;
 import static com.questwave.player.helpers.utils.StringUtil.isNullOrEmpty;
 
-import android.util.Base64;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -64,7 +61,7 @@ public class HtmlProcessor {
         var result = new StringBuilder();
         while (matcher.find()) {
             var exec = normalizePathsInExec(matcher.group(3));
-            var encoded = encodeBase64(exec, Base64.NO_WRAP);
+            var encoded = toBase64(exec);
             matcher.appendReplacement(result , Matcher.quoteReplacement(
                     matcher.group(1) + matcher.group(2) + "exec-b64:" + encoded
                             + matcher.group(2)));
@@ -73,13 +70,20 @@ public class HtmlProcessor {
         return result.toString();
     }
 
+    /** Plain Java Base64 (no line breaks), so that the unit tests can run it on the JVM. */
+    @NonNull
+    private static String toBase64(@NonNull String text) {
+        return java.util.Base64.getEncoder().encodeToString(
+                text.getBytes(java.nio.charset.StandardCharsets.UTF_8));
+    }
+
     /** Only for links that the source pass could not match, for example unquoted ones. */
     private void encodeExec(@NonNull Element documentBody) {
         for (var anchor : documentBody.select("a[href]")) {
             var href = anchor.attr("href");
             if (href.regionMatches(true, 0, "exec:", 0, 5)) {
                 var exec = normalizePathsInExec(href.substring(5));
-                var encodedExec = encodeBase64(exec, Base64.NO_WRAP);
+                var encodedExec = toBase64(exec);
                 anchor.attr("href", "exec-b64:" + encodedExec);
             }
         }

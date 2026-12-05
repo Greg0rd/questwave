@@ -65,8 +65,8 @@ public class HtmlProcessorTest {
     private static String commandOf(String result) {
         var start = result.indexOf("exec-b64:") + "exec-b64:".length();
         var end = result.indexOf('"' , start);
-        return new String(android.util.Base64.decode(result.substring(start , end) ,
-                android.util.Base64.DEFAULT) , java.nio.charset.StandardCharsets.UTF_8);
+        return new String(java.util.Base64.getDecoder().decode(result.substring(start , end)) ,
+                java.nio.charset.StandardCharsets.UTF_8);
     }
 
     @Test
