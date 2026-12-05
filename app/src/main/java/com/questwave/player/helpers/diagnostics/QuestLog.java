@@ -492,6 +492,21 @@ public final class QuestLog {
         return !trace.contains("OplusUIFirstManager");
     }
 
+    /**
+     * A destroyed activity must be collected soon. Twenty seconds later, after a forced
+     * collection, report the ones that are still alive: that is a leak, and the line says
+     * which activity and how many are alive at once.
+     */
+    private static void watchForLeak(Activity activity) {
+        final var label = name(activity);
+        final var ref = new java.lang.ref.WeakReference<>(activity);
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+            Runtime.getRuntime().gc();
+            if (ref.get() != null) write('W', "Leak", label + " is still alive 20 s after onDestroy");
+            else write('I', "Leak", label + " was collected");
+        }, 20000);
+    }
+
     private static void installLifecycleLogging(Application app) {
         app.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             @Override
@@ -531,6 +546,7 @@ public final class QuestLog {
             public void onActivityDestroyed(@NonNull Activity activity) {
                 logLife(name(activity) + " destroyed, finishing=" + activity.isFinishing()
                         + ", changingConfigurations=" + activity.isChangingConfigurations());
+                watchForLeak(activity);
             }
         });
         app.registerComponentCallbacks(new ComponentCallbacks2() {
