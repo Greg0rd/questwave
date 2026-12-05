@@ -721,17 +721,17 @@ public class GameActivity extends AppCompatActivity implements
         menu.setGroupVisible(R.id.menuGroup_running , gameRunning);
         if (gameRunning) {
             // The folder is listed in the background (refreshSaveSlots) and after every
-            // save; reading it here is only the fallback for the very first menu.
+            // save. The menu is also built when the screen appears, so never read the folder
+            // here: until the list is known the slots are left out, and the menu is built
+            // again as soon as the background read has finished.
             var slots = cachedSaveSlots;
-            if (slots == null) {
-                final var generation = saveSlotsGeneration;
-                slots = readSaveSlots(libQpProxy.getGameState().savesParent());
-                if (generation == saveSlotsGeneration) cachedSaveSlots = slots;
+            if (!saveSlotsLoaded && saveSlotsGeneration == 0) refreshSaveSlots();
+            if (slots != null) {
+                var loadItem = menu.findItem(R.id.menu_loadGame);
+                addSaveSlotsSubMenu(loadItem, LOAD, slots);
+                var saveItem = menu.findItem(R.id.menu_saveGame);
+                addSaveSlotsSubMenu(saveItem, SAVE, slots);
             }
-            var loadItem = menu.findItem(R.id.menu_loadGame);
-            addSaveSlotsSubMenu(loadItem, LOAD, slots);
-            var saveItem = menu.findItem(R.id.menu_saveGame);
-            addSaveSlotsSubMenu(saveItem, SAVE, slots);
         }
         return true;
     }
@@ -747,6 +747,8 @@ public class GameActivity extends AppCompatActivity implements
     // Main thread only; null means "unknown, read it".
     private SaveSlots cachedSaveSlots;
     private int saveSlotsGeneration;
+    // True once a background read has finished (even if it found nothing).
+    private boolean saveSlotsLoaded;
 
     /**
      * Forgets the cached list and reads the save folder again in the background, so that
@@ -755,6 +757,7 @@ public class GameActivity extends AppCompatActivity implements
     public void refreshSaveSlots() {
         final var generation = ++saveSlotsGeneration;
         cachedSaveSlots = null;
+        saveSlotsLoaded = false;
         final var gameDir = libQpProxy.getGameState().savesParent();
         if (gameDir == null) return;
         Io.FILES.execute(() -> {
@@ -765,7 +768,10 @@ public class GameActivity extends AppCompatActivity implements
                     + ", " + (android.os.SystemClock.uptimeMillis() - started) + " ms"
                     + ", generation " + generation);
             runOnUiThread(() -> {
-                if (generation == saveSlotsGeneration) cachedSaveSlots = slots;
+                if (generation != saveSlotsGeneration || isDestroyed()) return;
+                cachedSaveSlots = slots;
+                saveSlotsLoaded = true;
+                invalidateOptionsMenu();
             });
         });
     }

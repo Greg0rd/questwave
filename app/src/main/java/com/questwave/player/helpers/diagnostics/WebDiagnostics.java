@@ -293,8 +293,18 @@ public final class WebDiagnostics {
         var name = file.getName();
         var dot = name.lastIndexOf('.');
         var ext = dot < 0 ? "" : name.substring(dot + 1).toLowerCase(Locale.ROOT);
+        // Debug only: a short disk read on the main thread, not worth a StrictMode report.
+        final var policy = android.os.StrictMode.allowThreadDiskReads();
+        final boolean exists;
+        final long size;
+        try {
+            exists = file.exists();
+            size = file.length();
+        } finally {
+            android.os.StrictMode.setThreadPolicy(policy);
+        }
         QuestLog.event(TAG, "Picture dialog: file=" + path + " ext=" + ext
-                + " exists=" + file.exists() + " size=" + file.length()
+                + " exists=" + exists + " size=" + size
                 + (ext.equals("gif") || ext.equals("webm") || ext.equals("mp4")
                 ? " (an ImageView shows at most the first frame of this)" : ""));
     }
