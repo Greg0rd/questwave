@@ -18,6 +18,8 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.provider.Settings;
 import android.util.Log;
+
+import com.questwave.player.helpers.diagnostics.QuestLog;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -108,11 +110,18 @@ public class StockActivity extends AppCompatActivity implements
                     case CODE_PICK_IMAGE_FILE -> {
                         for (var file : documentFiles) {
                             var document = documentWrap(file);
-                            switch (document.getExtension()) {
+            switch (document.getExtension().toLowerCase(java.util.Locale.ROOT)) {
                                 case "png" , "jpg" , "jpeg" -> {
-                                    getContentResolver().takePersistableUriPermission(document.getUri() ,
-                                            Intent.FLAG_GRANT_READ_URI_PERMISSION
-                                                    | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                                    try {
+                                        getContentResolver().takePersistableUriPermission(
+                                                document.getUri() ,
+                                                Intent.FLAG_GRANT_READ_URI_PERMISSION
+                                                        | Intent.FLAG_GRANT_WRITE_URI_PERMISSION);
+                                    } catch (SecurityException ex) {
+                                        // A file:// or a one-time URI cannot be kept; the
+                                        // picture is still used now.
+                                        Log.w(TAG , "The permission to the picture was not kept" , ex);
+                                    }
                                     stockViewModel.setTempImageFile(document.getDocumentFile());
                                 }
                             }
@@ -363,8 +372,31 @@ public class StockActivity extends AppCompatActivity implements
         }
     }
 
+    private long lastGameStartedAt;
+
     public void startGameActivity(Intent intent) {
+        // A quick second tap on "Play" must not open a second game screen on the one engine.
+        var now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastGameStartedAt < 2000) {
+            QuestLog.event("Life" , "Ignored a second start of the game screen");
+            return;
+        }
+        lastGameStartedAt = now;
         startActivity(intent);
+    }
+
+    @Override
+    protected void onSaveInstanceState(@NonNull Bundle outState) {
+        // Keeps the codes of the open file and folder pickers, so a result is not lost if
+        // the screen is recreated while a picker is open.
+        storageHelper.onSaveInstanceState(outState);
+        super.onSaveInstanceState(outState);
+    }
+
+    @Override
+    protected void onRestoreInstanceState(@NonNull Bundle savedInstanceState) {
+        super.onRestoreInstanceState(savedInstanceState);
+        storageHelper.onRestoreInstanceState(savedInstanceState);
     }
 
     public void showDirPickerDialog(int requestCode) {
