@@ -6,7 +6,6 @@ import android.webkit.WebView;
 import android.widget.LinearLayout;
 
 import androidx.lifecycle.ViewModelProvider;
-import androidx.navigation.Navigation;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 
@@ -75,10 +74,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
 
         Preference.OnPreferenceClickListener listener = preference -> {
             switch (preference.getKey()) {
-                case "showExtensionMenu" -> {
-                    Navigation.findNavController(requireView()).navigate(R.id.pluginFragment);
-                    return true;
-                }
                 case "showAbout" -> {
                     var linearLayout = new LinearLayout(getContext());
                     linearLayout.setOrientation(LinearLayout.VERTICAL);
@@ -106,10 +101,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
             }
             return false;
         };
-
-        var pluginPref = findPreference("showExtensionMenu");
-        if (pluginPref != null)
-            pluginPref.setOnPreferenceClickListener(listener);
 
         var aboutPref = findPreference("showAbout");
         if (aboutPref != null)

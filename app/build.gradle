@@ -50,7 +50,6 @@ android {
     buildFeatures {
         viewBinding viewBind
         dataBinding dataBind
-        aidl true
     }
 
     ndkVersion = '27.3.13750724'

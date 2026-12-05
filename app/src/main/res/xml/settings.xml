@@ -150,9 +150,6 @@
         android:title="@string/extraCatTitle">
 
         <Preference
-            android:title="@string/pluginTitle"
-            android:key="showExtensionMenu"/>
-        <Preference
             android:title="@string/aboutTitle"
             android:key="showAbout" />
         <Preference

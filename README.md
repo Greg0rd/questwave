@@ -22,7 +22,7 @@ preferences, save pickers and FileProvider authority.
 | [`docs/build.md`](docs/build.md) | requirements, Gradle, Android Studio, GitHub Actions, verification |
 | [`docs/qsp-5.9.5-api-mapping.md`](docs/qsp-5.9.5-api-mapping.md) | old JNI surface → QSP 5.9.5 API/callbacks mapping |
 | [`docs/renamed-places.md`](docs/renamed-places.md) | every package ID/action/authority rename |
-| [`docs/game-compatibility.md`](docs/game-compatibility.md) | expected behavior, known incompatible saves/plugins, manual checklist |
+| [`docs/game-compatibility.md`](docs/game-compatibility.md) | expected behavior, known incompatible saves, manual checklist |
 | [`app/src/main/jni/qsp-5.9.5/README.md`](app/src/main/jni/qsp-5.9.5/README.md) | pinned engine/Oniguruma revisions and licenses |
 
 ## What changed
@@ -40,8 +40,7 @@ preferences, save pickers and FileProvider authority.
 * Friendly, localized error for incompatible/corrupted saves instead of a
   technical QSP dialog or a crash.
 
-Plugins built for Questopia are **not** compatible: the AIDL package and the
-plugin discovery action were renamed. See
+Plugins are not supported: the plugin system of Questopia was removed. See
 [`docs/game-compatibility.md`](docs/game-compatibility.md).
 
 ## Build

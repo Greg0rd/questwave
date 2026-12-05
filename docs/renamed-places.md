@@ -14,9 +14,7 @@ Questwave can be installed next to Questopia/QuestPlayer.
 | Application class | `QuestPlayerApplication` | `QuestwaveApplication` |
 | Notification channel id | `org.qp.android.channel.install_game` | `com.questwave.player.channel.install_game` |
 | FileProvider authority | `${applicationId}.provider` | `${applicationId}.provider` → `com.questwave.player.provider` |
-| Plugin discovery action | `org.qp.android.intent.action.PICK_PLUGIN` | `com.questwave.player.intent.action.PICK_PLUGIN` |
-| AIDL package / interfaces | `org.qp.android.plugin` (`IQuestPlugin`, `AsyncCallback`) | `com.questwave.player.plugin` |
-| AIDL parcel | `org.qp.android.GameDataParcel` | `com.questwave.player.GameDataParcel` |
+| Plugins (discovery action, AIDL interfaces and parcel) | `org.qp.android.*` | removed, not supported |
 | Data/preferences folder | derived from `applicationId` | derived from `com.questwave.player` (own sandbox) |
 | Default preferences file | `org.qp.android_preferences.xml` | `com.questwave.player_preferences.xml` |
 
