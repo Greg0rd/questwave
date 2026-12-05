@@ -106,8 +106,6 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         }
         if (interrupted) Thread.currentThread().interrupt();
         libQspHandler = handlerRef.get();
-        QuestLog.event("Engine" , "The engine thread has a stack of "
-                + (ENGINE_STACK_BYTES / 1024 / 1024) + " MB");
     }
 
     private void runOnQspThread(final Runnable runnable) {
@@ -313,6 +311,10 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         throwIfNotMainThread();
         if (isStarted) return;
         isStarted = true;
+        // The proxy is created before QuestLog starts, so the thread is reported here.
+        QuestLog.event("Engine" , "Engine thread '" + libQspThread.getName() + "' (id "
+                + libQspThread.getId() + ") with a stack of "
+                + (ENGINE_STACK_BYTES / 1024 / 1024) + " MB");
         postToQspThread(nativeMethods::QSPInit);
     }
 

@@ -50,6 +50,11 @@ public class GameMainFragment extends Fragment {
                 FragmentGameMainBinding.inflate(getLayoutInflater());
         viewModel = new ViewModelProvider(requireActivity()).get(GameViewModel.class);
         gameMainBinding.setGameViewModel(viewModel);
+        // The data binding sets the WebViewClient (which serves the game pictures) on the
+        // next frame, but a recreated fragment gets the saved page from the observer below
+        // at once. Without this the first page after a rotation was loaded with no client,
+        // and its pictures failed with ERR_ACCESS_DENIED.
+        gameMainBinding.executePendingBindings();
 
         layoutTop = gameMainBinding.layoutTop;
         layoutTop.setBackgroundColor(viewModel.getBackgroundColor());
