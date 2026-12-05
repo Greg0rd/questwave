@@ -86,4 +86,19 @@ public class HtmlProcessorTest {
         var result = sut.convertQspStringToWebViewHtml("<a href=\"exec:a=1 &gt 'x'\">go</a>");
         assertEquals("a=1 &gt 'x'" , commandOf(result));
     }
+
+    @Test
+    public void execLinkWorksWithAnyWayOfWritingTheAttribute() {
+        String[] links = {
+                "<a href=\"exec:gt 'loc'\">t</a>",
+                "<a href='exec:gt loc'>t</a>",
+                "<a  href = \"exec:gt 'loc'\" class=\"x\">t</a>",
+                "<A HREF=\"EXEC:gt 'loc'\">t</A>",
+                "<a href=\\\"exec:gt 'loc'\\\">t</a>",
+        };
+        String[] expected = {"gt 'loc'", "gt loc", "gt 'loc'", "gt 'loc'", "gt 'loc'"};
+        for (int i = 0; i < links.length; i++) {
+            assertEquals(links[i] , expected[i] , commandOf(sut.convertQspHtmlToWebViewHtml(links[i])));
+        }
+    }
 }
