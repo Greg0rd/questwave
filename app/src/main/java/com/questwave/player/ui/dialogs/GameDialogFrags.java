@@ -208,7 +208,10 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         var container = new FrameLayout(requireContext());
         container.setLayoutParams(new ViewGroup.LayoutParams(width, height));
         // A tap closes the picture, like it does for a still image.
-        container.setOnClickListener(v -> dismiss());
+        container.setOnClickListener(v -> {
+            com.questwave.player.helpers.diagnostics.QuestLog.event("Media" , "Dialog closed by a tap");
+            dismiss();
+        });
         container.addView(mediaView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
