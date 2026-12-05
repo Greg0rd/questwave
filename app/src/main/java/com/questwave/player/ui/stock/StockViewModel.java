@@ -64,6 +64,7 @@ import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Locale;
 import java.util.concurrent.Executors;
+import java.util.concurrent.RejectedExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -90,6 +91,9 @@ public class StockViewModel extends AndroidViewModel {
     // Main thread only: a rescan replaces the contents in one step when its result is ready.
     private final HashMap<String, InnerGameData> gamesMap = new HashMap<>();
     private final ExecutorService scanExecutor = Executors.newSingleThreadExecutor();
+    // Set by onCleared(). An installation keeps running after the library screen is closed
+    // and calls refreshGameData() when it ends; the executor is already shut down by then.
+    private volatile boolean cleared;
     private final AtomicInteger latestScan = new AtomicInteger();
     // Invalidates directory lookups when a newer refresh request arrives.
     private final AtomicInteger latestDirectoryRefresh = new AtomicInteger();
@@ -814,7 +818,7 @@ public class StockViewModel extends AndroidViewModel {
         // Restoring a custom root can read SharedPreferences, and the directory helpers
         // query/list/create files. Keep all of that work off the main thread.
         var refresh = latestDirectoryRefresh.incrementAndGet();
-        scanExecutor.execute(() -> {
+        runScan(() -> {
             var result = prepareGamesDirectory();
             mainHandler.post(() -> {
                 if (refresh != latestDirectoryRefresh.get()) return;
@@ -833,13 +837,25 @@ public class StockViewModel extends AndroidViewModel {
         });
     }
 
+    /** Runs a scan in the background, unless the screen is gone and the executor is shut down. */
+    private void runScan(@NonNull Runnable task) {
+        if (cleared) return;
+        try {
+            scanExecutor.execute(task);
+        } catch (RejectedExecutionException ex) {
+            Log.w(TAG , "A scan was skipped: the library screen was closed");
+            com.questwave.player.helpers.diagnostics.QuestLog.event("Stock" ,
+                    "A scan was skipped: the library screen was closed");
+        }
+    }
+
     public void refreshGameData() {
         var activity = activityObservableField.get();
         var dir = gamesDir;
         if (activity == null || dir == null) return;
 
         var scan = latestScan.incrementAndGet();
-        scanExecutor.execute(() -> {
+        runScan(() -> {
             if (scan != latestScan.get()) return;
             try {
                 var found = new HashMap<String, InnerGameData>();
@@ -877,8 +893,11 @@ public class StockViewModel extends AndroidViewModel {
 
     @Override
     protected void onCleared() {
+        cleared = true;
         scanExecutor.shutdown();
         mainHandler.removeCallbacksAndMessages(null);
+        // Do not keep the closed screen alive through a running installation.
+        activityObservableField.set(null);
     }
     // endregion Refresh
 }

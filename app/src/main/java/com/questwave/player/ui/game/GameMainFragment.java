@@ -144,7 +144,12 @@ public class GameMainFragment extends Fragment {
                 new RecyclerItemClickListener.OnItemClickListener() {
                     @Override
                     public void onItemClick(View view , int position) {
-                        viewModel.getLibQspProxy().onActionClicked(position);
+                        // The list the tapped row belongs to; the engine ignores the tap
+                        // when the list has changed since.
+                        var adapter = actionsView.getAdapter();
+                        var shown = adapter instanceof GameItemRecycler recycler
+                                ? recycler.getSource() : null;
+                        viewModel.getLibQspProxy().onActionClicked(position , shown);
                     }
 
                     @Override
