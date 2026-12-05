@@ -58,7 +58,7 @@ public class HtmlProcessor {
     @NonNull
     private String encodeExecInSource(@NonNull String source) {
         var matcher = EXEC_HREF.matcher(source);
-        var result = new StringBuilder();
+        var result = new StringBuffer();
         while (matcher.find()) {
             var exec = normalizePathsInExec(matcher.group(3));
             var encoded = toBase64(exec);
