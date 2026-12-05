@@ -1,11 +1,12 @@
 package com.questwave.player.model.libQP;
 
 public class InterfaceConfiguration {
-    public boolean useHtml;
-    public int fontSize;
-    public int backColor;
-    public int fontColor;
-    public int linkColor;
+    // Written by the engine thread, read by the main thread.
+    public volatile boolean useHtml;
+    public volatile int fontSize;
+    public volatile int backColor;
+    public volatile int fontColor;
+    public volatile int linkColor;
 
     public void reset() {
         useHtml = false;

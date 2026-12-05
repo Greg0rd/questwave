@@ -5,17 +5,8 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
--keepclassmembers class fqcn.of.javascript.interface.for.webview {
-   public *;
-}
-
 -keep class com.questwave.player.dto.libQP.** { *; }
 -keep class com.questwave.player.model.libQP.** { *; }
-
--keep class net.sf.sevenzipjbinding.** { *; }
 
 -dontwarn org.simpleframework.xml.stream.**
 -keep class org.simpleframework.xml.**{ *; }
@@ -23,11 +14,6 @@
     @org.simpleframework.xml.* <fields>;
     @org.simpleframework.xml.* <init>(...);
 }
-
--keep class info.hannes.** { *; }
--keep class com.google.gson.reflect.TypeToken
--keep class * extends com.google.gson.reflect.TypeToken
--keep public class * implements java.lang.reflect.Type
 
 # JSR 305 annotations are for embedding nullability information.
 -dontwarn javax.annotation.**
