@@ -161,6 +161,18 @@ public final class QuestLog {
         flushNow(1000);
     }
 
+    /** Writes where the engine thread is right now (for a script that runs too long). */
+    public static void dumpEngineThread(@NonNull String reason) {
+        if (!started) return;
+        var qsp = findQspThread(true);
+        if (qsp == null) {
+            write('W', "Engine", "The engine thread is not found (" + reason + ")");
+            return;
+        }
+        write('W', "Engine", "Why: " + reason);
+        dumpThread('W', "Engine", qsp);
+    }
+
     /** Waits (at most {@code timeoutMs}) until everything written so far is in the file. */
     public static void flushNow(long timeoutMs) {
         if (!started) return;
@@ -602,7 +614,9 @@ public final class QuestLog {
                 try (var reader = new BufferedReader(new InputStreamReader(
                         process.getInputStream(), StandardCharsets.UTF_8))) {
                     String line;
+                    final var strictModeListens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
                     while ((line = reader.readLine()) != null) {
+                        if (LogcatNoise.isNoise(line, strictModeListens)) continue;
                         enqueue(line);
                     }
                 }

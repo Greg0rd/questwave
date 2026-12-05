@@ -48,6 +48,7 @@ import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.databinding.DialogEditBinding;
 import com.questwave.player.databinding.DialogInstallBinding;
+import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.dto.stock.InnerGameData;
 import com.questwave.player.helpers.repository.LocalGame;
 import com.questwave.player.helpers.utils.Io;
@@ -600,8 +601,15 @@ public class StockViewModel extends AndroidViewModel {
     // region Game install
     @SuppressLint("MissingPermission")
     private void doInstallGame(DocumentFile gameFile , InnerGameData innerGameData) {
-        var gameDir = createFindDFolder(gamesDir , normalizeFolderName(innerGameData.title));
+        final var installStartedAt = android.os.SystemClock.elapsedRealtime();
+        final var wantedName = normalizeFolderName(innerGameData.title);
+        final var existedBefore = gamesDir != null && gamesDir.findFile(wantedName) != null;
+        var gameDir = createFindDFolder(gamesDir , wantedName);
+        QuestLog.event("Install" , "Start: source folder '" + gameFile.getName()
+                + "', title '" + innerGameData.title + "', folder prepared as '" + wantedName
+                + "' (existed before: " + existedBefore + ")");
         if (!isWritableDirectory(gameDir)) {
+            QuestLog.error("Install" , "The games folder is not writable, nothing was copied" , null);
             var message = getStockActivity().getString(R.string.gamesFolderError);
             getStockActivity().showErrorDialog(message);
             return;
@@ -627,6 +635,9 @@ public class StockViewModel extends AndroidViewModel {
             notificationManager.cancel(INSTALL_GAME_NOTIFICATION_ID);
             if (failureReported.compareAndSet(false , true)) {
                 Log.e(TAG , "Game installation failed: " + reason);
+                QuestLog.error("Install" , "FAILED after "
+                        + (android.os.SystemClock.elapsedRealtime() - installStartedAt)
+                        + " ms: " + reason + " (title '" + innerGameData.title + "')" , null);
                 var currentActivity = activityObservableField.get();
                 if (currentActivity != null) {
                     if ("NO_GAME_FILES".equals(reason)) {
@@ -646,6 +657,7 @@ public class StockViewModel extends AndroidViewModel {
             withDirSize(gameFile , size -> {
                 if (size == null) return;
                 innerGameData.fileSize = formatFileSize(size , controller.binaryPrefixes);
+                QuestLog.event("Install" , "Source size: " + innerGameData.fileSize);
                 if (metadataWritten[0] && installedDir[0] != null) {
                     writeGameInfo(innerGameData , installedDir[0]);
                 }
@@ -672,6 +684,7 @@ public class StockViewModel extends AndroidViewModel {
                 // from the UI thread before marking it as installed.
                 try {
                     Io.FILES.execute(() -> {
+                        logCopyResult(result.getFolder() , gameDir , wantedName , installStartedAt);
                         final boolean containsGameFiles;
                         try {
                             containsGameFiles = doesDirectoryContainGameFiles(result.getFolder());
@@ -681,6 +694,7 @@ public class StockViewModel extends AndroidViewModel {
                             return;
                         }
 
+                        QuestLog.event("Install" , "Validation: game files found = " + containsGameFiles);
                         mainHandler.post(() -> {
                             if (failureReported.get()) return;
                             if (!containsGameFiles) {
@@ -701,6 +715,9 @@ public class StockViewModel extends AndroidViewModel {
                                     POST_INSTALL_GAME_NOTIFICATION_ID ,
                                     builder.buildStandardNotification()
                             );
+                            QuestLog.event("Install" , "Done in "
+                                    + (android.os.SystemClock.elapsedRealtime() - installStartedAt)
+                                    + " ms: '" + installedDir[0].getName() + "'");
                             refreshGameData();
                         });
                     });
@@ -725,6 +742,36 @@ public class StockViewModel extends AndroidViewModel {
         } catch (RuntimeException ex) {
             Log.e(TAG , "Could not schedule game folder copy" , ex);
             reportFailure.accept(ex.getClass().getSimpleName());
+        }
+    }
+
+    /**
+     * Diagnostics: where the copy landed compared to the folder that was prepared for it.
+     * A different name means an extra empty folder or a "(1)" duplicate stays in the library.
+     */
+    private void logCopyResult(@Nullable DocumentFile copied , @Nullable DocumentFile prepared ,
+                               String wantedName , long startedAt) {
+        try {
+            var copiedName = copied == null ? null : copied.getName();
+            var preparedName = prepared == null ? null : prepared.getName();
+            var sb = new StringBuilder("Copy finished in ")
+                    .append(android.os.SystemClock.elapsedRealtime() - startedAt)
+                    .append(" ms: copied into '").append(copiedName)
+                    .append("', prepared folder '").append(preparedName).append('\'');
+            var sameFolder = copied != null && prepared != null
+                    && copied.getUri().equals(prepared.getUri());
+            if (!sameFolder && prepared != null) {
+                var children = prepared.listFiles();
+                sb.append("; the prepared folder is not the copy and contains ")
+                        .append(children.length).append(" item(s)");
+            }
+            if (copiedName != null && copiedName.matches(".* \\(\\d+\\)$")) {
+                sb.append("; the name looks like a duplicate: '").append(wantedName)
+                        .append("' was taken");
+            }
+            QuestLog.event("Install" , sb.toString());
+        } catch (RuntimeException ex) {
+            QuestLog.error("Install" , "Cannot describe the copy result" , ex);
         }
     }
 

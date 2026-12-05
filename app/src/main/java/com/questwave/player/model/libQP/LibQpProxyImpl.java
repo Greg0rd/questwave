@@ -63,8 +63,16 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     // QSP_ERR_CANTLOADFILE in qsp/bindings/qsp.h (the list starts at QSP_ERR_INTERNAL = 10):
     // the engine reports it when a save is not in a format it can read.
     private static final int QSP_ERR_CANTLOADFILE = 15;
+    // A script that runs longer than this is reported (and again every such period).
+    private static final long LONG_SCRIPT_MS = 5000;
     private final Thread libQspThread;
     private final Handler libQspHandler;
+    private final Handler watchdogHandler = new Handler(Looper.getMainLooper());
+    private final java.util.concurrent.atomic.AtomicLong jobSequence =
+            new java.util.concurrent.atomic.AtomicLong();
+    private volatile boolean jobRunning;
+    private volatile long jobWaitedMs;
+    private volatile String currentCommand;
     private boolean isStarted; // main thread only
     private volatile long gameStartTime;
     private volatile long lastMsCountCallTime;
@@ -123,6 +131,28 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private void postToQspThread(final Runnable runnable) {
         libQspHandler.post(() -> {
             libQspLock.lock();
+            final var job = jobSequence.incrementAndGet();
+            final var startedAt = android.os.SystemClock.elapsedRealtime();
+            jobWaitedMs = 0;
+            final var check = new Runnable() {
+                private int reports;
+
+                @Override
+                public void run() {
+                    if (jobSequence.get() != job || !jobRunning) return;
+                    reports++;
+                    var running = android.os.SystemClock.elapsedRealtime() - startedAt;
+                    QuestLog.event("Engine" , "A script has been running for " + running
+                            + " ms (of that " + jobWaitedMs + " ms in WAIT)"
+                            + (currentCommand == null ? "" : ", command: [" + currentCommand + "]")
+                            + "; the engine handles nothing else, closing the game waits for it");
+                    // The stack shows whether it sleeps in WAIT or spins in the engine.
+                    if (reports <= 2) QuestLog.dumpEngineThread("long script");
+                    if (reports < 12) watchdogHandler.postDelayed(this , LONG_SCRIPT_MS);
+                }
+            };
+            jobRunning = true;
+            watchdogHandler.postDelayed(check , LONG_SCRIPT_MS);
             try {
                 runnable.run();
             } catch (RuntimeException ex) {
@@ -130,6 +160,15 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                 Log.e(TAG ,"Engine command failed", ex);
                 showError(R.string.engineCommandFailed);
             } finally {
+                jobRunning = false;
+                watchdogHandler.removeCallbacks(check);
+                var took = android.os.SystemClock.elapsedRealtime() - startedAt;
+                if (took >= LONG_SCRIPT_MS) {
+                    QuestLog.event("Engine" , "The script finished after " + took + " ms (of that "
+                            + jobWaitedMs + " ms in WAIT)"
+                            + (currentCommand == null ? "" : ", command: [" + currentCommand + "]"));
+                }
+                currentCommand = null;
                 libQspLock.unlock();
             }
         });
@@ -330,6 +369,11 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         if (!isStarted) return;
         isStarted = false;
         gameState.gameRunning = false;
+        if (libQspLock.isLocked()) {
+            QuestLog.event("Engine" , "The game is closed while the engine is still busy"
+                    + (currentCommand == null ? "" : " with [" + currentCommand + "]")
+                    + "; shutting down waits until it finishes");
+        }
         // Queued after any pending command, so e.g. a just-requested save still runs.
         postToQspThread(() -> {
             nativeMethods.QSPDeInit();
@@ -590,6 +634,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     public void execute(final String code) {
         counterFaulted = false;
         runOnQspThread(() -> {
+            currentCommand = code == null ? null : (code.length() > 120 ? code.substring(0 , 120) + "..." : code);
             var started = android.os.SystemClock.elapsedRealtime();
             var done = nativeMethods.QSPExecString(code, true);
             var ms = android.os.SystemClock.elapsedRealtime() - started;
@@ -811,6 +856,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void Wait(int msecs) {
+        jobWaitedMs += Math.max(msecs , 0);
+        if (msecs >= 1000) QuestLog.event("Engine" , "WAIT " + msecs + " ms");
         try {
             Thread.sleep(msecs);
         } catch (InterruptedException ex) {
