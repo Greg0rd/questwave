@@ -13,7 +13,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Button;
 import android.widget.FrameLayout;
-import android.widget.MediaController;
 import android.widget.TextView;
 import android.widget.VideoView;
 
@@ -280,10 +279,10 @@ public class GameDialogFrags extends GamePatternDialogFrags {
 
     private VideoView createVideoView(String path) {
         var view = new VideoView(requireContext());
-        var controller = new MediaController(requireContext());
-        controller.setAnchorView(view);
-        view.setMediaController(controller);
+        // No MediaController: its bar popped up over the video on every touch. The video
+        // plays in a loop, like a gif; the dialog is closed by a tap outside of it.
         view.setOnPreparedListener(player -> {
+            player.setLooping(true);
             Log.d(TAG, "Video prepared: " + player.getVideoWidth() + "x"
                     + player.getVideoHeight() + ", duration=" + player.getDuration());
             if (savedVideoPosition > 0) {
