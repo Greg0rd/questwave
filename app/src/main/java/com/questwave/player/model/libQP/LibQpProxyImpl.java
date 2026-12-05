@@ -60,6 +60,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private volatile long gameStartTime;
     private volatile long lastMsCountCallTime;
     private volatile GameInterface gameInterface;
+    // Set when the COUNTER location fails. The counter is not run again until the player
+    // does something (action, command, load, restart), so one error is one dialog.
+    private volatile boolean counterFaulted;
 
     private final Context context;
     private final GameContentResolver gameContentResolver;
@@ -324,6 +327,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                         final String title,
                         final DocumentFile dir,
                         final DocumentFile file) {
+        counterFaulted = false;
         runOnQspThread(() -> doRunGame(id, title, dir, file));
     }
 
@@ -363,6 +367,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void restartGame() {
+        counterFaulted = false;
         runOnQspThread(() ->
                 doRunGame(gameState.gameId, gameState.gameTitle,
                         gameState.gameDir, gameState.gameFile));
@@ -370,6 +375,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void loadGameState(final Uri uri) {
+        counterFaulted = false;
         if (!isSameThread(libQspThread)) {
             runOnQspThread(() -> loadGameState(uri));
             return;
@@ -477,6 +483,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void onActionClicked(final int index) {
+        counterFaulted = false;
         runOnQspThread(() -> {
             if (!nativeMethods.QSPSetSelActionIndex(index, false)) {
                 showLastQspError();
@@ -489,6 +496,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void onObjectSelected(final int index) {
+        counterFaulted = false;
         runOnQspThread(() -> {
             if (!nativeMethods.QSPSetSelObjectIndex(index, true)) {
                 showLastQspError();
@@ -500,6 +508,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     public void onInputAreaClicked() {
         final var inter = gameInterface;
         if (inter == null) return;
+        counterFaulted = false;
         runOnQspThread(() -> {
             var input = inter.showInputDialog("userInputTitle");
             nativeMethods.QSPSetInputStrText(input);
@@ -513,6 +522,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     public void onUseExecutorString() {
         final var inter = gameInterface;
         if (inter == null) return;
+        counterFaulted = false;
         runOnQspThread(() -> {
             var input = inter.showExecutorDialog("execStringTitle");
             if (!nativeMethods.QSPExecString(input, true)) {
@@ -523,6 +533,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void execute(final String code) {
+        counterFaulted = false;
         runOnQspThread(() -> {
             var started = android.os.SystemClock.elapsedRealtime();
             var done = nativeMethods.QSPExecString(code, true);
@@ -540,9 +551,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void executeCounter() {
-        if (libQspLock.isLocked()) return;
+        if (counterFaulted || libQspLock.isLocked()) return;
         runOnQspThread(() -> {
+            if (counterFaulted) return;
             if (!nativeMethods.QSPExecCounter(true)) {
+                counterFaulted = true;
+                QuestLog.error("Exec" , "The COUNTER location failed; the counter is paused "
+                        + "until the next action of the player" , null);
                 showLastQspError();
             }
         });

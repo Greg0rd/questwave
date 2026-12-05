@@ -324,7 +324,16 @@ public class StockViewModel extends AndroidViewModel {
     // region Dialog
     private StockDialogFrags dialogFragments = new StockDialogFrags();
 
+    /** What was chosen in an earlier dialog must never reach the next one. */
+    private void clearTempSelections() {
+        tempInstallDir = null;
+        tempImageFile = null;
+        tempPathFile = null;
+        tempModFile = null;
+    }
+
     public void showDialogInstall() {
+        clearTempSelections();
         dialogFragments.setDialogType(StockDialogType.INSTALL_DIALOG);
         var binding = formingInstallView();
         dialogFragments.setInstallBinding(binding);
@@ -347,6 +356,7 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public void showDialogEdit() {
+        clearTempSelections();
         dialogFragments = new StockDialogFrags();
         dialogFragments.setDialogType(StockDialogType.EDIT_DIALOG);
         var binding = formingEditView();
@@ -393,6 +403,7 @@ public class StockViewModel extends AndroidViewModel {
             }
             gameData.icon = (tempImageFile == null ? null : tempImageFile.getUri().toString());
             doInstallGame(tempInstallDir , gameData);
+            clearTempSelections();
             isSelectFolder.set(false);
             dialogFragments.dismiss();
         }
@@ -429,19 +440,39 @@ public class StockViewModel extends AndroidViewModel {
             final var data = tempInnerGameData;
             final var pathFile = tempPathFile;
             final var modFile = tempModFile;
+            clearTempSelections();
             try {
                 writeGameInfo(data , data.gameDir);
-                if (pathFile != null) {
-                    copyFile(getStockActivity() , pathFile , data.gameDir);
-                }
-                if (modFile != null) {
-                    copyFile(getStockActivity() , modFile ,
-                            findFileOrDirectory(data.gameDir , "mods"));
-                }
             } catch (RuntimeException ex) {
                 Log.e(TAG , "Saving the game info failed" , ex);
                 getStockActivity().showErrorDialog(
                         getStockActivity().getString(R.string.error) + ": " + ex);
+            }
+            if (pathFile != null || modFile != null) {
+                // Copying a large patch or mod must not block the screen.
+                var activity = getStockActivity();
+                Io.FILES.execute(() -> {
+                    try {
+                        if (pathFile != null) {
+                            copyFile(activity , pathFile , data.gameDir);
+                        }
+                        if (modFile != null) {
+                            var modsDir = findFileOrDirectory(data.gameDir , "mods");
+                            if (modsDir == null) throw new IllegalStateException("no mods folder");
+                            copyFile(activity , modFile , modsDir);
+                        }
+                    } catch (RuntimeException ex) {
+                        Log.e(TAG , "Copying the patch or mod failed" , ex);
+                        mainHandler.post(() -> {
+                            var current = activityObservableField.get();
+                            if (current != null) {
+                                current.showErrorDialog(
+                                        current.getString(R.string.error) + ": " + ex);
+                            }
+                        });
+                    }
+                    mainHandler.post(this::refreshIntGamesDirectory);
+                });
             }
             refreshIntGamesDirectory();
             if (data.fileSize == null || data.fileSize.isEmpty()) {
