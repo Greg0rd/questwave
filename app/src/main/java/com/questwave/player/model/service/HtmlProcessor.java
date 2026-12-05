@@ -34,7 +34,8 @@ public class HtmlProcessor {
         // The links are encoded in the source text, before the HTML parser sees them: the
         // parser turns "&gt", "&lt", "&amp" and similar into characters, and QSP code uses
         // "&" as the statement separator ("a = 1 &gt 'loc'" is a valid command).
-        var document = Jsoup.parse(encodeExecInSource(unescapeQuotes(html)));
+        var document = Jsoup.parse(encodeExecInSource(
+                unescapeQuotes(encodeExecInSource(html , EXEC_HREF_ESCAPED)) , EXEC_HREF));
         document.outputSettings().prettyPrint(false);
         var body = document.body();
         encodeExec(body);
@@ -48,6 +49,10 @@ public class HtmlProcessor {
         return str.replace("\\\"", "'");
     }
 
+    /** The same, for a link written with backslash-escaped quotes: {@code href=\"exec:...\"}. */
+    private static final Pattern EXEC_HREF_ESCAPED = Pattern.compile(
+            "(href\\s*=\\s*)(\\\\\")exec:([\\s\\S]*?)\\2", Pattern.CASE_INSENSITIVE);
+
     private static final Pattern EXEC_HREF = Pattern.compile(
             "(href\\s*=\\s*)([\"'])exec:([\\s\\S]*?)\\2", Pattern.CASE_INSENSITIVE);
 
@@ -56,8 +61,8 @@ public class HtmlProcessor {
      * the source text with its Base64 form, exactly as written by the game.
      */
     @NonNull
-    private String encodeExecInSource(@NonNull String source) {
-        var matcher = EXEC_HREF.matcher(source);
+    private String encodeExecInSource(@NonNull String source , @NonNull Pattern pattern) {
+        var matcher = pattern.matcher(source);
         var result = new StringBuffer();
         while (matcher.find()) {
             var exec = normalizePathsInExec(matcher.group(3));
@@ -140,7 +145,7 @@ public class HtmlProcessor {
         // QSP strings can contain HTML anchors even when useHtml is disabled.
         // Encode exec URLs here too, so commands containing HTML entities or
         // URI-special characters survive WebView URL parsing unchanged.
-        return lineBreaksInHTML(encodeExecInSource(str));
+        return lineBreaksInHTML(encodeExecInSource(str , EXEC_HREF));
     }
 
     /**
