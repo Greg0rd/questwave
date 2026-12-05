@@ -383,6 +383,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             gameState.gameId = id;
             gameState.gameTitle = title;
             gameState.gameDir = dir;
+            gameState.saveRootDir = dir;
             gameState.gameFile = file;
             gameContentResolver.setGameDir(dir , context);
             if (!loadGameWorld()) {

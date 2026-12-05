@@ -484,7 +484,7 @@ public class GameActivity extends AppCompatActivity implements
     @Override
     public void onPause() {
         audioPlayer.pause();
-        gameViewModel.removeCallback();
+        gameViewModel.setScreenActive(false);
         super.onPause();
     }
 
@@ -496,6 +496,8 @@ public class GameActivity extends AppCompatActivity implements
         // Set up audio even while the game is still loading, or it would stay muted.
         audioPlayer.setSoundEnabled(settingsController.isSoundEnabled);
         audioPlayer.resume();
+        // Before the check below: a game that starts meanwhile starts the counter itself.
+        gameViewModel.setScreenActive(true);
         if (libQpProxy.getGameState().gameRunning) {
             gameViewModel.setCallback();
             // Files may have changed while the screen was away.
@@ -723,7 +725,7 @@ public class GameActivity extends AppCompatActivity implements
             var slots = cachedSaveSlots;
             if (slots == null) {
                 final var generation = saveSlotsGeneration;
-                slots = readSaveSlots(libQpProxy.getGameState().gameDir);
+                slots = readSaveSlots(libQpProxy.getGameState().savesParent());
                 if (generation == saveSlotsGeneration) cachedSaveSlots = slots;
             }
             var loadItem = menu.findItem(R.id.menu_loadGame);
@@ -753,7 +755,7 @@ public class GameActivity extends AppCompatActivity implements
     public void refreshSaveSlots() {
         final var generation = ++saveSlotsGeneration;
         cachedSaveSlots = null;
-        final var gameDir = libQpProxy.getGameState().gameDir;
+        final var gameDir = libQpProxy.getGameState().savesParent();
         if (gameDir == null) return;
         Io.FILES.execute(() -> {
             final var started = android.os.SystemClock.uptimeMillis();

@@ -286,8 +286,12 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         var view = new VideoView(requireContext());
         // No MediaController: its bar popped up over the video on every touch. The video
         // plays in a loop, like a gif; a tap closes the dialog (see createMediaContainer).
+        // The sound setting of the game applies to the video as well.
+        final var soundOn = androidx.preference.PreferenceManager
+                .getDefaultSharedPreferences(requireContext()).getBoolean("sound" , false);
         view.setOnPreparedListener(player -> {
             player.setLooping(true);
+            if (!soundOn) player.setVolume(0f , 0f);
             Log.d(TAG, "Video prepared: " + player.getVideoWidth() + "x"
                     + player.getVideoHeight() + ", duration=" + player.getDuration());
             if (savedVideoPosition > 0) {

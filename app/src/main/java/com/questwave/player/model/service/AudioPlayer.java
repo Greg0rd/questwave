@@ -17,6 +17,7 @@ import com.anggrayudi.storage.file.DocumentFileType;
 
 import java.io.IOException;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicLong;
 import java.util.function.Consumer;
 
 /**
@@ -27,7 +28,12 @@ import java.util.function.Consumer;
 public class AudioPlayer {
     private final String TAG = this.getClass().getSimpleName();
 
+    // While the sound is off or paused PLAY only registers the file, and all of them would
+    // start at once when the sound is turned on. Keep only the most recent ones.
+    private static final int MAX_WAITING_SOUNDS = 8;
+
     private final ConcurrentHashMap<String, Sound> sounds = new ConcurrentHashMap<>();
+    private final AtomicLong playCounter = new AtomicLong();
     private HandlerThread audioThread;
     private volatile Handler audioHandler; // null while stopped
     private volatile boolean soundEnabled;
@@ -69,6 +75,8 @@ public class AudioPlayer {
         }
         var sound = sounds.computeIfAbsent(path, Sound::new);
         sound.volume = volume;
+        sound.order = playCounter.incrementAndGet();
+        if (!soundEnabled || isPaused) dropOldWaitingSounds();
         handler.post(() -> {
             // Skip if it was closed in the meantime. Disabled or paused sounds stay
             // registered and are started by resume().
@@ -76,6 +84,24 @@ public class AudioPlayer {
                 doPlay(sound);
             }
         });
+    }
+
+    /** Forgets the oldest sounds that have not started, keeping the last few. */
+    private void dropOldWaitingSounds() {
+        while (true) {
+            Sound oldest = null;
+            int waiting = 0;
+            for (var sound : sounds.values()) {
+                if (sound.started) continue;
+                waiting++;
+                if (oldest == null || sound.order < oldest.order) oldest = sound;
+            }
+            if (waiting <= MAX_WAITING_SOUNDS || oldest == null) return;
+            sounds.remove(oldest.path , oldest);
+            com.questwave.player.helpers.diagnostics.QuestLog.event("Audio" ,
+                    "Too many sounds waiting while the sound is off; dropped the oldest: "
+                            + oldest.path);
+        }
     }
 
     private void runOnAudioThread(final Runnable runnable) {
@@ -86,6 +112,7 @@ public class AudioPlayer {
     }
 
     private void doPlay(final Sound sound) {
+        sound.started = true;
         var volume = sound.volume / 100.f;
         try {
             if (sound.player != null) {
@@ -194,6 +221,8 @@ public class AudioPlayer {
     private static class Sound {
         private final String path;
         private volatile int volume;
+        private volatile long order; // when PLAY was called last
+        private volatile boolean started; // has been given to the media player
         private MediaPlayer player; // audio thread only
 
         private Sound(String path) {

@@ -48,7 +48,8 @@ public class StockGamesRecycler extends RecyclerView.Adapter<StockGamesRecycler.
             new DiffUtil.ItemCallback<>() {
                 @Override
                 public boolean areItemsTheSame(@NonNull InnerGameData oldItem , @NonNull InnerGameData newItem) {
-                    return oldItem.id.equals(newItem.id);
+                    return oldItem.id.equals(newItem.id)
+                            && java.util.Objects.equals(oldItem.folderKey() , newItem.folderKey());
                 }
 
                 @Override

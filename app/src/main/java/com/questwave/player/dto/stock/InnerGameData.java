@@ -77,6 +77,11 @@ public class InnerGameData implements Serializable {
         return isNotEmpty(fileUrl);
     }
 
+    /** Tells installed games apart: two folders may hold games with the same id. */
+    public String folderKey() {
+        return gameDir == null ? null : gameDir.getUri().toString();
+    }
+
     public boolean isInstalled() {
         return gameDir != null;
     }
