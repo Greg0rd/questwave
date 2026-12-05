@@ -13,7 +13,7 @@ import static com.questwave.player.helpers.utils.StringUtil.isNullOrEmpty;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
-import android.os.HandlerThread;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import android.content.ContentResolver;
@@ -42,6 +42,8 @@ import java.io.File;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Locale;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.concurrent.locks.ReentrantLock;
 
 public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
@@ -54,7 +56,11 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     // QSP keeps global state, so one thread owns the engine for the whole process.
     // Init, game commands and teardown of successive sessions are queued on it in
     // order and can never run concurrently.
-    private final HandlerThread libQspThread = new HandlerThread("libQsp");
+    //
+    // The engine allows 2000 nested calls (gs, func, dynamic...), which can need several MB
+    // of native stack; a normal thread has about 1 MB, so the thread gets a larger one.
+    private static final long ENGINE_STACK_BYTES = 16L * 1024 * 1024;
+    private final Thread libQspThread;
     private final Handler libQspHandler;
     private boolean isStarted; // main thread only
     private volatile long gameStartTime;
@@ -80,8 +86,28 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         this.gameContentResolver = gameContentResolver;
         this.htmlProcessor = htmlProcessor;
         this.audioPlayer = audioPlayer;
+        final var handlerRef = new AtomicReference<Handler>();
+        final var ready = new CountDownLatch(1);
+        libQspThread = new Thread(null , () -> {
+            Looper.prepare();
+            handlerRef.set(new Handler(Looper.myLooper()));
+            ready.countDown();
+            Looper.loop();
+        } , "libQsp" , ENGINE_STACK_BYTES);
         libQspThread.start();
-        libQspHandler = new Handler(libQspThread.getLooper());
+        boolean interrupted = false;
+        while (true) {
+            try {
+                ready.await();
+                break;
+            } catch (InterruptedException ex) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) Thread.currentThread().interrupt();
+        libQspHandler = handlerRef.get();
+        QuestLog.event("Engine" , "The engine thread has a stack of "
+                + (ENGINE_STACK_BYTES / 1024 / 1024) + " MB");
     }
 
     private void runOnQspThread(final Runnable runnable) {
@@ -439,6 +465,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             writeSave(uri, gameData);
             QuestLog.event("Save", "Saved " + gameData.length + " bytes in "
                     + (SystemClock.uptimeMillis() - started) + " ms");
+            var inter = gameInterface;
+            if (inter != null) inter.onSavesChanged();
         } catch (IOException | SecurityException ex) {
             Log.e(TAG,"Failed to save the game state", ex);
             QuestLog.error("Save", "Cannot write the save " + uri, ex);

@@ -666,7 +666,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     @Override
     public void onGameStateChanged() {
         var activity = getGameActivity();
-        activity.runOnUiThread(activity::invalidateOptionsMenu);
+        activity.runOnUiThread(() -> {
+            activity.refreshSaveSlots();
+            activity.invalidateOptionsMenu();
+        });
+    }
+
+    @Override
+    public void onSavesChanged() {
+        var activity = getGameActivity();
+        activity.runOnUiThread(activity::refreshSaveSlots);
     }
 
     @Override

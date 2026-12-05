@@ -65,6 +65,8 @@ import java.io.BufferedReader;
 import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
+import com.questwave.player.helpers.utils.Io;
+
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.Map;
@@ -380,20 +382,27 @@ public class GameActivity extends AppCompatActivity implements
         var gameId = intent.getStringExtra("gameId");
         var gameTitle = intent.getStringExtra("gameTitle");
         var gameDirUri = intent.getStringExtra("gameDirUri");
-        var gameDir =  DocumentFileCompat.fromFullPath(
-                this , gameDirUri ,
-                DocumentFileType.FOLDER , true
-        );
         gameViewModel.setFullPathGameDir(gameDirUri);
         var gameFileUri = intent.getStringExtra("gameFileUri");
-        var gameFile = DocumentFileCompat.fromFullPath(
-                this , gameFileUri ,
-                DocumentFileType.FILE , true
-        );
-        QuestLog.event("Game", "Start: id=" + gameId + ", title=" + gameTitle
-                + ", dir=" + gameDirUri + " (found: " + (gameDir != null) + ")"
-                + ", file=" + gameFileUri + " (found: " + (gameFile != null) + ")");
-        libQpProxy.runGame(gameId, gameTitle, gameDir, gameFile);
+        // Looking the folder and the file up asks the file provider; do it off the main
+        // thread. The proxy belongs to the view model, so the game starts even if the
+        // screen is recreated meanwhile.
+        final var proxy = libQpProxy;
+        final var context = getApplicationContext();
+        Io.FILES.execute(() -> {
+            var gameDir = DocumentFileCompat.fromFullPath(
+                    context , gameDirUri ,
+                    DocumentFileType.FOLDER , true
+            );
+            var gameFile = DocumentFileCompat.fromFullPath(
+                    context , gameFileUri ,
+                    DocumentFileType.FILE , true
+            );
+            QuestLog.event("Game", "Start: id=" + gameId + ", title=" + gameTitle
+                    + ", dir=" + gameDirUri + " (found: " + (gameDir != null) + ")"
+                    + ", file=" + gameFileUri + " (found: " + (gameFile != null) + ")");
+            runOnUiThread(() -> proxy.runGame(gameId, gameTitle, gameDir, gameFile));
+        });
     }
 
     private void openTab(int destinationId) {
@@ -487,6 +496,8 @@ public class GameActivity extends AppCompatActivity implements
         audioPlayer.resume();
         if (libQpProxy.getGameState().gameRunning) {
             gameViewModel.setCallback();
+            // Files may have changed while the screen was away.
+            refreshSaveSlots();
         }
     }
 
@@ -703,8 +714,14 @@ public class GameActivity extends AppCompatActivity implements
         var gameRunning = libQpProxy.getGameState().gameRunning;
         menu.setGroupVisible(R.id.menuGroup_running , gameRunning);
         if (gameRunning) {
-            // The folder is read once for both menus: every provider query is slow.
-            var slots = readSaveSlots();
+            // The folder is listed in the background (refreshSaveSlots) and after every
+            // save; reading it here is only the fallback for the very first menu.
+            var slots = cachedSaveSlots;
+            if (slots == null) {
+                final var generation = saveSlotsGeneration;
+                slots = readSaveSlots(libQpProxy.getGameState().gameDir);
+                if (generation == saveSlotsGeneration) cachedSaveSlots = slots;
+            }
             var loadItem = menu.findItem(R.id.menu_loadGame);
             addSaveSlotsSubMenu(loadItem, LOAD, slots);
             var saveItem = menu.findItem(R.id.menu_saveGame);
@@ -713,19 +730,45 @@ public class GameActivity extends AppCompatActivity implements
         return true;
     }
 
+    /** One save file and its modification time, read together off the main thread. */
+    private record SaveSlot(DocumentFile file, long modified) {
+    }
+
     /** The "saves" folder of the game and the files in it, by name. */
-    private record SaveSlots(DocumentFile dir, Map<String, DocumentFile> files) {
+    private record SaveSlots(DocumentFile dir, Map<String, SaveSlot> files) {
+    }
+
+    // Main thread only; null means "unknown, read it".
+    private SaveSlots cachedSaveSlots;
+    private int saveSlotsGeneration;
+
+    /**
+     * Forgets the cached list and reads the save folder again in the background, so that
+     * opening the menu does not wait for the file provider.
+     */
+    public void refreshSaveSlots() {
+        final var generation = ++saveSlotsGeneration;
+        cachedSaveSlots = null;
+        final var gameDir = libQpProxy.getGameState().gameDir;
+        if (gameDir == null) return;
+        Io.FILES.execute(() -> {
+            var slots = readSaveSlots(gameDir);
+            runOnUiThread(() -> {
+                if (generation == saveSlotsGeneration) cachedSaveSlots = slots;
+            });
+        });
     }
 
     @Nullable
-    private SaveSlots readSaveSlots() {
+    private SaveSlots readSaveSlots(@Nullable DocumentFile gameDir) {
         try {
-            var dir = createFindDFolder(libQpProxy.getGameState().gameDir , "saves");
+            if (gameDir == null) return null;
+            var dir = createFindDFolder(gameDir , "saves");
             if (dir == null) return null;
-            var files = new HashMap<String, DocumentFile>();
+            var files = new HashMap<String, SaveSlot>();
             for (var file : dir.listFiles()) {
                 var name = file.getName();
-                if (name != null) files.put(name , file);
+                if (name != null) files.put(name , new SaveSlot(file , file.lastModified()));
             }
             return new SaveSlots(dir , files);
         } catch (RuntimeException ex) {
@@ -759,14 +802,15 @@ public class GameActivity extends AppCompatActivity implements
         MenuItem item;
         for (int i = 0; i < MAX_SAVE_SLOTS; i++) {
             final var filename = getSaveSlotFilename(i);
-            final var loadFile = slots.files().get(filename);
+            final var slot = slots.files().get(filename);
+            final var loadFile = slot == null ? null : slot.file();
             final var slotNumber = i + 1;
             var title = "";
 
-            if (loadFile != null) {
+            if (slot != null) {
                 var lastMod = DateFormat.format(
                         "yyyy-MM-dd HH:mm:ss" ,
-                        loadFile.lastModified()
+                        slot.modified()
                 ).toString();
                 title = getString(R.string.slotPresent, i + 1, lastMod);
             } else {

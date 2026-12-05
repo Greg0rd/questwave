@@ -13,6 +13,11 @@ public interface GameInterface {
      */
     void onGameStateChanged();
 
+    /**
+     * A save file was written; the list of the save slots must be read again.
+     */
+    void onSavesChanged();
+
     void showPicture(String path);
     void showMessage(String message);
     String showInputDialog(String prompt);
