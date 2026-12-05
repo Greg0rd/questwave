@@ -390,6 +390,7 @@ public class GameActivity extends AppCompatActivity implements
         final var proxy = libQpProxy;
         final var context = getApplicationContext();
         Io.FILES.execute(() -> {
+            final var started = android.os.SystemClock.uptimeMillis();
             var gameDir = DocumentFileCompat.fromFullPath(
                     context , gameDirUri ,
                     DocumentFileType.FOLDER , true
@@ -400,7 +401,8 @@ public class GameActivity extends AppCompatActivity implements
             );
             QuestLog.event("Game", "Start: id=" + gameId + ", title=" + gameTitle
                     + ", dir=" + gameDirUri + " (found: " + (gameDir != null) + ")"
-                    + ", file=" + gameFileUri + " (found: " + (gameFile != null) + ")");
+                    + ", file=" + gameFileUri + " (found: " + (gameFile != null) + ")"
+                    + ", lookup " + (android.os.SystemClock.uptimeMillis() - started) + " ms");
             runOnUiThread(() -> proxy.runGame(gameId, gameTitle, gameDir, gameFile));
         });
     }
@@ -752,7 +754,12 @@ public class GameActivity extends AppCompatActivity implements
         final var gameDir = libQpProxy.getGameState().gameDir;
         if (gameDir == null) return;
         Io.FILES.execute(() -> {
+            final var started = android.os.SystemClock.uptimeMillis();
             var slots = readSaveSlots(gameDir);
+            QuestLog.event("Save" , "Save slots read in the background: "
+                    + (slots == null ? "none" : slots.files().size() + " files")
+                    + ", " + (android.os.SystemClock.uptimeMillis() - started) + " ms"
+                    + ", generation " + generation);
             runOnUiThread(() -> {
                 if (generation == saveSlotsGeneration) cachedSaveSlots = slots;
             });
