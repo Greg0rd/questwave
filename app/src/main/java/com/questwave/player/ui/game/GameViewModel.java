@@ -75,9 +75,10 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     private final HtmlProcessor htmlProcessor;
     private LibQpProxy libQpProxy;
     private AudioPlayer audioPlayer;
-    private String fullPathGameDir;
+    // Written by the engine thread / main thread, read by the WebView request threads.
+    private volatile String fullPathGameDir;
 
-    private boolean handlerIsDone = true;
+    private volatile boolean handlerIsDone = true;
     private final PendingAnswer pendingAnswer = new PendingAnswer();
 
     public ObservableField<GameActivity> gameActivityObservableField =
@@ -111,9 +112,9 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             </style></head>""";
 
     private static final String PAGE_BODY_TEMPLATE = "<body>REPLACETEXT</body>";
-    public String pageTemplate = "";
+    public volatile String pageTemplate = "";
     public SharedPreferences preferences;
-    private boolean showActions = true;
+    private volatile boolean showActions = true;
 
     private final Handler counterHandler = new Handler();
 

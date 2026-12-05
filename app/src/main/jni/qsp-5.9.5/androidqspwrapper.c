@@ -53,6 +53,7 @@ static jmethodID g_mAddMenuItem;
 static jmethodID g_mShowMenu;
 static jmethodID g_mDeleteMenu;
 static jmethodID g_mWait;
+static jmethodID g_mCallbackException; /* optional: reports swallowed exceptions to Java */
 static jmethodID g_mShowWindow;
 static jmethodID g_mGetFileContents;
 static jmethodID g_mChangeQuestPath;
@@ -118,11 +119,30 @@ static JNIEnv *adapterEnv(void)
 
 static void adapterClearException(JNIEnv *env)
 {
-    if ((*env)->ExceptionCheck(env))
+    jthrowable error;
+
+    if (!(*env)->ExceptionCheck(env)) return;
+    if (!g_callbacks || !g_mCallbackException)
     {
         (*env)->ExceptionDescribe(env);
         (*env)->ExceptionClear(env);
         ADAPTER_LOGE("Java exception in a QSP callback (see above)");
+        return;
+    }
+    /* Hand the exception to Java so it reaches the player's own log (and the crash
+     * breadcrumbs) with its stack, in release builds too, instead of vanishing. */
+    error = (*env)->ExceptionOccurred(env);
+    (*env)->ExceptionClear(env);
+    ADAPTER_LOGE("Java exception in a QSP callback");
+    if (error)
+    {
+        (*env)->CallVoidMethod(env, g_callbacks, g_mCallbackException, error);
+        if ((*env)->ExceptionCheck(env))
+        {
+            (*env)->ExceptionDescribe(env);
+            (*env)->ExceptionClear(env);
+        }
+        (*env)->DeleteLocalRef(env, error);
     }
 }
 
@@ -826,6 +846,8 @@ static int adapterCacheCallbacks(JNIEnv *env)
     g_mShowWindow = (*env)->GetMethodID(env, g_callbacksClass, "ShowWindow", "(IZ)V");
     g_mGetFileContents = (*env)->GetMethodID(env, g_callbacksClass, "GetFileContents", "(Ljava/lang/String;)[B");
     g_mChangeQuestPath = (*env)->GetMethodID(env, g_callbacksClass, "ChangeQuestPath", "(Ljava/lang/String;)V");
+    g_mCallbackException = (*env)->GetMethodID(env, g_callbacksClass, "OnCallbackException", "(Ljava/lang/Throwable;)V");
+    if (!g_mCallbackException && (*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
 
     return g_mRefreshInt && g_mShowPicture && g_mSetTimer && g_mShowMessage &&
            g_mPlayFile && g_mIsPlayingFile && g_mCloseFile && g_mOpenGame &&

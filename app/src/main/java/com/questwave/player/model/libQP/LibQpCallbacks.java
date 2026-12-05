@@ -22,4 +22,6 @@ public interface LibQpCallbacks {
     void ShowWindow(int type, boolean isShow);
     byte[] GetFileContents(String path);
     void ChangeQuestPath(String path);
+    /** A Java exception thrown inside any of the callbacks above; native code cannot propagate it. */
+    void OnCallbackException(Throwable error);
 }

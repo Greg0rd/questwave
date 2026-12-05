@@ -15,47 +15,12 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 public class WorkerBuilder {
-    private final MutableLiveData<Boolean> isDone = new MutableLiveData<>();
-    private final MutableLiveData<String> errorCode = new MutableLiveData<>();
-
     private final MutableLiveData<Long> dirSize = new MutableLiveData<>();
     private final Context context;
-
-    public LiveData<String> getErrorCode() {
-        return errorCode;
-    }
 
     public WorkerBuilder(Context context) {
         // The application context: a builder must not keep an Activity alive.
         this.context = context.getApplicationContext();
-    }
-
-    public LiveData<Boolean> copyDirToAnotherDir(DocumentFile srcDir, DocumentFile destDir) {
-        var inputData = new Data.Builder()
-                .putString("srcDir", srcDir.getUri().toString())
-                .putString("destDir", destDir.getUri().toString())
-                .build();
-
-        var workRequest = new OneTimeWorkRequest.Builder(CopyFolderWorker.class)
-                .setInputData(inputData)
-                .build();
-
-        WorkManager.getInstance(context).enqueue(workRequest);
-
-        observeUntilFinished(workRequest.getId(), workInfo -> {
-            switch (workInfo.getState()) {
-                case SUCCEEDED -> isDone.postValue(true);
-                case FAILED -> {
-                    isDone.postValue(false);
-                    if (!workInfo.getOutputData().equals(Data.EMPTY)) {
-                        if (workInfo.getOutputData().getString("errorTwo") != null) {
-                            errorCode.postValue("NFE");
-                        }
-                    }
-                }
-            }
-        });
-        return isDone;
     }
 
     public LiveData<Long> calculateDirSize(DocumentFile srcDir) {

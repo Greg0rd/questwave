@@ -903,5 +903,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         }
     }
 
+    @Override
+    public void OnCallbackException(Throwable error) {
+        // The engine goes on after a failed callback (for example a screen refresh while the
+        // screen is being recreated). It is logged so that a stale screen can be explained.
+        Log.e(TAG , "Exception in a callback of the engine" , error);
+        QuestLog.error("Engine" , "A callback threw " + error + "; the engine goes on" , error);
+    }
+
     // endregion LibQpCallbacks
 }
