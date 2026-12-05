@@ -12,7 +12,6 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -28,7 +27,6 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.OnBackPressedCallback;
 import androidx.appcompat.view.ActionMode;
-import androidx.cardview.widget.CardView;
 import androidx.core.app.ActivityCompat;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.fragment.app.DialogFragment;
@@ -377,18 +375,13 @@ public class StockActivity extends AppCompatActivity implements
         var gameData = stockViewModel.getDisplayedGame(position);
         if (gameData == null) return;
         if (isEnable) {
-            var mViewHolder =
-                    mRecyclerView.findViewHolderForAdapterPosition(position);
-            if (mViewHolder == null) return;
-            if (selectList.isEmpty() || !selectList.contains(gameData)) {
+            var index = indexInSelection(gameData);
+            if (index < 0) {
                 selectList.add(gameData);
-                var cardView = (CardView) mViewHolder.itemView.findViewWithTag("gameCardView");
-                cardView.setCardBackgroundColor(Color.LTGRAY);
             } else {
-                selectList.remove(gameData);
-                var cardView = (CardView) mViewHolder.itemView.findViewWithTag("gameCardView");
-                cardView.setCardBackgroundColor(Color.DKGRAY);
+                selectList.remove(index);
             }
+            refreshSelectionView();
         } else {
             if (isStockListShown()) {
                 stockViewModel.setTempGameData(gameData);
@@ -397,6 +390,49 @@ public class StockActivity extends AppCompatActivity implements
             }
         }
     }
+
+    // region Selection of games
+    // Games are told apart by the folder they are in: the same game may be installed twice,
+    // and InnerGameData.equals does not look at the folder.
+    private static String folderKey(InnerGameData data) {
+        return data == null || data.gameDir == null ? null : data.gameDir.getUri().toString();
+    }
+
+    private int indexInSelection(InnerGameData data) {
+        var key = folderKey(data);
+        for (int i = 0; i < selectList.size(); i++) {
+            var other = selectList.get(i);
+            if (other == data || (key != null && key.equals(folderKey(other)))) return i;
+        }
+        return -1;
+    }
+
+    /** Asked by the rows of the list each time they are drawn. */
+    public boolean isSelected(InnerGameData data) {
+        return isEnable && indexInSelection(data) >= 0;
+    }
+
+    /**
+     * The list was rebuilt (the games were scanned again, the screen came back): keep the
+     * selected games that are still in it, as the new objects, and forget the others.
+     */
+    public void keepSelectionOf(java.util.List<InnerGameData> shown) {
+        if (selectList.isEmpty()) return;
+        var kept = new ArrayList<InnerGameData>();
+        for (var data : shown) {
+            if (indexInSelection(data) >= 0) kept.add(data);
+        }
+        selectList.clear();
+        selectList.addAll(kept);
+    }
+
+    private void refreshSelectionView() {
+        if (mRecyclerView != null
+                && mRecyclerView.getAdapter() instanceof StockGamesRecycler adapter) {
+            adapter.refreshSelection();
+        }
+    }
+    // endregion Selection of games
 
     @Override
     public void onDialogDestroy(DialogFragment dialog) {
@@ -491,22 +527,11 @@ public class StockActivity extends AppCompatActivity implements
                         var displayed = stockViewModel.getDisplayedGames();
                         if (selectList.size() == displayed.size()) {
                             selectList.clear();
-                            for (int childCount = mRecyclerView.getChildCount(), i = 0; i < childCount; ++i) {
-                                final var holder =
-                                        mRecyclerView.getChildViewHolder(mRecyclerView.getChildAt(i));
-                                var cardView = (CardView) holder.itemView.findViewWithTag("gameCardView");
-                                cardView.setCardBackgroundColor(Color.DKGRAY);
-                            }
                         } else {
                             selectList.clear();
                             selectList.addAll(displayed);
-                            for (int childCount = mRecyclerView.getChildCount(), i = 0; i < childCount; ++i) {
-                                final var holder =
-                                        mRecyclerView.getChildViewHolder(mRecyclerView.getChildAt(i));
-                                var cardView = (CardView) holder.itemView.findViewWithTag("gameCardView");
-                                cardView.setCardBackgroundColor(Color.LTGRAY);
-                            }
                         }
+                        refreshSelectionView();
                     }
                 }
                 return true;
@@ -514,15 +539,10 @@ public class StockActivity extends AppCompatActivity implements
 
             @Override
             public void onDestroyActionMode(ActionMode mode) {
-                for (int childCount = mRecyclerView.getChildCount(), i = 0; i < childCount; ++i) {
-                    final var holder =
-                            mRecyclerView.getChildViewHolder(mRecyclerView.getChildAt(i));
-                    var cardView = (CardView) holder.itemView.findViewWithTag("gameCardView");
-                    cardView.setCardBackgroundColor(Color.DKGRAY);
-                }
                 actionMode = null;
                 isEnable = false;
                 selectList.clear();
+                refreshSelectionView();
                 stockViewModel.isHideFABMenu.set(false);
                 mFAB.show();
             }

@@ -60,6 +60,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     // The engine allows 2000 nested calls (gs, func, dynamic...), which can need several MB
     // of native stack; a normal thread has about 1 MB, so the thread gets a larger one.
     private static final long ENGINE_STACK_BYTES = 16L * 1024 * 1024;
+    // QSP_ERR_CANTLOADFILE in qsp/bindings/qsp.h (the list starts at QSP_ERR_INTERNAL = 10):
+    // the engine reports it when a save is not in a format it can read.
+    private static final int QSP_ERR_CANTLOADFILE = 15;
     private final Thread libQspThread;
     private final Handler libQspHandler;
     private boolean isStarted; // main thread only
@@ -184,7 +187,10 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     }
 
     private void showLastQspError() {
-        var errorData = (ErrorData) nativeMethods.QSPGetLastErrorData();
+        showQspError((ErrorData) nativeMethods.QSPGetLastErrorData());
+    }
+
+    private void showQspError(@Nullable ErrorData errorData) {
         if (errorData == null) {
             Log.e(TAG, "The engine reported an error but gave no details");
             if (gameInterface != null) {
@@ -438,8 +444,16 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     + " bytes), error "
                     + (errorData == null ? "unknown" : errorData.errorNum + ": "
                     + getStringOrEmpty(nativeMethods.QSPGetErrorDesc(errorData.errorNum))), null);
-            if (gameInterface != null) {
-                gameInterface.showError(context.getString(R.string.incompatibleSave));
+            if (errorData == null || errorData.errorNum == QSP_ERR_CANTLOADFILE) {
+                if (gameInterface != null) {
+                    gameInterface.showError(context.getString(R.string.incompatibleSave));
+                }
+            } else {
+                // The save was read and the game state was replaced; the ONGLOAD script of
+                // the game failed. The engine does not refresh the screen after an error,
+                // so do it here, and show the game's own error instead of blaming the file.
+                RefreshInt();
+                showQspError(errorData);
             }
             return;
         }

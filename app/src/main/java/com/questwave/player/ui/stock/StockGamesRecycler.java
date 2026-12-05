@@ -22,7 +22,12 @@ import java.util.List;
 
 public class StockGamesRecycler extends RecyclerView.Adapter<StockGamesRecycler.ViewHolder> {
 
+    private static final Object SELECTION = new Object();
+
     private final Context context;
+    // Says whether a game is selected for deleting. The rows ask it every time they are
+    // drawn, so a recycled or recreated row always shows the right state.
+    private java.util.function.Predicate<InnerGameData> selectionChecker = data -> false;
     private final AsyncListDiffer<InnerGameData> differ =
             new AsyncListDiffer<>(this , DIFF_CALLBACK);
 
@@ -54,6 +59,35 @@ public class StockGamesRecycler extends RecyclerView.Adapter<StockGamesRecycler.
 
     public void submitList(ArrayList<InnerGameData> innerGameData){
         differ.submitList(innerGameData);
+    }
+
+    public void setSelectionChecker(@NonNull java.util.function.Predicate<InnerGameData> checker) {
+        this.selectionChecker = checker;
+    }
+
+    /** Redraws the selection of every row without rebinding the rest of it. */
+    public void refreshSelection() {
+        notifyItemRangeChanged(0 , getItemCount() , SELECTION);
+    }
+
+    private void applySelection(@NonNull ViewHolder holder , InnerGameData data) {
+        var card = holder.card;
+        if (card == null) return;
+        if (selectionChecker.test(data)) {
+            card.setCardBackgroundColor(android.graphics.Color.LTGRAY);
+        } else {
+            card.setCardBackgroundColor(holder.defaultCardColor);
+        }
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder , int position ,
+                                 @NonNull List<Object> payloads) {
+        if (payloads.contains(SELECTION)) {
+            applySelection(holder , getItem(position));
+            return;
+        }
+        super.onBindViewHolder(holder , position , payloads);
     }
 
     public StockGamesRecycler(Context context) {
@@ -95,14 +129,19 @@ public class StockGamesRecycler extends RecyclerView.Adapter<StockGamesRecycler.
         } else {
             holder.listItemGameBinding.gameSize.setText("");
         }
+        applySelection(holder , gameData);
     }
 
     public static class ViewHolder extends RecyclerView.ViewHolder {
         ListItemGameBinding listItemGameBinding;
+        final androidx.cardview.widget.CardView card;
+        final android.content.res.ColorStateList defaultCardColor;
 
         ViewHolder(ListItemGameBinding listItemGameBinding){
             super(listItemGameBinding.getRoot());
             this.listItemGameBinding = listItemGameBinding;
+            this.card = itemView.findViewWithTag("gameCardView");
+            this.defaultCardColor = card == null ? null : card.getCardBackgroundColor();
         }
 
         public void listItemGameBinding(InnerGameData innerGameData) {

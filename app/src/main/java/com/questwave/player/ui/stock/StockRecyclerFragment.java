@@ -25,6 +25,12 @@ public class StockRecyclerFragment extends StockPatternFragment {
 
     Observer<ArrayList<InnerGameData>> gameData = gameData -> {
         var adapter = new StockGamesRecycler(requireActivity());
+        var activity = stockViewModel.activityObservableField.get();
+        if (activity != null) {
+            // The selection belongs to the activity: it outlives this adapter.
+            activity.keepSelectionOf(gameData);
+            adapter.setSelectionChecker(activity::isSelected);
+        }
         adapter.submitList(gameData);
         mRecyclerView.setAdapter(adapter);
     };
