@@ -478,9 +478,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                     }
                     var proxy = libQpProxy;
                     if (proxy == null) return true;
-                    if (htmlProcessor.hasHTMLTags(command)) {
-                        command = htmlProcessor.removeHTMLTags(command);
-                    }
+                    // An exec URL contains QSP source code, not HTML. Do not strip
+                    // angle-bracket expressions: QSP uses <, > and <> in conditions.
                     proxy.execute(command);
                 }
                 case "https" , "http" , "file" -> openInBrowser(request);
