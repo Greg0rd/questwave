@@ -239,11 +239,31 @@ public final class FileUtil {
         }
     }
 
+    /** True when both documents are the same file, even if the URIs are written differently. */
+    public static boolean isSameFile(@NonNull DocumentFile first , @NonNull DocumentFile second) {
+        var a = first.getUri();
+        var b = second.getUri();
+        if (a.equals(b)) return true;
+        if (!java.util.Objects.equals(a.getAuthority() , b.getAuthority())) return false;
+        try {
+            return android.provider.DocumentsContract.getDocumentId(a)
+                    .equals(android.provider.DocumentsContract.getDocumentId(b));
+        } catch (IllegalArgumentException | UnsupportedOperationException ex) {
+            // Not document URIs (file:// on old Android): compare the paths.
+            return a.getPath() != null && a.getPath().equals(b.getPath());
+        }
+    }
+
     public static void copyFile(Context context ,
                                 @NonNull DocumentFile srcFile ,
                                 @NonNull DocumentFile destDir) {
         var destFile = createFindDFile(destDir , MimeType.UNKNOWN , srcFile.getName());
         if (destFile == null) {
+            throw new WorkerException("CGF");
+        }
+        if (isSameFile(srcFile , destFile)) {
+            // Opening the target for writing would truncate the source that is being read.
+            Log.w(TAG , "Skipped copying a file onto itself: " + srcFile.getName());
             return;
         }
         try (var in = context.getContentResolver().openInputStream(srcFile.getUri());

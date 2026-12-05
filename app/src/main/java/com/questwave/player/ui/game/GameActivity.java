@@ -548,6 +548,11 @@ public class GameActivity extends AppCompatActivity implements
                     var dialogFragment = new GameDialogFrags();
                     dialogFragment.setDialogType(GameDialogType.ERROR_DIALOG);
                     dialogFragment.setMessage(inputString);
+                    // A newer error replaces the one on screen instead of stacking on it.
+                    var shown = manager.findFragmentByTag("errorDialogFragment");
+                    if (shown != null) {
+                        manager.beginTransaction().remove(shown).commitAllowingStateLoss();
+                    }
                     showAllowingStateLoss(manager , dialogFragment , "errorDialogFragment");
                 }
                 case IMAGE_DIALOG -> {
