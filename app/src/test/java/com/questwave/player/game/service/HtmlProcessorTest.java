@@ -61,4 +61,29 @@ public class HtmlProcessorTest {
 
         assertEquals("Test1<br>Test2<br>Test3", result);
     }
+
+    private static String commandOf(String result) {
+        var start = result.indexOf("exec-b64:") + "exec-b64:".length();
+        var end = result.indexOf('"' , start);
+        return new String(android.util.Base64.decode(result.substring(start , end) ,
+                android.util.Base64.DEFAULT) , java.nio.charset.StandardCharsets.UTF_8);
+    }
+
+    @Test
+    public void execCommandKeepsHtmlEntitiesAsWritten() {
+        // "&gt" after the QSP statement separator must not become ">".
+        String[] commands = {"a = 1 &gt 'loc'", "a=1&gt 'loc'", "msg 'a &amp; b'",
+                "x = 1 &lt 2", "if $a <> 'b' : gt 'a'", "gosub 'x', 1 &para"};
+        for (var command : commands) {
+            var result = sut.convertQspHtmlToWebViewHtml(
+                    "<a href=\"exec:" + command + "\">link</a>");
+            assertEquals(command , commandOf(result));
+        }
+    }
+
+    @Test
+    public void execInPlainStringIsEncodedToo() {
+        var result = sut.convertQspStringToWebViewHtml("<a href=\"exec:a=1 &gt 'x'\">go</a>");
+        assertEquals("a=1 &gt 'x'" , commandOf(result));
+    }
 }

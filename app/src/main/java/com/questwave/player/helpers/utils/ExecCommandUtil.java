@@ -19,7 +19,9 @@ public final class ExecCommandUtil {
         if (scheme == null) return null;
 
         if ("exec".equalsIgnoreCase(scheme)) {
-            return uri.getSchemeSpecificPart();
+            // The whole text after "exec:" - getSchemeSpecificPart() would drop a "#..." part.
+            var text = uri.toString();
+            return Uri.decode(text.substring(text.indexOf(':') + 1));
         }
 
         if ("exec-b64".equalsIgnoreCase(scheme)) {
