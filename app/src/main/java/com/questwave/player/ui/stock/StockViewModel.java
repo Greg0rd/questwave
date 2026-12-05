@@ -738,9 +738,9 @@ public class StockViewModel extends AndroidViewModel {
             getStockActivity().showErrorDialog(message);
             return;
         }
-        var tempInfoFile = documentWrap(infoFile);
-
-        try (var out = tempInfoFile.openOutputStream(getStockActivity() , false);
+        // "wt" truncates the file; plain "w" may leave the tail of a longer old content.
+        try (var out = getStockActivity().getContentResolver()
+                .openOutputStream(infoFile.getUri() , "wt");
              var writer = new OutputStreamWriter(out)) {
             writer.write(objectToXml(innerGameData));
         } catch (Exception ex) {
