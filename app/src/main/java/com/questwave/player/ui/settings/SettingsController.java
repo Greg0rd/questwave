@@ -104,7 +104,8 @@ public class SettingsController {
             case "1/3" -> 0.33f;
             case "1/2" -> 0.5f;
             case "2/3" -> 0.67f;
-            default -> throw new RuntimeException("Unsupported value of actsHeight: " + str);
+            // An old or unknown stored value must not crash the game screen: use the default.
+            default -> 0.25f;
         };
     }
 }

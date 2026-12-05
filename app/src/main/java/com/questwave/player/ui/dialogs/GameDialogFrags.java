@@ -336,7 +336,12 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             if (dialog != null) {
                 var textInputLayout = (TextInputLayout) dialog.findViewById(R.id.inputBox_edit);
                 if (textInputLayout != null && textInputLayout.getEditText() != null) {
-                    textInputLayout.getEditText().setText(template);
+                    // onResume comes again after the app was minimized: do not overwrite
+                    // what has been typed (the field restores its own text).
+                    var edit = textInputLayout.getEditText();
+                    if (edit.getText() == null || edit.getText().length() == 0) {
+                        edit.setText(template);
+                    }
                 }
                 var negativeButton = (Button) dialog.getButton(Dialog.BUTTON_NEGATIVE);
                 negativeButton.setOnClickListener(v -> listener.onDialogNegativeClick(this));
