@@ -16,6 +16,7 @@ import androidx.preference.PreferenceManager;
 import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.utils.AppLocaleUtil;
+import com.questwave.player.helpers.utils.Io;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.libQP.LibQpProxyImpl;
 import com.questwave.player.model.service.AudioPlayer;
@@ -53,6 +54,9 @@ public class QuestwaveApplication extends Application {
             QuestLog.start(this);
         }
         createNotificationChannels();
+        // Picasso creates its cache folder on the first use; do not do that while the list
+        // of games is being drawn.
+        Io.FILES.execute(() -> com.squareup.picasso.Picasso.get());
     }
 
     private void applySavedAppLanguage() {

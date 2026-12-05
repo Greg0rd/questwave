@@ -207,6 +207,8 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         int height = (int) (metrics.heightPixels * 0.72f);
         var container = new FrameLayout(requireContext());
         container.setLayoutParams(new ViewGroup.LayoutParams(width, height));
+        // A tap closes the picture, like it does for a still image.
+        container.setOnClickListener(v -> dismiss());
         container.addView(mediaView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT));
@@ -280,7 +282,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
     private VideoView createVideoView(String path) {
         var view = new VideoView(requireContext());
         // No MediaController: its bar popped up over the video on every touch. The video
-        // plays in a loop, like a gif; the dialog is closed by a tap outside of it.
+        // plays in a loop, like a gif; a tap closes the dialog (see createMediaContainer).
         view.setOnPreparedListener(player -> {
             player.setLooping(true);
             Log.d(TAG, "Video prepared: " + player.getVideoWidth() + "x"
