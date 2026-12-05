@@ -512,9 +512,19 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     }
 
     @Override
-    public void onActionClicked(final int index) {
+    public void onActionClicked(final int index , final java.util.List<QpListItem> shown) {
         counterFaulted = false;
         runOnQspThread(() -> {
+            // The engine accepts a wrong index and then runs the action that was selected
+            // before, so a tap on a list that has changed meanwhile (a quick second tap,
+            // or a tap queued while the game changed the actions) must not reach it.
+            var current = gameState.actions;
+            if (shown != current || index < 0 || index >= current.size()) {
+                QuestLog.event("Exec" , "Ignored a tap on an outdated action list: index "
+                        + index + ", the game has " + current.size() + " actions"
+                        + (shown == current ? "" : ", the list was replaced"));
+                return;
+            }
             if (!nativeMethods.QSPSetSelActionIndex(index, false)) {
                 showLastQspError();
             }

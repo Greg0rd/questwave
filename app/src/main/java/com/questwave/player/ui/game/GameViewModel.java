@@ -361,7 +361,9 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         actionsRecycler.setTextColor(getTextColor());
         actionsRecycler.setLinkTextColor(getLinkColor());
         actionsRecycler.setBackgroundColor(getBackgroundColor());
-        actionsRecycler.submitList(gameState().actions);
+        var actions = gameState().actions;
+        actionsRecycler.setSource(actions);
+        actionsRecycler.submitList(actions);
         actionLiveData.postValue(actionsRecycler);
         int count = actionsRecycler.getItemCount();
         isActionVisible.set(showActions && count > 0);

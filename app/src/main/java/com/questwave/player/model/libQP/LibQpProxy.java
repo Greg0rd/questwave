@@ -33,7 +33,11 @@ public interface LibQpProxy {
     void loadGameState(Uri uri);
     void saveGameState(Uri uri);
 
-    void onActionClicked(int index);
+    /**
+     * @param shown the list of actions the tapped row belongs to; the tap is ignored if the
+     *              game has a different list by now
+     */
+    void onActionClicked(int index, java.util.List<QpListItem> shown);
     void onObjectSelected(int index);
     void onInputAreaClicked();
     void onUseExecutorString();

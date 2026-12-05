@@ -28,6 +28,18 @@ public class GameItemRecycler extends RecyclerView.Adapter<GameItemRecycler.View
     private final AsyncListDiffer<QpListItem> differ =
             new AsyncListDiffer<>(this , DIFF_CALLBACK);
 
+    // The list this adapter was built from. A tap sends it with the position, so the engine
+    // can tell that the screen shows a list that is already outdated.
+    private List<QpListItem> source;
+
+    public void setSource(List<QpListItem> source) {
+        this.source = source;
+    }
+
+    public List<QpListItem> getSource() {
+        return source;
+    }
+
     private Typeface typeface;
     private int textSize;
     private int backgroundColor;
