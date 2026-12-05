@@ -180,7 +180,6 @@
         <string name="execStringTitle">Исполнитель строк</string>
         <!-- Extra section -->
         <string name="extraCatTitle">Экстра</string>
-        <string name="pluginTitle">Меню плагинов</string>
         <string name="aboutTitle">Рћ Questwave</string>
     <!-- Menu save and load -->
         <string name="selectSlot">Выберите слот</string>
@@ -188,7 +187,5 @@
         <string name="slotEmpty">Слот %d [Пусто]</string>
         <string name="loadFrom">Из файла…</string>
         <string name="saveTo">В файл…</string>
-    <!-- Menu plugins -->
-        <string name="pluginMenuTitle">Плагины</string>
     <string name="deleteGamesConfirm">Удаление выбранных игр (%1$d) нельзя отменить. Продолжить?</string>
 </resources>

@@ -180,7 +180,6 @@
         <string name="execStringTitle">String executor</string>
         <!-- Extra section -->
         <string name="extraCatTitle">Extra</string>
-        <string name="pluginTitle">Extension menu</string>
         <string name="aboutTitle">About Questwave</string>
     <!-- Menu save and load -->
         <string name="selectSlot">Select a slot</string>
@@ -188,7 +187,5 @@
         <string name="slotEmpty">Slot %d [Empty]</string>
         <string name="loadFrom">From File…</string>
         <string name="saveTo">To File…</string>
-    <!-- Menu plugins -->
-        <string name="pluginMenuTitle">Plugins</string>
     <string name="deleteGamesConfirm">Deleting %1$d selected game(s) cannot be undone. Continue?</string>
 </resources>

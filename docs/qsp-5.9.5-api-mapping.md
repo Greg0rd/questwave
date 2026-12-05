@@ -116,8 +116,8 @@ index and returns it.
   the old `ObjectData.name` displayed.
 * **Save format.** 5.9.5 writes its own save format; old `.sav` files are not
   migrated. Foreign/corrupted files report a QSP error instead of crashing.
-* **Plugins.** Questopia plugins are tied to the old engine ABI and are not
-  compatible with 5.9.5 (documented as a known limitation).
+* **Plugins.** The plugin system of Questopia was removed; Questwave does not
+  support plugins.
 
 ## Build
 

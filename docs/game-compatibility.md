@@ -30,11 +30,9 @@ changed.
    logcat, and shows a localized "incompatible or corrupted save" dialog
    instead of crashing. Creating new saves works.
 2. **Foreign/corrupted saves** fail the same way: a clear dialog, no crash.
-3. **Questopia plugins are not compatible.** The AIDL package and the plugin
-   discovery action were renamed (`org.qp.android.plugin` →
-   `com.questwave.player.plugin`, `org.qp.android.intent.action.PICK_PLUGIN` →
-   `com.questwave.player.intent.action.PICK_PLUGIN`). Even a rebuilt plugin
-   binds only to the new interface.
+3. **Plugins are not supported.** The plugin system of Questopia (the AIDL
+   interfaces, the plugin screen and the plugin discovery action) was removed
+   from Questwave.
 4. **Object groups.** QSP 5.9.5 adds object groups. Questwave shows the
    group-updated `Title` and `Image`, same as the old `ObjectData.name`/
    `image`. A game that deliberately relies on 5.9.5 group semantics in the

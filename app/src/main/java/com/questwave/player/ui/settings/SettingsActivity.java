@@ -10,7 +10,6 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.questwave.player.R;
 
-import java.util.Objects;
 
 public class SettingsActivity extends AppCompatActivity {
 
@@ -43,15 +42,7 @@ public class SettingsActivity extends AppCompatActivity {
 
     @Override
     public boolean onSupportNavigateUp() {
-        if (navController.getCurrentDestination() != null) {
-            if (Objects.equals(navController
-                    .getCurrentDestination()
-                    .getLabel() , "PluginFragment")) {
-                getOnBackPressedDispatcher().onBackPressed();
-            } else {
-                finish();
-            }
-        }
+        finish();
         return true;
     }
 }
