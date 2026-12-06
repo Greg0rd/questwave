@@ -17,9 +17,10 @@
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="?attr/actionBarSize"
-            android:background="?attr/colorSurfaceContainer"
-            app:titleTextAppearance="@style/TextAppearance.AppCompat.Small" />
+            android:layout_height="72dp"
+            android:background="?attr/colorSurface"
+            android:theme="@style/ThemeOverlay.QP.Toolbar"
+            app:titleTextAppearance="@style/TextAppearance.QP.BarTitle" />
 
     </com.google.android.material.appbar.AppBarLayout>
 

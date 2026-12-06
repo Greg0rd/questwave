@@ -75,7 +75,8 @@ public class StockGamesRecycler extends RecyclerView.Adapter<StockGamesRecycler.
         var card = holder.card;
         if (card == null) return;
         if (selectionChecker.test(data)) {
-            card.setCardBackgroundColor(android.graphics.Color.LTGRAY);
+            card.setCardBackgroundColor(com.google.android.material.color.MaterialColors
+                    .getColor(card , com.google.android.material.R.attr.colorSecondaryContainer));
         } else {
             card.setCardBackgroundColor(holder.defaultCardColor);
         }

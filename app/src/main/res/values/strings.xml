@@ -195,6 +195,9 @@
         <string name="sectionDebugSum">Log, path checks, string executor</string>
         <string name="debugLogTitle">Write a log</string>
         <string name="debugLogSum">Saves a diagnostic log to Downloads/Questwave-logs. Off by default. Needs an app restart.</string>
+        <string name="emptyGamesTitle">No games yet</string>
+        <string name="emptyGamesSum">Tap + to add a game</string>
+        <string name="emptyGamesButton">Add a game</string>
         <!-- Extra section -->
         <string name="extraCatTitle">About</string>
         <string name="aboutTitle">About Questwave</string>

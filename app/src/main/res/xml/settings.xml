@@ -1,208 +1,69 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.preference.PreferenceScreen
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-
+<androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <!-- Hub: every group opens as its own screen -->
-
-    <PreferenceScreen
-        android:icon="@drawable/baseline_palette_24"
-        android:key="screenAppearance"
-        android:summary="@string/sectionAppearanceSum"
-        android:title="@string/appearanceCatTitle">
-
-        <ListPreference
-            android:defaultValue="system"
-            android:entries="@array/themeName"
-            android:entryValues="@array/themeValue"
-            android:key="theme"
-            android:title="@string/themeTitle"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="dynamicColors"
-            android:summary="@string/dynamicColorsSum"
-            android:title="@string/dynamicColorsTitle" />
-        <ListPreference
-            android:defaultValue="ru"
-            android:entries="@array/langName"
-            android:entryValues="@array/langValue"
-            android:icon="@drawable/baseline_language_24"
-            android:key="lang"
-            android:summary="@string/langSum"
-            android:title="@string/langTitle" />
-        <ListPreference
-            android:defaultValue="1000"
-            android:entries="@array/binPrefName"
-            android:entryValues="@array/binPrefValue"
-            android:icon="@drawable/baseline_straighten_24"
-            android:key="binPref"
-            android:summary="@string/binPrefSum"
-            android:title="@string/binPrefTitle" />
-    </PreferenceScreen>
-
-    <PreferenceScreen
-        android:icon="@drawable/baseline_sports_esports_24"
-        android:key="screenGame"
-        android:summary="@string/sectionGameSum"
-        android:title="@string/gameCatTitle">
-
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:icon="@drawable/baseline_music_note_24"
-            android:key="sound"
-            android:title="@string/soundTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:icon="@drawable/baseline_fullscreen_24"
-            android:key="immersiveMode"
-            android:title="@string/immersiveModeTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:icon="@drawable/baseline_move_down_24"
-            android:key="autoscroll"
-            android:title="@string/autoscrollTitle" />
-        <ListPreference
-            android:defaultValue="1/4"
-            android:entries="@array/actsHeight"
-            android:entryValues="@array/actsHeight"
-            android:key="actsHeight"
-            android:title="@string/actsHeightTitle"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="separator"
-            android:title="@string/separatorTitle" />
-    </PreferenceScreen>
-
-    <PreferenceScreen
-        android:icon="@drawable/baseline_format_size_24"
-        android:key="screenText"
-        android:summary="@string/sectionTextSum"
-        android:title="@string/textCatTitle">
-
-        <ListPreference
-            android:defaultValue="0"
-            android:entries="@array/fontName"
-            android:entryValues="@array/fontValue"
-            android:key="typeface"
-            android:title="@string/fontStyleTitle"
-            app:useSimpleSummaryProvider="true" />
-        <ListPreference
-            android:defaultValue="12"
-            android:entries="@array/fontSize"
-            android:entryValues="@array/fontSize"
-            android:key="fontSize"
-            android:title="@string/fontSizeTitle"
-            app:useSimpleSummaryProvider="true" />
-        <CheckBoxPreference
-            android:defaultValue="false"
-            android:key="useGameFont"
-            android:summary="@string/useGameFontSum"
-            android:title="@string/useGameFontTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="useGameTextColor"
-            android:summary="@string/useGameTextColorSum"
-            android:title="@string/useGameTextColorTitle" />
-        <com.jaredrummler.android.colorpicker.ColorPreferenceCompat
-            android:defaultValue="@color/def_text_color"
-            android:key="textColor"
-            android:title="@string/textColorTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="useGameBackgroundColor"
-            android:summary="@string/useGameBackgroundColorSum"
-            android:title="@string/useGameBackgroundColorTitle" />
-        <com.jaredrummler.android.colorpicker.ColorPreferenceCompat
-            android:defaultValue="@color/def_back_color"
-            android:key="backColor"
-            android:title="@string/backColorTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="useGameLinkColor"
-            android:summary="@string/useGameLinkColorSum"
-            android:title="@string/useGameLinkColorTitle" />
-        <com.jaredrummler.android.colorpicker.ColorPreferenceCompat
-            android:defaultValue="@color/def_link_color"
-            android:key="linkColor"
-            android:title="@string/linkColorTitle" />
-    </PreferenceScreen>
-
-    <PreferenceScreen
-        android:icon="@drawable/baseline_image_24"
-        android:key="screenImages"
-        android:summary="@string/sectionImagesSum"
-        android:title="@string/imageCatTitle">
-
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="autoWidth"
-            android:summary="@string/autoWidthSum"
-            android:title="@string/autoWidthTitle" />
-        <EditTextPreference
-            android:defaultValue="400"
-            android:key="customWidth"
-            android:selectAllOnFocus="true"
-            android:singleLine="true"
-            android:title="@string/customWidthTitle"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="true"
-            android:key="autoHeight"
-            android:summary="@string/autoHeightSum"
-            android:title="@string/autoHeightTitle" />
-        <EditTextPreference
-            android:defaultValue="400"
-            android:key="customHeight"
-            android:selectAllOnFocus="true"
-            android:singleLine="true"
-            android:title="@string/customHeightTitle"
-            app:useSimpleSummaryProvider="true" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="fullScreenImage"
-            android:summary="@string/fullScreenImageSum"
-            android:title="@string/fullScreenImageTitle" />
-    </PreferenceScreen>
-
-    <PreferenceScreen
-        android:icon="@drawable/baseline_bug_report_24"
-        android:key="screenDebug"
-        android:summary="@string/sectionDebugSum"
-        android:title="@string/debugCatTitle">
-
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="debugLog"
-            android:summary="@string/debugLogSum"
-            android:title="@string/debugLogTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="debugImage"
-            android:summary="@string/imageDebugSum"
-            android:title="@string/imageDebugTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="debugMusic"
-            android:summary="@string/musicDebugSum"
-            android:title="@string/musicDebugTitle" />
-        <SwitchPreferenceCompat
-            android:defaultValue="false"
-            android:key="execString"
-            android:title="@string/execStringTitle" />
-    </PreferenceScreen>
-
-    <PreferenceScreen
-        android:icon="@drawable/baseline_info_24"
-        android:key="screenAbout"
-        android:title="@string/extraCatTitle">
-
-        <Preference
-            android:key="showAbout"
-            android:title="@string/aboutTitle" />
-        <Preference
-            android:key="showVersion" />
-    </PreferenceScreen>
-
+    <PreferenceCategory>
+        <PreferenceScreen android:icon="@drawable/baseline_palette_24" android:key="screenAppearance" android:summary="@string/sectionAppearanceSum" android:title="@string/appearanceCatTitle">
+            <PreferenceCategory>
+                <ListPreference android:defaultValue="system" android:entries="@array/themeName" android:entryValues="@array/themeValue" android:icon="@drawable/baseline_palette_24" android:key="theme" android:title="@string/themeTitle" app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat android:defaultValue="false" android:key="dynamicColors" android:summary="@string/dynamicColorsSum" android:title="@string/dynamicColorsTitle"/>
+            </PreferenceCategory>
+            <PreferenceCategory>
+                <ListPreference android:defaultValue="ru" android:entries="@array/langName" android:entryValues="@array/langValue" android:icon="@drawable/baseline_language_24" android:key="lang" android:summary="@string/langSum" android:title="@string/langTitle"/>
+                <ListPreference android:defaultValue="1000" android:entries="@array/binPrefName" android:entryValues="@array/binPrefValue" android:icon="@drawable/baseline_straighten_24" android:key="binPref" android:summary="@string/binPrefSum" android:title="@string/binPrefTitle"/>
+            </PreferenceCategory>
+        </PreferenceScreen>
+        <PreferenceScreen android:icon="@drawable/baseline_sports_esports_24" android:key="screenGame" android:summary="@string/sectionGameSum" android:title="@string/gameCatTitle">
+            <PreferenceCategory>
+                <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/baseline_music_note_24" android:key="sound" android:title="@string/soundTitle"/>
+                <SwitchPreferenceCompat android:defaultValue="true" android:icon="@drawable/baseline_fullscreen_24" android:key="immersiveMode" android:title="@string/immersiveModeTitle"/>
+                <SwitchPreferenceCompat android:defaultValue="false" android:icon="@drawable/baseline_move_down_24" android:key="autoscroll" android:title="@string/autoscrollTitle"/>
+                <ListPreference android:defaultValue="1/4" android:entries="@array/actsHeight" android:entryValues="@array/actsHeight" android:key="actsHeight" android:title="@string/actsHeightTitle" app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat android:defaultValue="false" android:key="separator" android:title="@string/separatorTitle"/>
+            </PreferenceCategory>
+        </PreferenceScreen>
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <PreferenceScreen android:icon="@drawable/baseline_format_size_24" android:key="screenText" android:summary="@string/sectionTextSum" android:title="@string/textCatTitle">
+            <PreferenceCategory>
+                <ListPreference android:defaultValue="0" android:entries="@array/fontName" android:entryValues="@array/fontValue" android:key="typeface" android:title="@string/fontStyleTitle" app:useSimpleSummaryProvider="true"/>
+                <ListPreference android:defaultValue="12" android:entries="@array/fontSize" android:entryValues="@array/fontSize" android:key="fontSize" android:title="@string/fontSizeTitle" app:useSimpleSummaryProvider="true"/>
+                <CheckBoxPreference android:defaultValue="false" android:key="useGameFont" android:summary="@string/useGameFontSum" android:title="@string/useGameFontTitle"/>
+            </PreferenceCategory>
+            <PreferenceCategory>
+                <SwitchPreferenceCompat android:defaultValue="true" android:key="useGameTextColor" android:summary="@string/useGameTextColorSum" android:title="@string/useGameTextColorTitle"/>
+                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:defaultValue="@color/def_text_color" android:key="textColor" android:title="@string/textColorTitle"/>
+                <SwitchPreferenceCompat android:defaultValue="true" android:key="useGameBackgroundColor" android:summary="@string/useGameBackgroundColorSum" android:title="@string/useGameBackgroundColorTitle"/>
+                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:defaultValue="@color/def_back_color" android:key="backColor" android:title="@string/backColorTitle"/>
+                <SwitchPreferenceCompat android:defaultValue="true" android:key="useGameLinkColor" android:summary="@string/useGameLinkColorSum" android:title="@string/useGameLinkColorTitle"/>
+                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:defaultValue="@color/def_link_color" android:key="linkColor" android:title="@string/linkColorTitle"/>
+            </PreferenceCategory>
+        </PreferenceScreen>
+        <PreferenceScreen android:icon="@drawable/baseline_image_24" android:key="screenImages" android:summary="@string/sectionImagesSum" android:title="@string/imageCatTitle">
+            <PreferenceCategory>
+                <SwitchPreferenceCompat android:defaultValue="true" android:key="autoWidth" android:summary="@string/autoWidthSum" android:title="@string/autoWidthTitle"/>
+                <EditTextPreference android:defaultValue="400" android:key="customWidth" android:selectAllOnFocus="true" android:singleLine="true" android:title="@string/customWidthTitle" app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat android:defaultValue="true" android:key="autoHeight" android:summary="@string/autoHeightSum" android:title="@string/autoHeightTitle"/>
+                <EditTextPreference android:defaultValue="400" android:key="customHeight" android:selectAllOnFocus="true" android:singleLine="true" android:title="@string/customHeightTitle" app:useSimpleSummaryProvider="true"/>
+                <SwitchPreferenceCompat android:defaultValue="false" android:key="fullScreenImage" android:summary="@string/fullScreenImageSum" android:title="@string/fullScreenImageTitle"/>
+            </PreferenceCategory>
+        </PreferenceScreen>
+    </PreferenceCategory>
+    <PreferenceCategory>
+        <PreferenceScreen android:icon="@drawable/baseline_bug_report_24" android:key="screenDebug" android:summary="@string/sectionDebugSum" android:title="@string/debugCatTitle">
+            <PreferenceCategory>
+                <SwitchPreferenceCompat android:defaultValue="false" android:key="debugLog" android:summary="@string/debugLogSum" android:title="@string/debugLogTitle"/>
+            </PreferenceCategory>
+            <PreferenceCategory>
+                <SwitchPreferenceCompat android:defaultValue="false" android:key="debugImage" android:summary="@string/imageDebugSum" android:title="@string/imageDebugTitle"/>
+                <SwitchPreferenceCompat android:defaultValue="false" android:key="debugMusic" android:summary="@string/musicDebugSum" android:title="@string/musicDebugTitle"/>
+                <SwitchPreferenceCompat android:defaultValue="false" android:key="execString" android:title="@string/execStringTitle"/>
+            </PreferenceCategory>
+        </PreferenceScreen>
+        <PreferenceScreen android:icon="@drawable/baseline_info_24" android:key="screenAbout" android:title="@string/extraCatTitle">
+            <PreferenceCategory>
+                <Preference android:key="showAbout" android:title="@string/aboutTitle"/>
+                <Preference android:key="showVersion"/>
+            </PreferenceCategory>
+        </PreferenceScreen>
+    </PreferenceCategory>
 </androidx.preference.PreferenceScreen>

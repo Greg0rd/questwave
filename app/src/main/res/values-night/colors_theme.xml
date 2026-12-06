@@ -1,39 +1,39 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Questwave colour roles (Material 3). Tonal palettes are derived from the brand navy/turquoise:
-     primary hue 192, secondary 225, tertiary 285, neutral 235. Dark scheme. -->
+<!-- Questwave colour roles (Material 3), dark scheme. Tonal palettes: primary hue 287 (blue),
+     secondary 285, tertiary 205 (teal), neutral 285. Generated, do not edit by hand. -->
 <resources>
-    <color name="md_theme_primary">#02DDD7</color>
-    <color name="md_theme_onPrimary">#013735</color>
-    <color name="md_theme_primaryContainer">#01504D</color>
-    <color name="md_theme_onPrimaryContainer">#37FBF4</color>
-    <color name="md_theme_secondary">#A7CDD8</color>
-    <color name="md_theme_onSecondary">#0E353E</color>
-    <color name="md_theme_secondaryContainer">#274C56</color>
-    <color name="md_theme_onSecondaryContainer">#C2E9F5</color>
-    <color name="md_theme_tertiary">#B6C4FF</color>
-    <color name="md_theme_onTertiary">#142F5E</color>
-    <color name="md_theme_tertiaryContainer">#314577</color>
-    <color name="md_theme_onTertiaryContainer">#DCE1FF</color>
+    <color name="md_theme_primary">#B9C3FE</color>
+    <color name="md_theme_onPrimary">#002E69</color>
+    <color name="md_theme_primaryContainer">#014493</color>
+    <color name="md_theme_onPrimaryContainer">#DDE1FF</color>
+    <color name="md_theme_secondary">#C1C5DF</color>
+    <color name="md_theme_onSecondary">#2A3044</color>
+    <color name="md_theme_secondaryContainer">#41465C</color>
+    <color name="md_theme_onSecondaryContainer">#DDE1FC</color>
+    <color name="md_theme_tertiary">#72D6DD</color>
+    <color name="md_theme_onTertiary">#02363A</color>
+    <color name="md_theme_tertiaryContainer">#034F54</color>
+    <color name="md_theme_onTertiaryContainer">#8FF2FA</color>
     <color name="md_theme_error">#FFB4AB</color>
     <color name="md_theme_onError">#690005</color>
     <color name="md_theme_errorContainer">#93000A</color>
     <color name="md_theme_onErrorContainer">#FFDAD6</color>
-    <color name="md_theme_background">#0F1416</color>
-    <color name="md_theme_onBackground">#DEE3E6</color>
-    <color name="md_theme_surface">#0F1416</color>
-    <color name="md_theme_onSurface">#DEE3E6</color>
-    <color name="md_theme_surfaceVariant">#3C494E</color>
-    <color name="md_theme_onSurfaceVariant">#BBC9CF</color>
-    <color name="md_theme_outline">#859399</color>
-    <color name="md_theme_outlineVariant">#3C494E</color>
-    <color name="md_theme_inverseSurface">#DEE3E6</color>
-    <color name="md_theme_inverseOnSurface">#2C3133</color>
-    <color name="md_theme_inversePrimary">#046A66</color>
-    <color name="md_theme_surfaceDim">#0F1416</color>
-    <color name="md_theme_surfaceBright">#353A3C</color>
-    <color name="md_theme_surfaceContainerLowest">#090F12</color>
-    <color name="md_theme_surfaceContainerLow">#181C1E</color>
-    <color name="md_theme_surfaceContainer">#1C2022</color>
-    <color name="md_theme_surfaceContainerHigh">#262B2D</color>
-    <color name="md_theme_surfaceContainerHighest">#313538</color>
+    <color name="md_theme_background">#131317</color>
+    <color name="md_theme_onBackground">#E1E2E7</color>
+    <color name="md_theme_surface">#131317</color>
+    <color name="md_theme_onSurface">#E1E2E7</color>
+    <color name="md_theme_surfaceVariant">#454650</color>
+    <color name="md_theme_onSurfaceVariant">#C4C6D1</color>
+    <color name="md_theme_outline">#8E909B</color>
+    <color name="md_theme_outlineVariant">#454650</color>
+    <color name="md_theme_inverseSurface">#E1E2E7</color>
+    <color name="md_theme_inverseOnSurface">#303034</color>
+    <color name="md_theme_inversePrimary">#295BB5</color>
+    <color name="md_theme_surfaceDim">#131317</color>
+    <color name="md_theme_surfaceBright">#38393D</color>
+    <color name="md_theme_surfaceContainerLowest">#0D0E12</color>
+    <color name="md_theme_surfaceContainerLow">#1B1B1F</color>
+    <color name="md_theme_surfaceContainer">#1F1F23</color>
+    <color name="md_theme_surfaceContainerHigh">#292A2D</color>
+    <color name="md_theme_surfaceContainerHighest">#343438</color>
 </resources>

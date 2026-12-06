@@ -1,14 +1,27 @@
 package com.questwave.player.ui.settings;
 
 import android.content.SharedPreferences;
+import android.content.res.ColorStateList;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.RippleDrawable;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.ImageView;
 import android.os.Bundle;
 import android.webkit.WebView;
 import android.widget.LinearLayout;
 
 import androidx.lifecycle.ViewModelProvider;
 import androidx.preference.Preference;
+import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceGroup;
+import androidx.preference.PreferenceGroupAdapter;
+import androidx.preference.PreferenceScreen;
+import androidx.preference.PreferenceViewHolder;
+import androidx.recyclerview.widget.RecyclerView;
 
+import com.google.android.material.color.MaterialColors;
 import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
@@ -24,6 +37,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.settings, rootKey);
+        unreserveIconSpace(getPreferenceScreen());
         // The hub is titled "Settings", every nested section by its own name.
         var screenTitle = rootKey == null ? null : getPreferenceScreen().getTitle();
         requireActivity().setTitle(screenTitle != null ? screenTitle : getString(R.string.settingsTitle));
@@ -112,6 +126,121 @@ public class SettingsFragment extends PreferenceFragmentCompat
         var aboutPref = findPreference("showAbout");
         if (aboutPref != null)
             aboutPref.setOnPreferenceClickListener(listener);
+    }
+
+
+    @Override
+    public void onViewCreated(@androidx.annotation.NonNull View view ,
+                              @androidx.annotation.Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view , savedInstanceState);
+        // The rows are drawn as rounded cards of their own, no divider lines between them.
+        setDivider(null);
+        setDividerHeight(0);
+        var list = getListView();
+        list.setClipToPadding(false);
+        float d = getResources().getDisplayMetrics().density;
+        list.setPadding(0 , (int) (8 * d) , 0 , (int) (32 * d));
+    }
+
+    private static void unreserveIconSpace(PreferenceGroup group) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            var child = group.getPreference(i);
+            child.setIconSpaceReserved(false);
+            if (child instanceof PreferenceGroup inner && !(child instanceof PreferenceScreen)) {
+                unreserveIconSpace(inner);
+            }
+        }
+    }
+
+    /**
+     * Segmented list: every group of preferences is a card with big outer and small inner
+     * corners; icons sit in coloured rounded tiles.
+     */
+    @Override
+    protected RecyclerView.Adapter onCreateAdapter(PreferenceScreen screen) {
+        return new PreferenceGroupAdapter(screen) {
+            @Override
+            public void onBindViewHolder(PreferenceViewHolder holder , int position) {
+                super.onBindViewHolder(holder , position);
+                var pref = getItem(position);
+                if (pref == null || pref instanceof PreferenceCategory) return;
+                var prev = position > 0 ? getItem(position - 1) : null;
+                var next = position + 1 < getItemCount() ? getItem(position + 1) : null;
+                boolean first = prev == null || prev.getParent() != pref.getParent();
+                boolean last = next == null || next.getParent() != pref.getParent();
+                styleRow(holder , pref , first , last , position);
+            }
+        };
+    }
+
+    private void styleRow(PreferenceViewHolder holder , Preference pref ,
+                          boolean first , boolean last , int position) {
+        var view = holder.itemView;
+        float d = view.getResources().getDisplayMetrics().density;
+        float outer = 28 * d;
+        float inner = 6 * d;
+        float top = first ? outer : inner;
+        float bottom = last ? outer : inner;
+        float[] radii = {top , top , top , top , bottom , bottom , bottom , bottom};
+
+        int fill = MaterialColors.getColor(view , com.google.android.material.R.attr.colorSurfaceContainer);
+        int ripple = MaterialColors.getColor(view , androidx.appcompat.R.attr.colorControlHighlight);
+        var shape = new GradientDrawable();
+        shape.setColor(fill);
+        shape.setCornerRadii(radii);
+        var mask = new GradientDrawable();
+        mask.setColor(0xFFFFFFFF);
+        mask.setCornerRadii(radii);
+        view.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple) , shape , mask));
+
+        if (view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
+            lp.setMargins((int) (16 * d) , (int) (2 * d) ,
+                    (int) (16 * d) , 0);
+            view.setLayoutParams(lp);
+        }
+
+        var icon = holder.findViewById(android.R.id.icon);
+        if (icon instanceof ImageView image) {
+            if (pref.getIcon() == null) {
+                image.setBackground(null);
+                image.setImageTintList(null);
+                image.setPadding(0 , 0 , 0 , 0);
+            } else {
+                int[] roles = tileRoles(pref.getKey() , position);
+                var tile = new GradientDrawable();
+                tile.setColor(MaterialColors.getColor(view , roles[0]));
+                tile.setCornerRadius(16 * d);
+                image.setBackground(tile);
+                image.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(view , roles[1])));
+                int pad = (int) (12 * d);
+                image.setPadding(pad , pad , pad , pad);
+            }
+        }
+    }
+
+    /** Tile colour (container, content) for a row, by section key or by position. */
+    private static int[] tileRoles(String key , int position) {
+        if ("screenGame".equals(key)) return roles(2);
+        if ("screenText".equals(key)) return roles(1);
+        if ("screenDebug".equals(key)) return roles(3);
+        if ("screenAbout".equals(key)) return roles(4);
+        if (key != null && key.startsWith("screen")) return roles(0);
+        return roles(Math.floorMod(position , 4));
+    }
+
+    private static int[] roles(int n) {
+        return switch (n) {
+            case 1 -> new int[]{com.google.android.material.R.attr.colorSecondaryContainer ,
+                    com.google.android.material.R.attr.colorOnSecondaryContainer};
+            case 2 -> new int[]{com.google.android.material.R.attr.colorTertiaryContainer ,
+                    com.google.android.material.R.attr.colorOnTertiaryContainer};
+            case 3 -> new int[]{com.google.android.material.R.attr.colorErrorContainer ,
+                    com.google.android.material.R.attr.colorOnErrorContainer};
+            case 4 -> new int[]{com.google.android.material.R.attr.colorSurfaceVariant ,
+                    com.google.android.material.R.attr.colorOnSurfaceVariant};
+            default -> new int[]{com.google.android.material.R.attr.colorPrimaryContainer ,
+                    com.google.android.material.R.attr.colorOnPrimaryContainer};
+        };
     }
 
     private static String hex(int color) {

@@ -195,6 +195,9 @@
         <string name="sectionDebugSum">Журнал, проверка путей, исполнитель строк</string>
         <string name="debugLogTitle">Вести журнал</string>
         <string name="debugLogSum">Сохраняет диагностический журнал в Downloads/Questwave-logs. По умолчанию выключено. Нужен перезапуск приложения.</string>
+        <string name="emptyGamesTitle">Игр пока нет</string>
+        <string name="emptyGamesSum">Нажмите +, чтобы добавить игру</string>
+        <string name="emptyGamesButton">Добавить игру</string>
         <!-- Extra section -->
         <string name="extraCatTitle">О приложении</string>
         <string name="aboutTitle">Рћ Questwave</string>

@@ -16,21 +16,30 @@
         android:layout_height="match_parent"
         android:orientation="vertical">
 
-        <androidx.constraintlayout.widget.ConstraintLayout
+        <com.google.android.material.card.MaterialCardView
             android:id="@+id/constraintLayout"
-            android:layout_width="match_parent"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginEnd="16dp"
+            app:cardBackgroundColor="?attr/colorSurfaceContainer"
+            app:cardCornerRadius="28dp"
+            app:cardElevation="0dp"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent">
+            app:layout_constraintTop_toTopOf="parent"
+            app:strokeWidth="0dp">
+
+        <androidx.constraintlayout.widget.ConstraintLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:padding="16dp">
 
             <com.google.android.material.imageview.ShapeableImageView
                 android:id="@+id/gameIconIV"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:layout_marginStart="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_width="72dp"
+                android:layout_height="72dp"
                 app:imageUrl="@{viewModel.tempGameData.icon}"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toStartOf="parent"
@@ -45,7 +54,9 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginEnd="16dp"
                 android:text="@{viewModel.tempGameData.title}"
-                android:textSize="24sp"
+                android:textColor="?attr/colorOnSurface"
+                android:textSize="28sp"
+                android:textStyle="bold"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@+id/gameIconIV"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -58,6 +69,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
                 android:text="@{viewModel.getGameAuthor()}"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintStart_toEndOf="@+id/gameIconIV"
@@ -71,18 +83,22 @@
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="8dp"
                 android:text="@{viewModel.getGamePortBy()}"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="parent"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintTop_toBottomOf="@+id/gameTitleTV" />
 
         </androidx.constraintlayout.widget.ConstraintLayout>
+        </com.google.android.material.card.MaterialCardView>
 
         <LinearLayout
             android:id="@+id/tableLayout"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="24dp"
+            android:layout_marginEnd="16dp"
             android:visibility="@{viewModel.isGameInstalled() || viewModel.isGamePossiblyDownload ? View.VISIBLE : View.GONE}"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
@@ -94,6 +110,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="0.5"
                 android:text="@{viewModel.getGameSize()}"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
 
             <TextView
@@ -102,6 +119,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="0.5"
                 android:text="@{viewModel.getGameType()}"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
 
             <TextView
@@ -110,6 +128,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="0.5"
                 android:text="@{viewModel.getGameVersion()}"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
         </LinearLayout>
 
@@ -117,7 +136,9 @@
             android:id="@+id/linearLayout3"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="24dp"
+            android:layout_marginEnd="16dp"
             android:orientation="horizontal"
             android:visibility="@{viewModel.isGameInstalled() ? View.VISIBLE : View.GONE}"
             app:layout_constraintEnd_toEndOf="parent"
@@ -126,40 +147,47 @@
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/editButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                style="@style/Widget.Material3.Button.TonalButton.Icon"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/editButton"
-                android:textColor="@color/def_back_color"
-                app:cornerRadius="10dp" />
+                app:icon="@drawable/baseline_edit_24" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/playButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                style="@style/Widget.Material3.Button.Icon"
+                android:layout_width="0dp"
+                android:layout_height="56dp"
+                android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:text="@string/play"
-                android:textColor="@color/def_back_color"
-                app:cornerRadius="10dp" />
+                app:icon="@drawable/baseline_play_arrow_24" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/downloadButton"
+            style="@style/Widget.Material3.Button.Icon"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="56dp"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="24dp"
+            android:layout_marginEnd="16dp"
+            app:icon="@drawable/baseline_download_24"
             android:visibility="@{viewModel.isGamePossiblyDownload ? View.VISIBLE : View.GONE}"
             android:text="@string/downloadButton"
-            android:textColor="@color/def_back_color"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@+id/linearLayout3" />
 
         <LinearLayout
             android:id="@+id/linearLayout5"
-            android:layout_width="409dp"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
             android:layout_marginTop="24dp"
+            android:layout_marginEnd="16dp"
             android:orientation="horizontal"
             android:visibility="@{viewModel.hasRemoteUrl ? View.VISIBLE : View.GONE}"
             app:layout_constraintEnd_toEndOf="parent"
@@ -172,6 +200,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="0.5"
                 android:text="@{viewModel.getGamePubData}"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
 
             <TextView
@@ -180,6 +209,7 @@
                 android:layout_height="wrap_content"
                 android:layout_weight="0.5"
                 android:text="@{viewModel.getGameModData}"
+                android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
         </LinearLayout>
 

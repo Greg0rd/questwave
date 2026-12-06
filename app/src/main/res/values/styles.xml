@@ -13,9 +13,13 @@
     <style name="Base.Theme.QP.Translucent" parent="Theme.Material3Expressive.DayNight">
         <item name="windowActionBar">true</item>
         <item name="actionBarStyle">@style/Widget.QP.ActionBar</item>
-        <!-- The system bars continue the screen: the status bar has the colour of the top bar,
+        <item name="actionBarTheme">@style/ThemeOverlay.QP.Toolbar</item>
+        <item name="homeAsUpIndicator">@drawable/ic_back_round</item>
+        <item name="actionButtonStyle">@style/Widget.QP.ActionButton</item>
+        <item name="actionOverflowButtonStyle">@style/Widget.QP.ActionButton.Overflow</item>
+        <!-- The system bars continue the screen: the status bar has the colour of the top bar (the surface),
              the navigation (gesture) bar the colour of the surface under the content. -->
-        <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
+        <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
         <item name="colorPrimary">@color/md_theme_primary</item>
@@ -62,13 +66,39 @@
         <!-- The game screen has a bottom navigation bar of this colour. -->
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
     </style>
+    <!-- Top bar: the colour of the screen, a big bold title, round tonal buttons. -->
     <style name="Widget.QP.ActionBar" parent="Widget.Material3.ActionBar.Solid">
-        <item name="background">?attr/colorSurfaceContainer</item>
-        <item name="backgroundStacked">?attr/colorSurfaceContainer</item>
-        <item name="backgroundSplit">?attr/colorSurfaceContainer</item>
+        <item name="background">?attr/colorSurface</item>
+        <item name="backgroundStacked">?attr/colorSurface</item>
+        <item name="backgroundSplit">?attr/colorSurface</item>
+        <item name="height">72dp</item>
+        <item name="titleTextStyle">@style/TextAppearance.QP.BarTitle</item>
+        <item name="elevation">0dp</item>
+    </style>
+    <style name="TextAppearance.QP.BarTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
+        <item name="android:textSize">28sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
+    </style>
+    <style name="ThemeOverlay.QP.Toolbar" parent="">
+        <item name="colorControlNormal">?attr/colorOnSecondaryContainer</item>
+        <item name="actionButtonStyle">@style/Widget.QP.ActionButton</item>
+        <item name="actionOverflowButtonStyle">@style/Widget.QP.ActionButton.Overflow</item>
+    </style>
+    <style name="Widget.QP.ActionButton" parent="Widget.AppCompat.ActionButton">
+        <item name="android:background">@drawable/bg_icon_button</item>
+        <item name="android:minWidth">56dp</item>
+    </style>
+    <style name="Widget.QP.ActionButton.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
+        <item name="android:background">@drawable/bg_icon_button</item>
+        <item name="android:minWidth">56dp</item>
+    </style>
+    <style name="ShapeAppearanceOverlay.QP.Fab" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">24dp</item>
     </style>
     <style name="roundedImageView" parent="">
         <item name="cornerFamily">rounded</item>
-        <item name="cornerSize">8dp</item>
+        <item name="cornerSize">16dp</item>
     </style>
 </resources>
