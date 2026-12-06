@@ -73,6 +73,20 @@ public final class ThemeUtil {
         return context.createConfigurationContext(configuration).getColor(colorRes);
     }
 
+    /**
+     * Applies dynamic colours to one screen again. A screen that sets its theme itself after it
+     * was created (the splash screen does) loses the colours that were applied before.
+     */
+    public static void applyDynamicColors(@NonNull Activity activity) {
+        DynamicColors.applyToActivityIfAvailable(activity, dynamicColorsOptions());
+    }
+
+    private static DynamicColorsOptions dynamicColorsOptions() {
+        return new DynamicColorsOptions.Builder()
+                .setPrecondition((activity, theme) -> isDynamicColorsEnabled(activity))
+                .build();
+    }
+
     /** Called when something changes how every screen has to be drawn. */
     public static void requestRecreate() {
         epoch++;
@@ -84,10 +98,7 @@ public final class ThemeUtil {
      */
     public static void install(@NonNull Application application) {
         applySavedNightMode(application);
-        DynamicColors.applyToActivitiesIfAvailable(application,
-                new DynamicColorsOptions.Builder()
-                        .setPrecondition((activity, theme) -> isDynamicColorsEnabled(activity))
-                        .build());
+        DynamicColors.applyToActivitiesIfAvailable(application, dynamicColorsOptions());
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             private final Map<Activity, Integer> seen = new WeakHashMap<>();
 

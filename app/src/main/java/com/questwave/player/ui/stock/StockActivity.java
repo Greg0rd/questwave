@@ -20,6 +20,7 @@ import android.provider.Settings;
 import android.util.Log;
 
 import com.questwave.player.helpers.diagnostics.QuestLog;
+import com.questwave.player.helpers.utils.ThemeUtil;
 import android.view.KeyEvent;
 import android.view.Menu;
 import android.view.MenuItem;
@@ -90,6 +91,8 @@ public class StockActivity extends AppCompatActivity implements
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
+        // The splash screen sets the theme again and drops the dynamic colours: put them back.
+        ThemeUtil.applyDynamicColors(this);
         super.onCreate(savedInstanceState);
 
         activityStockBinding = ActivityStockBinding.inflate(getLayoutInflater());
@@ -175,7 +178,7 @@ public class StockActivity extends AppCompatActivity implements
         Log.i(TAG,"Stock Activity created");
 
         setContentView(activityStockBinding.getRoot());
-        if (BuildConfig.DEBUG) {
+        if (QuestLog.isFull()) {
             showCrashReportIfAny();
         }
 

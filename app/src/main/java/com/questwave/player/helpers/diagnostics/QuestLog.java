@@ -22,6 +22,7 @@ import android.provider.MediaStore;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.preference.PreferenceManager;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
@@ -101,10 +102,28 @@ public final class QuestLog {
 
     // region Public API
 
+    /** Key of the setting "Write a log"; the logger is off unless it is switched on there. */
+    public static final String PREF_ENABLED = "debugLog";
+
+    /** Whether the user switched the log on in the settings (off by default, in every build). */
+    public static boolean isEnabledInSettings(@NonNull Context context) {
+        try {
+            return PreferenceManager.getDefaultSharedPreferences(context)
+                    .getBoolean(PREF_ENABLED, false);
+        } catch (RuntimeException ex) {
+            return false;
+        }
+    }
+
+    /** True when the log is being written in full (the detailed diagnostics check this). */
+    public static boolean isFull() {
+        return fullMode;
+    }
+
     /** Starts the logger. Safe to call more than once. */
     public static synchronized void start(@NonNull Application app) {
         if (started) return;
-        fullMode = BuildConfig.DEBUG;
+        fullMode = isEnabledInSettings(app);
         var media = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
         var context = app.getApplicationContext();
         started = true;
@@ -116,7 +135,7 @@ public final class QuestLog {
         installLifecycleLogging(app);
 
         if (fullMode) {
-            write('I', TAG, header(app, media, "DEBUG (full)"));
+            write('I', TAG, header(app, media, BuildConfig.DEBUG ? "DEBUG (full)" : "RELEASE (log switched on in the settings)"));
             installStrictMode();
             startThread("QuestLog-startup-diag", () -> {
                 logPreviousExitsSafe(app);

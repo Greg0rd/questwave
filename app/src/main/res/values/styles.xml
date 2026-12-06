@@ -12,6 +12,13 @@
     <!-- Material 3 Expressive, light/dark by the app's night mode (setting "Theme"). -->
     <style name="Theme.QP.Translucent" parent="Theme.Material3Expressive.DayNight">
         <item name="windowActionBar">true</item>
+        <item name="actionBarStyle">@style/Widget.QP.ActionBar</item>
+        <!-- The system bars continue the screen: the status bar has the colour of the top bar,
+             the navigation (gesture) bar the colour of the surface under the content. -->
+        <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
+        <item name="android:navigationBarColor">?attr/colorSurface</item>
+        <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
+        <item name="android:windowLightNavigationBar">@bool/is_light_theme</item>
         <item name="colorPrimary">@color/md_theme_primary</item>
         <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
@@ -50,6 +57,13 @@
     <style name="Theme.QP.Translucent.NoActionBar" parent="Theme.QP.Translucent">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
+        <!-- The game screen has a bottom navigation bar of this colour. -->
+        <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
+    </style>
+    <style name="Widget.QP.ActionBar" parent="Widget.Material3.ActionBar.Solid">
+        <item name="background">?attr/colorSurfaceContainer</item>
+        <item name="backgroundStacked">?attr/colorSurfaceContainer</item>
+        <item name="backgroundSplit">?attr/colorSurfaceContainer</item>
     </style>
     <style name="roundedImageView" parent="">
         <item name="cornerFamily">rounded</item>

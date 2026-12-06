@@ -23,8 +23,10 @@ public class SettingsFragment extends PreferenceFragmentCompat
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
-        requireActivity().setTitle(R.string.settingsTitle);
-        addPreferencesFromResource(R.xml.settings);
+        setPreferencesFromResource(R.xml.settings, rootKey);
+        // The hub is titled "Settings", every nested section by its own name.
+        var screenTitle = rootKey == null ? null : getPreferenceScreen().getTitle();
+        requireActivity().setTitle(screenTitle != null ? screenTitle : getString(R.string.settingsTitle));
 
         var viewModel =
                 new ViewModelProvider(requireActivity()).get(SettingsViewModel.class);
@@ -144,6 +146,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
             requireActivity().recreate();
         } else if (Objects.equals(key , "lang")) {
             ViewUtil.showSnackBar(getView(), getString(R.string.closeToApply));
+        } else if (Objects.equals(key , "debugLog")) {
+            ViewUtil.showSnackBar(getView(), getString(R.string.restartToApply));
         } else if (key.equals("binPref")) {
             ViewUtil.showSnackBar(getView(), getString(R.string.settingsEffect));
         }

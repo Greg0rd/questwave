@@ -103,6 +103,7 @@
     <!-- QTopia -->
         <string name="appName">Questwave</string>
     <!-- SettingsFragment -->
+        <string name="restartToApply">Перезапустите приложение, чтобы применить изменение</string>
         <string name="closeToApply">Закройте настройки для применения изменений</string>
         <string name="settingsEffect">Настройки вступят в силу при следующей распаковке игры</string>
         <string name="addFolder">Изменить корневую директорию</string>
@@ -141,7 +142,6 @@
         <string name="themeDark">Тёмная</string>
         <string name="dynamicColorsTitle">Динамические цвета</string>
         <string name="dynamicColorsSum">Брать цвета из обоев (Android 12 и новее)</string>
-        <string name="generalCatTitle">Главное</string>
         <string name="langTitle">Язык</string>
         <string name="langSum">Выберите язык интерфейса</string>
         <string name="binPrefTitle">Двоичные Префиксы</string>
@@ -149,7 +149,7 @@
         <string name="soundTitle">Воспроизводить звук</string>
         <string name="actsHeightTitle">Высота Списка Действий</string>
         <!-- Text section -->
-        <string name="textCatTitle">Настройки отображения текста</string>
+        <string name="textCatTitle">Текст</string>
         <string name="fontStyleTitle">Стиль Шрифта</string>
         <string name="fontSizeTitle">Размер Шрифта</string>
         <string name="useGameFontTitle">Шрифт из Игры</string>
@@ -166,7 +166,7 @@
         <string name="textBackLinkColorSum">Значение по умолчанию -VALUE-</string>
         <string name="extendedName">Questwave -VERSION-</string>
         <!-- Image section -->
-        <string name="imageCatTitle">Настройки отображения картинок</string>
+        <string name="imageCatTitle">Картинки</string>
         <string name="autoWidthTitle">Авто Ширина Изображения</string>
         <string name="autoWidthSum">Использовать автоматически определяемое значение для ширины изображения</string>
         <string name="customWidthTitle">Своё Значение Ширины</string>
@@ -185,8 +185,18 @@
         <string name="musicDebugTitle">Отладчик путей к музыке</string>
         <string name="musicDebugSum">Режим, который включает отображение диалога с ошибкой если путь к музыке указан неверно</string>
         <string name="execStringTitle">Исполнитель строк</string>
+        <!-- Settings hub -->
+        <string name="gameCatTitle">Игра</string>
+        <string name="debugCatTitle">Отладка</string>
+        <string name="sectionAppearanceSum">Тема, цвета, язык, единицы измерения</string>
+        <string name="sectionGameSum">Звук, полноэкранный режим, автопрокрутка, список действий</string>
+        <string name="sectionTextSum">Шрифт, цвета текста, фона и ссылок</string>
+        <string name="sectionImagesSum">Размер и открытие картинок</string>
+        <string name="sectionDebugSum">Журнал, проверка путей, исполнитель строк</string>
+        <string name="debugLogTitle">Вести журнал</string>
+        <string name="debugLogSum">Сохраняет диагностический журнал в Downloads/Questwave-logs. По умолчанию выключено. Нужен перезапуск приложения.</string>
         <!-- Extra section -->
-        <string name="extraCatTitle">Экстра</string>
+        <string name="extraCatTitle">О приложении</string>
         <string name="aboutTitle">Рћ Questwave</string>
     <!-- Menu save and load -->
         <string name="selectSlot">Выберите слот</string>

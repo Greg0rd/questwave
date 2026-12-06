@@ -1,8 +1,10 @@
-# Diagnostic log (debug builds only)
+# Diagnostic log
 
-`QuestLog` writes a detailed log of what happens inside the player. It exists only in
-debug builds (`BuildConfig.DEBUG`); the release build does not start it. Nothing is
-sent anywhere: the files stay on the device until you copy them yourself.
+`QuestLog` writes a detailed log of what happens inside the player. It is **off by
+default in every build, release included**. Turn it on in
+**Settings → Debug → Write a log** and restart the app (the log starts together with the
+app). Nothing is sent anywhere: the files stay on the device until you copy them
+yourself.
 
 ## Where the files are
 
@@ -44,5 +46,5 @@ path the file is `questwave-log.txt` with `.1` ... `.3` as older parts.
   `PreviousExit` (Android 12 and newer).
 * The log contains game titles, folder names and the text the game prints. Look at it
   before you send it to somebody.
-* The debug build is slightly heavier (a logcat reader, a main thread ticker every
-  100 ms, StrictMode). The release build is not affected.
+* With the log switched on the app is slightly heavier (a logcat reader, a main thread
+  ticker every 100 ms, StrictMode). With the switch off nothing of this runs.

@@ -7,11 +7,14 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.PreferenceScreen;
 
 import com.questwave.player.R;
 
 
-public class SettingsActivity extends AppCompatActivity {
+public class SettingsActivity extends AppCompatActivity
+        implements PreferenceFragmentCompat.OnPreferenceStartScreenCallback {
 
     private NavController navController;
 
@@ -35,14 +38,23 @@ public class SettingsActivity extends AppCompatActivity {
                 .get(SettingsViewModel.class);
         settingsViewModel.settingsActivityObservableField.set(this);
 
-        if (savedInstanceState == null) {
-            navController.navigate(R.id.settingsFragment);
-        }
+    }
+
+    /** Opens a nested settings section as a new screen on top of the hub. */
+    @Override
+    public boolean onPreferenceStartScreen(@androidx.annotation.NonNull PreferenceFragmentCompat caller,
+                                           @androidx.annotation.NonNull PreferenceScreen pref) {
+        var args = new Bundle();
+        args.putString(PreferenceFragmentCompat.ARG_PREFERENCE_ROOT, pref.getKey());
+        navController.navigate(R.id.settingsFragment, args);
+        return true;
     }
 
     @Override
     public boolean onSupportNavigateUp() {
-        finish();
+        if (navController == null || !navController.navigateUp()) {
+            finish();
+        }
         return true;
     }
 }

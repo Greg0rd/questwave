@@ -51,7 +51,8 @@ public class QuestwaveApplication extends Application {
         super.onCreate();
         applySavedAppLanguage();
         ThemeUtil.install(this);
-        if (BuildConfig.DEBUG) {
+        // The log is off by default in every build; the setting "Write a log" turns it on.
+        if (QuestLog.isEnabledInSettings(this)) {
             CrashReport.install(this);
             QuestLog.start(this);
         }

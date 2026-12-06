@@ -13,7 +13,6 @@ import android.webkit.WebView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
-import com.questwave.player.BuildConfig;
 import com.questwave.player.R;
 
 import java.io.File;
@@ -93,7 +92,7 @@ public final class WebDiagnostics {
 
     /** Called once for every game WebView, after its settings are set. */
     public static void attach(@NonNull WebView view) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         logEnvironmentOnce();
         var label = label(view);
         var bridge = new Bridge(label);
@@ -166,7 +165,7 @@ public final class WebDiagnostics {
     // region page callbacks
 
     public static void pageStarted(@NonNull WebView view, @Nullable String url) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         var bridge = bridgeOf(view);
         if (bridge != null) {
             bridge.reset();
@@ -176,7 +175,7 @@ public final class WebDiagnostics {
     }
 
     public static void pageFinished(@NonNull WebView view, @Nullable String url) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         var bridge = bridgeOf(view);
         if (bridge != null) bridge.finishedAt = SystemClock.elapsedRealtime();
         view.evaluateJavascript(SCRIPT, null);
@@ -184,7 +183,7 @@ public final class WebDiagnostics {
 
     /** One line per page: how long the load and the first frame took. */
     public static void pageVisible(@NonNull WebView view, @Nullable String url) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         var bridge = bridgeOf(view);
         var now = SystemClock.elapsedRealtime();
         if (bridge == null || bridge.startedAt == 0) {
@@ -199,7 +198,7 @@ public final class WebDiagnostics {
 
     public static void loadError(@NonNull WebView view, @NonNull WebResourceRequest request,
                                  @NonNull WebResourceError error) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         QuestLog.error(TAG, label(view) + " LOAD ERROR " + error.getErrorCode()
                 + " (" + error.getDescription() + ") for " + tail(request.getUrl().toString())
                 + " mainFrame=" + request.isForMainFrame(), null);
@@ -207,7 +206,7 @@ public final class WebDiagnostics {
 
     public static void httpError(@NonNull WebView view, @NonNull WebResourceRequest request,
                                  @NonNull WebResourceResponse response) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         QuestLog.error(TAG, label(view) + " HTTP ERROR " + response.getStatusCode()
                 + " " + response.getReasonPhrase() + " for " + tail(request.getUrl().toString()),
                 null);
@@ -216,7 +215,7 @@ public final class WebDiagnostics {
     public static void resourceLoading(@NonNull WebView view, @Nullable String url) {
         // The page of the game itself (data:) and game files (file:) are normal; anything
         // else, in particular http(s), means the game text reaches for the network.
-        if (!BuildConfig.DEBUG || url == null || url.startsWith("file:")
+        if (!QuestLog.isFull() || url == null || url.startsWith("file:")
                 || url.startsWith("data:")) return;
         QuestLog.event(TAG, label(view) + " NETWORK: the WebView loads " + tail(url));
     }
@@ -227,7 +226,7 @@ public final class WebDiagnostics {
 
     /** A request that is not for a game file; the WebView handles it by itself. */
     public static void passedThrough(@NonNull WebView view, @NonNull WebResourceRequest request) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         // The text page itself is loaded as data: on every refresh; not worth a line.
         if ("data".equals(request.getUrl().getScheme()) && request.isForMainFrame()) return;
         QuestLog.event(TAG, label(view) + " " + request.getMethod() + " PASSED to the WebView, "
@@ -239,7 +238,7 @@ public final class WebDiagnostics {
     public static void request(@NonNull WebView view, @NonNull WebResourceRequest request,
                                @NonNull Trace trace, @NonNull WebResourceResponse response,
                                long startedAt) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         var ok = "OK".equals(trace.outcome);
         var key = trace.relPath + "|" + trace.outcome;
         var repeats = repeatCount(key);
@@ -316,13 +315,13 @@ public final class WebDiagnostics {
 
     /** The result of resolving the address of a tapped picture. */
     public static void imageTap(@Nullable String src, @NonNull String result) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         QuestLog.event(TAG, "Picture tapped: src=" + tail(src) + " -> " + result);
     }
 
     /** The full-screen picture dialog is about to load this file. */
     public static void imageDialog(@NonNull String path) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         var file = new File(path);
         var name = file.getName();
         var dot = name.lastIndexOf('.');
@@ -344,7 +343,7 @@ public final class WebDiagnostics {
     }
 
     public static void imageDialogResult(@NonNull String path, @Nullable Exception error) {
-        if (!BuildConfig.DEBUG) return;
+        if (!QuestLog.isFull()) return;
         if (error == null) {
             QuestLog.event(TAG, "Picture dialog: loaded " + path);
         } else {

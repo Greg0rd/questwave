@@ -42,7 +42,6 @@ import androidx.preference.PreferenceManager;
 import com.anggrayudi.storage.file.DocumentFileCompat;
 import com.anggrayudi.storage.file.DocumentFileType;
 
-import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.helpers.diagnostics.CrashReport;
@@ -456,7 +455,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         public boolean onRenderProcessGone(WebView view , RenderProcessGoneDetail detail) {
             QuestLog.error("WebView", "Renderer gone, crashed=" + detail.didCrash()
                     + ", priority at exit=" + detail.rendererPriorityAtExit(), null);
-            if (BuildConfig.DEBUG) {
+            if (QuestLog.isFull()) {
                 CrashReport.record(getApplication() ,
                         "WebView renderer gone, crashed=" + detail.didCrash());
             }
@@ -576,7 +575,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                 WebDiagnostics.passedThrough(view , request);
                 return super.shouldInterceptRequest(view , request);
             }
-            var trace = BuildConfig.DEBUG ? new WebDiagnostics.Trace() : null;
+            var trace = QuestLog.isFull() ? new WebDiagnostics.Trace() : null;
             var response = openGameResource(uri.getPath() , trace);
             if (response != null) {
                 if (trace != null) WebDiagnostics.request(view , request , trace , response , startedAt);

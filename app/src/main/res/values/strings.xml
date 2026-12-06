@@ -103,6 +103,7 @@
     <!-- QTopia -->
         <string name="appName">Questwave</string>
     <!-- SettingsFragment -->
+        <string name="restartToApply">Restart the app to apply the change</string>
         <string name="closeToApply">Close settings to apply changes</string>
         <string name="settingsEffect">The setting will take effect the next time you unpack the game</string>
         <string name="addFolder">Change the root directory</string>
@@ -141,7 +142,6 @@
         <string name="themeDark">Dark</string>
         <string name="dynamicColorsTitle">Dynamic colors</string>
         <string name="dynamicColorsSum">Take the colors from the wallpaper (Android 12 and newer)</string>
-        <string name="generalCatTitle">General</string>
         <string name="langTitle">Language</string>
         <string name="langSum">Choose display language</string>
         <string name="binPrefTitle">Binary prefixes</string>
@@ -149,7 +149,7 @@
         <string name="soundTitle">Play sound</string>
         <string name="actsHeightTitle">Actions List Height</string>
         <!-- Text section -->
-        <string name="textCatTitle">Text Display Settings</string>
+        <string name="textCatTitle">Text</string>
         <string name="fontStyleTitle">Font Style</string>
         <string name="fontSizeTitle">Font Size</string>
         <string name="useGameFontTitle">Use Game Font</string>
@@ -166,7 +166,7 @@
         <string name="textBackLinkColorSum">Default value -VALUE-</string>
         <string name="extendedName">Questwave -VERSION-</string>
         <!-- Image section -->
-        <string name="imageCatTitle">Image Display Settings</string>
+        <string name="imageCatTitle">Images</string>
         <string name="autoWidthTitle">Auto Width Image</string>
         <string name="autoWidthSum">Use an auto-detectable value for the width of the image</string>
         <string name="customWidthTitle">Custom Width Image</string>
@@ -185,8 +185,18 @@
         <string name="musicDebugTitle">Music Path Debugger</string>
         <string name="musicDebugSum">A mode that enables the display of an error dialog if the path to the music is incorrect</string>
         <string name="execStringTitle">String executor</string>
+        <!-- Settings hub -->
+        <string name="gameCatTitle">Game</string>
+        <string name="debugCatTitle">Debug</string>
+        <string name="sectionAppearanceSum">Theme, colors, language, units</string>
+        <string name="sectionGameSum">Sound, immersive mode, autoscroll, action list</string>
+        <string name="sectionTextSum">Font, text, background and link colors</string>
+        <string name="sectionImagesSum">Image size and opening</string>
+        <string name="sectionDebugSum">Log, path checks, string executor</string>
+        <string name="debugLogTitle">Write a log</string>
+        <string name="debugLogSum">Saves a diagnostic log to Downloads/Questwave-logs. Off by default. Needs an app restart.</string>
         <!-- Extra section -->
-        <string name="extraCatTitle">Extra</string>
+        <string name="extraCatTitle">About</string>
         <string name="aboutTitle">About Questwave</string>
     <!-- Menu save and load -->
         <string name="selectSlot">Select a slot</string>
