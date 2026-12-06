@@ -197,7 +197,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
             var child = group.getPreference(i);
             if (!child.isVisible()) continue;
             out.add(child);
-            if (child instanceof PreferenceGroup inner && inner.isOnSameScreenAsChildren()) {
+            if (child instanceof PreferenceGroup inner && !(child instanceof PreferenceScreen)) {
                 flatten(inner , out);
             }
         }
