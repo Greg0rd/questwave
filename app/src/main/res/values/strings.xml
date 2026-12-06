@@ -134,6 +134,13 @@
         <string name="deleteGameTitle">Delete game</string>
     <!-- Menu settings fragment -->
         <!-- General section -->
+        <string name="appearanceCatTitle">Appearance</string>
+        <string name="themeTitle">Theme</string>
+        <string name="themeSystem">As in the system</string>
+        <string name="themeLight">Light</string>
+        <string name="themeDark">Dark</string>
+        <string name="dynamicColorsTitle">Dynamic colors</string>
+        <string name="dynamicColorsSum">Take the colors from the wallpaper (Android 12 and newer)</string>
         <string name="generalCatTitle">General</string>
         <string name="langTitle">Language</string>
         <string name="langSum">Choose display language</string>

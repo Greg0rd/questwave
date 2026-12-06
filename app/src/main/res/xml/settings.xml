@@ -4,8 +4,20 @@
     xmlns:app="http://schemas.android.com/apk/res-auto">
 
     <PreferenceCategory
-        android:title="@string/generalCatTitle">
+        android:title="@string/appearanceCatTitle">
 
+        <ListPreference
+            android:defaultValue="system"
+            android:entries="@array/themeName"
+            android:entryValues="@array/themeValue"
+            android:key="theme"
+            android:title="@string/themeTitle"
+            app:useSimpleSummaryProvider="true" />
+        <SwitchPreferenceCompat
+            android:defaultValue="false"
+            android:key="dynamicColors"
+            android:summary="@string/dynamicColorsSum"
+            android:title="@string/dynamicColorsTitle" />
         <ListPreference
             android:defaultValue="ru"
             android:entries="@array/langName"
@@ -14,6 +26,11 @@
             android:icon="@drawable/baseline_language_24"
             android:summary="@string/langSum"
             android:title="@string/langTitle" />
+    </PreferenceCategory>
+
+    <PreferenceCategory
+        android:title="@string/generalCatTitle">
+
         <ListPreference
             android:defaultValue="1000"
             android:entries="@array/binPrefName"

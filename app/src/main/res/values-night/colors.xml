@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Colours of the game text when the game itself sets none, in the dark theme. -->
+    <color name="def_text_color">@color/md_theme_onSurface</color>
+    <color name="def_back_color">@color/md_theme_surfaceContainerLow</color>
+    <color name="def_link_color">@color/md_theme_tertiary</color>
+</resources>

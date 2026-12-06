@@ -12,6 +12,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.ThemeUtil;
 import com.questwave.player.helpers.utils.ViewUtil;
 import com.questwave.player.ui.dialogs.SettingsDialogFrag;
 
@@ -40,20 +41,24 @@ public class SettingsFragment extends PreferenceFragmentCompat
         var textColorPref = findPreference("textColor");
         if (textColorPref != null) {
             textColorPref.setSummary(getString(R.string.textBackLinkColorSum)
-                    .replace("-VALUE-", "#000000"));
+                    .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_text_color))));
             textColorPref.setEnabled(!viewModel.getSettingsController().isUseGameTextColor);
         }
         var backColorPref = findPreference("backColor");
         if (backColorPref != null) {
             backColorPref.setSummary(getString(R.string.textBackLinkColorSum)
-                    .replace("-VALUE-", "#e0e0e0"));
+                    .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_back_color))));
             backColorPref.setEnabled(!viewModel.getSettingsController().isUseGameBackgroundColor);
         }
         var linkColorPref = findPreference("linkColor");
         if (linkColorPref != null) {
             linkColorPref.setSummary(getString(R.string.textBackLinkColorSum)
-                    .replace("-VALUE-", "#0000ff"));
+                    .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_link_color))));
             linkColorPref.setEnabled(!viewModel.getSettingsController().isUseGameLinkColor);
+        }
+        var dynamicPref = findPreference("dynamicColors");
+        if (dynamicPref != null) {
+            dynamicPref.setVisible(android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S);
         }
         var versionPref = findPreference("showVersion");
         if (versionPref != null) {
@@ -107,6 +112,10 @@ public class SettingsFragment extends PreferenceFragmentCompat
             aboutPref.setOnPreferenceClickListener(listener);
     }
 
+    private static String hex(int color) {
+        return String.format(java.util.Locale.ROOT , "#%06x" , color & 0xFFFFFF);
+    }
+
     @Override
     public void onResume() {
         super.onResume();
@@ -127,7 +136,13 @@ public class SettingsFragment extends PreferenceFragmentCompat
 
     @Override
     public void onSharedPreferenceChanged(SharedPreferences sharedPreferences, String key) {
-        if (Objects.equals(key , "lang")) {
+        if (Objects.equals(key , ThemeUtil.KEY_THEME)) {
+            // Changing the night mode recreates the open screens by itself.
+            ThemeUtil.applySavedNightMode(requireContext());
+        } else if (Objects.equals(key , ThemeUtil.KEY_DYNAMIC_COLORS)) {
+            ThemeUtil.requestRecreate();
+            requireActivity().recreate();
+        } else if (Objects.equals(key , "lang")) {
             ViewUtil.showSnackBar(getView(), getString(R.string.closeToApply));
         } else if (key.equals("binPref")) {
             ViewUtil.showSnackBar(getView(), getString(R.string.settingsEffect));

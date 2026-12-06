@@ -134,6 +134,13 @@
         <string name="deleteGameTitle">Удалить игру</string>
     <!-- Menu settings fragment -->
         <!-- General section -->
+        <string name="appearanceCatTitle">Внешний вид</string>
+        <string name="themeTitle">Тема</string>
+        <string name="themeSystem">Как в системе</string>
+        <string name="themeLight">Светлая</string>
+        <string name="themeDark">Тёмная</string>
+        <string name="dynamicColorsTitle">Динамические цвета</string>
+        <string name="dynamicColorsSum">Брать цвета из обоев (Android 12 и новее)</string>
         <string name="generalCatTitle">Главное</string>
         <string name="langTitle">Язык</string>
         <string name="langSum">Выберите язык интерфейса</string>

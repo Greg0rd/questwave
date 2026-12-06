@@ -17,6 +17,7 @@ import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.utils.AppLocaleUtil;
 import com.questwave.player.helpers.utils.Io;
+import com.questwave.player.helpers.utils.ThemeUtil;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.libQP.LibQpProxyImpl;
 import com.questwave.player.model.service.AudioPlayer;
@@ -49,6 +50,7 @@ public class QuestwaveApplication extends Application {
     public void onCreate() {
         super.onCreate();
         applySavedAppLanguage();
+        ThemeUtil.install(this);
         if (BuildConfig.DEBUG) {
             CrashReport.install(this);
             QuestLog.start(this);

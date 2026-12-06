@@ -2,13 +2,14 @@ package com.questwave.player.ui.settings;
 
 import android.content.Context;
 import android.content.SharedPreferences;
-import android.graphics.Color;
 import android.graphics.Typeface;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
+import com.questwave.player.R;
 import com.questwave.player.helpers.utils.ImageStyle;
+import com.questwave.player.helpers.utils.ThemeUtil;
 
 public class SettingsController {
 
@@ -45,7 +46,7 @@ public class SettingsController {
             INSTANCE = new SettingsController();
         }
 
-        return from(PreferenceManager.getDefaultSharedPreferences(context));
+        return from(context, PreferenceManager.getDefaultSharedPreferences(context));
     }
 
     public Typeface getTypeface() {
@@ -58,7 +59,8 @@ public class SettingsController {
     }
 
     @NonNull
-    private static SettingsController from(@NonNull SharedPreferences preferences) {
+    private static SettingsController from(@NonNull Context context,
+                                           @NonNull SharedPreferences preferences) {
         SettingsController settingsController = new SettingsController();
         settingsController.typeface = Integer.parseInt(preferences.getString("typeface", "0"));
         settingsController.fontSize = Integer.parseInt(preferences.getString("fontSize", "12"));
@@ -74,18 +76,19 @@ public class SettingsController {
         settingsController.isSoundEnabled = preferences.getBoolean("sound", false);
         settingsController.language = preferences.getString("lang", "ru");
         imageSettings(settingsController, preferences);
-        colorSettings(settingsController , preferences);
+        colorSettings(context, settingsController , preferences);
         return settingsController;
     }
 
-    private static void colorSettings (@NonNull SettingsController settingsController,
+    private static void colorSettings (@NonNull Context context,
+                                       @NonNull SettingsController settingsController,
                                        @NonNull SharedPreferences preferences) {
         settingsController.isUseGameTextColor = preferences.getBoolean("useGameTextColor", true);
-        settingsController.textColor = preferences.getInt("textColor", Color.parseColor("#000000"));
+        settingsController.textColor = preferences.getInt("textColor", ThemeUtil.themedColor(context, R.color.def_text_color));
         settingsController.isUseGameBackgroundColor = preferences.getBoolean("useGameBackgroundColor", true);
-        settingsController.backColor = preferences.getInt("backColor", Color.parseColor("#e0e0e0"));
+        settingsController.backColor = preferences.getInt("backColor", ThemeUtil.themedColor(context, R.color.def_back_color));
         settingsController.isUseGameLinkColor = preferences.getBoolean("useGameLinkColor", true);
-        settingsController.linkColor = preferences.getInt("linkColor", Color.parseColor("#0000ff"));
+        settingsController.linkColor = preferences.getInt("linkColor", ThemeUtil.themedColor(context, R.color.def_link_color));
     }
 
     private static void imageSettings (@NonNull SettingsController settingsController,
