@@ -23,6 +23,8 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
+
+import com.questwave.player.R;
 import androidx.annotation.Nullable;
 import androidx.annotation.RequiresApi;
 
@@ -105,11 +107,12 @@ public final class QuestLog {
     /** Key of the setting "Write a log"; the logger is off unless it is switched on there. */
     public static final String PREF_ENABLED = "debugLog";
 
-    /** Whether the user switched the log on in the settings (off by default, in every build). */
+    /** Whether the log is on: the setting "Write a log"; off by default, on by default in the debug build. */
     public static boolean isEnabledInSettings(@NonNull Context context) {
         try {
             return PreferenceManager.getDefaultSharedPreferences(context)
-                    .getBoolean(PREF_ENABLED, false);
+                    .getBoolean(PREF_ENABLED,
+                            context.getResources().getBoolean(R.bool.debug_log_default));
         } catch (RuntimeException ex) {
             return false;
         }

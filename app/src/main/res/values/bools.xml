@@ -2,4 +2,6 @@
 <resources>
     <!-- Dark icons on the system bars in the light theme. -->
     <bool name="is_light_theme">true</bool>
+    <!-- Default of the setting "Write a log": off here, on in the debug build (src/debug). -->
+    <bool name="debug_log_default">false</bool>
 </resources>

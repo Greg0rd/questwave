@@ -1,7 +1,9 @@
 # Diagnostic log
 
 `QuestLog` writes a detailed log of what happens inside the player. It is **off by
-default in every build, release included**. Turn it on in
+default in the release build**. The test (debug) build writes it from the very first
+start (`debug_log_default` in `app/src/debug/res/values/bools.xml`), so a crash during the
+first run is caught too; it can be switched off there. Turn it on or off in
 **Settings → Debug → Write a log** and restart the app (the log starts together with the
 app). Nothing is sent anywhere: the files stay on the device until you copy them
 yourself.

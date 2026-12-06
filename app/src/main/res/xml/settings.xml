@@ -51,7 +51,7 @@
     <PreferenceCategory>
         <PreferenceScreen android:icon="@drawable/baseline_bug_report_24" android:key="screenDebug" android:summary="@string/sectionDebugSum" android:title="@string/debugCatTitle">
             <PreferenceCategory>
-                <SwitchPreferenceCompat android:icon="@drawable/baseline_description_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="debugLog" android:summary="@string/debugLogSum" android:title="@string/debugLogTitle"/>
+                <SwitchPreferenceCompat android:icon="@drawable/baseline_description_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="@bool/debug_log_default" android:key="debugLog" android:summary="@string/debugLogSum" android:title="@string/debugLogTitle"/>
             </PreferenceCategory>
             <PreferenceCategory>
                 <SwitchPreferenceCompat android:icon="@drawable/baseline_image_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="debugImage" android:summary="@string/imageDebugSum" android:title="@string/imageDebugTitle"/>
