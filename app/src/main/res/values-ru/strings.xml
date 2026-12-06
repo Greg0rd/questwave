@@ -144,42 +144,42 @@
         <string name="dynamicColorsSum">Брать цвета из обоев (Android 12 и новее)</string>
         <string name="langTitle">Язык</string>
         <string name="langSum">Выберите язык интерфейса</string>
-        <string name="binPrefTitle">Двоичные Префиксы</string>
+        <string name="binPrefTitle">Двоичные префиксы</string>
         <string name="binPrefSum">Выберите двоичные префиксы</string>
         <string name="soundTitle">Воспроизводить звук</string>
-        <string name="actsHeightTitle">Высота Списка Действий</string>
+        <string name="actsHeightTitle">Высота списка действий</string>
         <!-- Text section -->
         <string name="textCatTitle">Текст</string>
-        <string name="fontStyleTitle">Стиль Шрифта</string>
-        <string name="fontSizeTitle">Размер Шрифта</string>
-        <string name="useGameFontTitle">Шрифт из Игры</string>
+        <string name="fontStyleTitle">Стиль шрифта</string>
+        <string name="fontSizeTitle">Размер шрифта</string>
+        <string name="useGameFontTitle">Шрифт из игры</string>
         <string name="useGameFontSum">Использовать настройки шрифта из игры</string>
-        <string name="useGameTextColorTitle">Цвет Текста из Игры</string>
+        <string name="useGameTextColorTitle">Цвет текста из игры</string>
         <string name="useGameTextColorSum">Использовать настройки цвета текста из игры</string>
-        <string name="textColorTitle">Свой Цвет Текста</string>
-        <string name="useGameBackgroundColorTitle">Цвет Фона из Игры</string>
+        <string name="textColorTitle">Свой цвет текста</string>
+        <string name="useGameBackgroundColorTitle">Цвет фона из игры</string>
         <string name="useGameBackgroundColorSum">Использовать настройки цвета фона из игры</string>
-        <string name="backColorTitle">Свой Цвет Фона</string>
-        <string name="useGameLinkColorTitle">Цвет Ссылок из Игры</string>
+        <string name="backColorTitle">Свой цвет фона</string>
+        <string name="useGameLinkColorTitle">Цвет ссылок из игры</string>
         <string name="useGameLinkColorSum">Использовать настройки цвета ссылки из игры</string>
-        <string name="linkColorTitle">Свой Цвет Ссылок</string>
+        <string name="linkColorTitle">Свой цвет ссылок</string>
         <string name="textBackLinkColorSum">Значение по умолчанию -VALUE-</string>
         <string name="extendedName">Questwave -VERSION-</string>
         <!-- Image section -->
         <string name="imageCatTitle">Картинки</string>
-        <string name="autoWidthTitle">Авто Ширина Изображения</string>
+        <string name="autoWidthTitle">Автоматическая ширина изображения</string>
         <string name="autoWidthSum">Использовать автоматически определяемое значение для ширины изображения</string>
-        <string name="customWidthTitle">Своё Значение Ширины</string>
-        <string name="autoHeightTitle">Авто Высота Изображения</string>
+        <string name="customWidthTitle">Своя ширина изображения</string>
+        <string name="autoHeightTitle">Автоматическая высота изображения</string>
         <string name="autoHeightSum">Использовать автоматически определяемое значение для высоты изображения</string>
-        <string name="customHeightTitle">Своё Значение Высоты</string>
+        <string name="customHeightTitle">Своя высота изображения</string>
         <string name="fullScreenImageSum">При нажатии на картинку, она откроется в диалоговом окне</string>
         <string name="fullScreenImageTitle">Полноэкранные изображения</string>
         <!-- Switch section -->
-        <string name="filePicker">Диалог Выбора Файла (альфа)</string>
-        <string name="immersiveModeTitle">Режим Погружения</string>
+        <string name="filePicker">Диалог выбора файла (альфа)</string>
+        <string name="immersiveModeTitle">Режим погружения</string>
         <string name="separatorTitle">Разделитель</string>
-        <string name="autoscrollTitle">Автопролистывание</string>
+        <string name="autoscrollTitle">Автопрокрутка</string>
         <string name="imageDebugTitle">Отладчик путей к картинкам</string>
         <string name="imageDebugSum">Режим, который включает отображение диалога с ошибкой если путь к картинке неправильный</string>
         <string name="musicDebugTitle">Отладчик путей к музыке</string>
@@ -198,9 +198,13 @@
         <string name="emptyGamesTitle">Игр пока нет</string>
         <string name="emptyGamesSum">Нажмите +, чтобы добавить игру</string>
         <string name="emptyGamesButton">Добавить игру</string>
+        <string name="fabAddGame">Добавить игру</string>
+        <string name="fabChooseGamesFolder">Выбрать папку игр</string>
+        <string name="aboutAppVersion">Версия приложения %1$s</string>
+        <string name="aboutEngineInfo">Версия движка QSP: %1$s\nДата сборки движка: %2$s</string>
         <!-- Extra section -->
         <string name="extraCatTitle">О приложении</string>
-        <string name="aboutTitle">Рћ Questwave</string>
+        <string name="aboutTitle">О Questwave</string>
     <!-- Menu save and load -->
         <string name="selectSlot">Выберите слот</string>
         <string name="slotPresent" formatted="false">Слот %d - %s</string>

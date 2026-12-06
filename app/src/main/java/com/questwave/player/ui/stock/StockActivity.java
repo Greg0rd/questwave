@@ -51,6 +51,7 @@ import com.questwave.player.dto.stock.InnerGameData;
 import com.questwave.player.helpers.utils.AppLocaleUtil;
 import com.questwave.player.helpers.utils.Io;
 import com.questwave.player.helpers.utils.ViewUtil;
+import com.questwave.player.helpers.utils.WindowInsetsUtil;
 import com.questwave.player.ui.dialogs.StockDialogFrags;
 import com.questwave.player.ui.dialogs.StockDialogType;
 import com.questwave.player.ui.dialogs.StockPatternDialogFrags;
@@ -94,6 +95,7 @@ public class StockActivity extends AppCompatActivity implements
         // The splash screen sets the theme again and drops the dynamic colours: put them back.
         ThemeUtil.applyDynamicColors(this);
         super.onCreate(savedInstanceState);
+        WindowInsetsUtil.enableEdgeToEdge(this);
 
         activityStockBinding = ActivityStockBinding.inflate(getLayoutInflater());
         stockViewModel = new ViewModelProvider(this).get(StockViewModel.class);
@@ -101,6 +103,7 @@ public class StockActivity extends AppCompatActivity implements
         stockViewModel.activityObservableField.set(this);
 
         mFAB = activityStockBinding.stockFAB;
+        WindowInsetsUtil.applyBottomAndEndInsetsToMargins(mFAB);
         mFAB.setOnClickListener(view -> stockViewModel.isHideFABMenu.set(!stockViewModel.isHideFABMenu.get()));
         var copyFAB = activityStockBinding.copyFAB;
         copyFAB.setOnClickListener(v -> stockViewModel.showDialogInstall());

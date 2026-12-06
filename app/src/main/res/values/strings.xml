@@ -147,37 +147,37 @@
         <string name="binPrefTitle">Binary prefixes</string>
         <string name="binPrefSum">Choose binary prefixes</string>
         <string name="soundTitle">Play sound</string>
-        <string name="actsHeightTitle">Actions List Height</string>
+        <string name="actsHeightTitle">Action list height</string>
         <!-- Text section -->
         <string name="textCatTitle">Text</string>
-        <string name="fontStyleTitle">Font Style</string>
-        <string name="fontSizeTitle">Font Size</string>
-        <string name="useGameFontTitle">Use Game Font</string>
+        <string name="fontStyleTitle">Font style</string>
+        <string name="fontSizeTitle">Font size</string>
+        <string name="useGameFontTitle">Use game font</string>
         <string name="useGameFontSum">Use the font settings from the game</string>
-        <string name="useGameTextColorTitle">Use Game Text Color</string>
+        <string name="useGameTextColorTitle">Use game text color</string>
         <string name="useGameTextColorSum">Use the text color settings from the game</string>
-        <string name="textColorTitle">Custom Text Color</string>
-        <string name="useGameBackgroundColorTitle">Use Game Background Color</string>
+        <string name="textColorTitle">Custom text color</string>
+        <string name="useGameBackgroundColorTitle">Use game background color</string>
         <string name="useGameBackgroundColorSum">Use the background color settings from the game</string>
-        <string name="backColorTitle">Custom Background Color</string>
-        <string name="useGameLinkColorTitle">Use Game Link Color</string>
+        <string name="backColorTitle">Custom background color</string>
+        <string name="useGameLinkColorTitle">Use game link color</string>
         <string name="useGameLinkColorSum">Use the link color settings from the game</string>
-        <string name="linkColorTitle">Custom Link Color</string>
+        <string name="linkColorTitle">Custom link color</string>
         <string name="textBackLinkColorSum">Default value -VALUE-</string>
         <string name="extendedName">Questwave -VERSION-</string>
         <!-- Image section -->
         <string name="imageCatTitle">Images</string>
-        <string name="autoWidthTitle">Auto Width Image</string>
+        <string name="autoWidthTitle">Automatic image width</string>
         <string name="autoWidthSum">Use an auto-detectable value for the width of the image</string>
-        <string name="customWidthTitle">Custom Width Image</string>
-        <string name="autoHeightTitle">Auto Height Image</string>
+        <string name="customWidthTitle">Custom image width</string>
+        <string name="autoHeightTitle">Automatic image height</string>
         <string name="autoHeightSum">Use an auto-detectable value for the height of the image</string>
-        <string name="customHeightTitle">Custom Height Image</string>
+        <string name="customHeightTitle">Custom image height</string>
         <string name="fullScreenImageSum">When clicked, the picture will open in the dialog</string>
-        <string name="fullScreenImageTitle">Fullscreen Images</string>
+        <string name="fullScreenImageTitle">Full-screen images</string>
         <!-- Switch section -->
         <string name="filePicker">File Picker Dialog (alpha)</string>
-        <string name="immersiveModeTitle">Immersive Mode</string>
+        <string name="immersiveModeTitle">Immersive mode</string>
         <string name="separatorTitle">Separator</string>
         <string name="autoscrollTitle">Autoscroll</string>
         <string name="imageDebugTitle">Image Path Debugger</string>
@@ -198,6 +198,10 @@
         <string name="emptyGamesTitle">No games yet</string>
         <string name="emptyGamesSum">Tap + to add a game</string>
         <string name="emptyGamesButton">Add a game</string>
+        <string name="fabAddGame">Add game</string>
+        <string name="fabChooseGamesFolder">Choose games folder</string>
+        <string name="aboutAppVersion">App version %1$s</string>
+        <string name="aboutEngineInfo">QSP engine version: %1$s\nEngine build date: %2$s</string>
         <!-- Extra section -->
         <string name="extraCatTitle">About</string>
         <string name="aboutTitle">About Questwave</string>

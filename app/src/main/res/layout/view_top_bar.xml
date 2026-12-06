@@ -7,20 +7,21 @@
     style="@style/Widget.AppCompat.Toolbar"
     android:id="@+id/toolbar"
     android:layout_width="match_parent"
-    android:layout_height="72dp"
+    android:layout_height="wrap_content"
+    android:minHeight="64dp"
     android:background="?attr/colorSurface"
     android:theme="@style/ThemeOverlay.QP.Toolbar"
     app:contentInsetEnd="12dp"
     app:contentInsetEndWithActions="12dp"
     app:contentInsetStart="16dp"
-    app:contentInsetStartWithNavigation="12dp">
+    app:contentInsetStartWithNavigation="4dp">
 
     <TextView
         android:id="@+id/barTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="start|center_vertical"
-        android:layout_marginStart="8dp"
+        android:layout_marginStart="0dp"
         android:ellipsize="end"
         android:includeFontPadding="false"
         android:maxLines="1"

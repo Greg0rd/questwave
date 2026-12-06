@@ -12,6 +12,7 @@ import androidx.preference.PreferenceScreen;
 
 import com.questwave.player.R;
 import com.questwave.player.helpers.utils.TopBar;
+import com.questwave.player.helpers.utils.WindowInsetsUtil;
 
 
 public class SettingsActivity extends AppCompatActivity
@@ -22,6 +23,7 @@ public class SettingsActivity extends AppCompatActivity
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        WindowInsetsUtil.enableEdgeToEdge(this);
         setContentView(R.layout.activity_settings);
         TopBar.attach(this);
 

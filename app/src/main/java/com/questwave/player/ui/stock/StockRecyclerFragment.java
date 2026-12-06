@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.questwave.player.databinding.FragmentRecyclerBinding;
 import com.questwave.player.dto.stock.InnerGameData;
 import com.questwave.player.helpers.adapters.RecyclerItemClickListener;
+import com.questwave.player.helpers.utils.WindowInsetsUtil;
 
 import java.util.ArrayList;
 import java.util.Objects;
@@ -64,6 +65,7 @@ public class StockRecyclerFragment extends StockPatternFragment {
 
     @Override
     public void onViewCreated(@NonNull View view , @Nullable Bundle savedInstanceState) {
+        WindowInsetsUtil.applyBottomSystemBarInset(view);
         mRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView , int dx , int dy) {

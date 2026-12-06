@@ -7,6 +7,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.appcompat.widget.Toolbar;
 
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.WindowInsetsUtil;
 
 /** The shared top bar (layout view_top_bar) of the library and the settings screens. */
 public final class TopBar {
@@ -19,6 +20,7 @@ public final class TopBar {
         Toolbar toolbar = activity.findViewById(R.id.toolbar);
         if (toolbar == null) return;
         activity.setSupportActionBar(toolbar);
+        WindowInsetsUtil.applyTopSystemBarInset(toolbar);
         var actionBar = activity.getSupportActionBar();
         if (actionBar != null) {
             // The title is drawn by our own view, so it lines up with the round buttons.

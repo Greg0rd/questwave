@@ -5,6 +5,7 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -19,10 +20,12 @@ import androidx.preference.PreferenceScreen;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
+import com.jaredrummler.android.colorpicker.ColorPanelView;
 import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.helpers.utils.ThemeUtil;
+import com.questwave.player.helpers.utils.WindowInsetsUtil;
 import com.questwave.player.helpers.utils.ViewUtil;
 import com.questwave.player.ui.dialogs.SettingsDialogFrag;
 
@@ -52,19 +55,16 @@ public class SettingsFragment extends PreferenceFragmentCompat
         if (textColorPref != null) {
             textColorPref.setSummary(getString(R.string.textBackLinkColorSum)
                     .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_text_color))));
-            textColorPref.setEnabled(!viewModel.getSettingsController().isUseGameTextColor);
         }
         var backColorPref = findPreference("backColor");
         if (backColorPref != null) {
             backColorPref.setSummary(getString(R.string.textBackLinkColorSum)
                     .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_back_color))));
-            backColorPref.setEnabled(!viewModel.getSettingsController().isUseGameBackgroundColor);
         }
         var linkColorPref = findPreference("linkColor");
         if (linkColorPref != null) {
             linkColorPref.setSummary(getString(R.string.textBackLinkColorSum)
                     .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_link_color))));
-            linkColorPref.setEnabled(!viewModel.getSettingsController().isUseGameLinkColor);
         }
         var dynamicPref = findPreference("dynamicColors");
         if (dynamicPref != null) {
@@ -72,15 +72,14 @@ public class SettingsFragment extends PreferenceFragmentCompat
         }
         var versionPref = findPreference("showVersion");
         if (versionPref != null) {
-            versionPref.setTitle(getString(R.string.extendedName)
-                    .replace("-VERSION-", BuildConfig.VERSION_NAME));
+            versionPref.setTitle(getString(R.string.aboutAppVersion, BuildConfig.VERSION_NAME));
             versionPref.setSummaryProvider(preference -> {
                 var application = (QuestwaveApplication) requireActivity().getApplication();
                 var libQspProxy = application.getLibQspProxy();
                 try {
                     var compileDateTime = libQspProxy.getCompiledDateTime();
                     var versionQSP = libQspProxy.getVersionQSP();
-                    return compileDateTime+"\n"+versionQSP;
+                    return getString(R.string.aboutEngineInfo, versionQSP, compileDateTime);
                 } catch (NullPointerException ex) {
                     return null;
                 }
@@ -138,6 +137,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
         float d = getResources().getDisplayMetrics().density;
         list.setPadding(0 , (int) (8 * d) , 0 , (int) (32 * d));
         setUpSegmentedList();
+        WindowInsetsUtil.applyBottomSystemBarInset(view);
     }
 
     private static void unreserveIconSpace(PreferenceGroup group) {
@@ -206,8 +206,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
     private void styleRow(View view , Preference pref ,
                           boolean first , boolean last , int position) {
         float d = view.getResources().getDisplayMetrics().density;
-        float outer = 28 * d;
-        float inner = 6 * d;
+        float outer = 24 * d;
+        float inner = 4 * d;
         float top = first ? outer : inner;
         float bottom = last ? outer : inner;
         float[] radii = {top , top , top , top , bottom , bottom , bottom , bottom};
@@ -222,6 +222,12 @@ public class SettingsFragment extends PreferenceFragmentCompat
         mask.setCornerRadii(radii);
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple) , shape , mask));
 
+        // Keep row dimensions consistent for one-line and two-line preferences.
+        int horizontalPadding = Math.round(16 * d);
+        int verticalPadding = Math.round(12 * d);
+        view.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
+        view.setMinimumHeight(Math.round(64 * d));
+
         var icon = view.findViewById(android.R.id.icon);
         if (icon instanceof ImageView image) {
             if (pref.getIcon() == null) {
@@ -229,26 +235,39 @@ public class SettingsFragment extends PreferenceFragmentCompat
                 image.setImageTintList(null);
                 image.setPadding(0 , 0 , 0 , 0);
             } else {
-                int[] roles = tileRoles(pref.getKey() , position);
+                int[] roles = tileRoles(pref.getKey());
                 var tile = new GradientDrawable();
                 tile.setColor(MaterialColors.getColor(view , roles[0]));
-                tile.setCornerRadius(16 * d);
+                tile.setCornerRadius(12 * d);
                 image.setBackground(tile);
                 image.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(view , roles[1])));
-                int pad = (int) (12 * d);
+
+                // Fixed 40 dp tile with a 24 dp glyph.
+                var iconParams = image.getLayoutParams();
+                if (iconParams != null) {
+                    iconParams.width = Math.round(40 * d);
+                    iconParams.height = Math.round(40 * d);
+                    image.setLayoutParams(iconParams);
+                }
+                int pad = Math.round(8 * d);
                 image.setPadding(pad , pad , pad , pad);
+                image.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
             }
+            image.setAlpha(pref.isEnabled() ? 1f : 0.38f);
         }
+
+        // ColorPreferenceCompat draws its selected color in a ColorPanelView widget.
+        setColorPreviewAlpha(view, pref.isEnabled() ? 1f : 0.38f);
     }
 
-    /** Tile colour (container, content) for a row, by section key or by position. */
-    private static int[] tileRoles(String key , int position) {
+    /** Category tiles may differ; all preference rows in a section share one tonal role. */
+    private static int[] tileRoles(String key) {
         if ("screenGame".equals(key)) return roles(2);
         if ("screenText".equals(key)) return roles(1);
         if ("screenDebug".equals(key)) return roles(3);
         if ("screenAbout".equals(key)) return roles(4);
         if (key != null && key.startsWith("screen")) return roles(0);
-        return roles(Math.floorMod(position , 3));
+        return roles(1);
     }
 
     private static int[] roles(int n) {
@@ -264,6 +283,37 @@ public class SettingsFragment extends PreferenceFragmentCompat
             default -> new int[]{com.google.android.material.R.attr.colorPrimaryContainer ,
                     com.google.android.material.R.attr.colorOnPrimaryContainer};
         };
+    }
+
+    private static void setColorPreviewAlpha(View view, float alpha) {
+        if (view instanceof ColorPanelView) {
+            view.setAlpha(alpha);
+        } else if (view instanceof ViewGroup group) {
+            for (int i = 0; i < group.getChildCount(); i++) {
+                setColorPreviewAlpha(group.getChildAt(i), alpha);
+            }
+        }
+    }
+
+    /** Re-apply icon and swatch alpha after a dependent switch changes. */
+    private void refreshVisibleRows() {
+        var list = getListView();
+        var screen = getPreferenceScreen();
+        if (list == null || screen == null) return;
+        var flat = new java.util.ArrayList<Preference>();
+        flatten(screen, flat);
+        for (int i = 0; i < list.getChildCount(); i++) {
+            View child = list.getChildAt(i);
+            int position = list.getChildAdapterPosition(child);
+            if (position < 0 || position >= flat.size()) continue;
+            Preference pref = flat.get(position);
+            if (pref instanceof PreferenceCategory) continue;
+            Preference prev = position > 0 ? flat.get(position - 1) : null;
+            Preference next = position + 1 < flat.size() ? flat.get(position + 1) : null;
+            boolean first = prev == null || prev.getParent() != pref.getParent();
+            boolean last = next == null || next.getParent() != pref.getParent();
+            styleRow(child, pref, first, last, position);
+        }
     }
 
     private static String hex(int color) {
@@ -301,6 +351,11 @@ public class SettingsFragment extends PreferenceFragmentCompat
         } else if (Objects.equals(key , ThemeUtil.KEY_DYNAMIC_COLORS)) {
             ThemeUtil.requestRecreate();
             requireActivity().recreate();
+        } else if ("useGameTextColor".equals(key)
+                || "useGameBackgroundColor".equals(key)
+                || "useGameLinkColor".equals(key)) {
+            // Preference dependencies update the row; refresh the custom icon and swatch alpha.
+            getListView().post(this::refreshVisibleRows);
         } else if (Objects.equals(key , "lang")) {
             ViewUtil.showSnackBar(getView(), getString(R.string.closeToApply));
         } else if (Objects.equals(key , "debugLog")) {

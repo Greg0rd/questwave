@@ -82,17 +82,17 @@
         <item name="background">?attr/colorSurface</item>
         <item name="backgroundStacked">?attr/colorSurface</item>
         <item name="backgroundSplit">?attr/colorSurface</item>
-        <item name="height">72dp</item>
+        <item name="height">64dp</item>
         <!-- Round buttons sit 16 dp from the screen edge like the cards below the bar. -->
         <item name="contentInsetStart">16dp</item>
-        <item name="contentInsetStartWithNavigation">12dp</item>
+        <item name="contentInsetStartWithNavigation">4dp</item>
         <item name="contentInsetEnd">12dp</item>
         <item name="contentInsetEndWithActions">12dp</item>
         <item name="titleTextStyle">@style/TextAppearance.QP.BarTitle</item>
         <item name="elevation">0dp</item>
     </style>
     <style name="TextAppearance.QP.BarTitle" parent="TextAppearance.AppCompat.Widget.ActionBar.Title">
-        <item name="android:textSize">28sp</item>
+        <item name="android:textSize">24sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
@@ -103,8 +103,8 @@
     </style>
     <style name="Widget.QP.ActionButton" parent="Widget.AppCompat.ActionButton">
         <item name="android:background">@drawable/bg_icon_button</item>
-        <item name="android:minWidth">56dp</item>
-        <item name="android:minHeight">72dp</item>
+        <item name="android:minWidth">52dp</item>
+        <item name="android:minHeight">52dp</item>
     </style>
     <style name="Widget.QP.ActionButton.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
         <item name="android:background">@drawable/bg_icon_button</item>

@@ -20,7 +20,7 @@
         <include
             layout="@layout/view_top_bar"
             android:layout_width="0dp"
-            android:layout_height="72dp"
+            android:layout_height="wrap_content"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
@@ -30,7 +30,7 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_marginEnd="16dp"
-            android:layout_marginBottom="32dp"
+            android:layout_marginBottom="16dp"
             android:contentDescription="@string/fabMenuDescription"
             app:backgroundTint="?attr/colorPrimary"
             app:fabCustomSize="72dp"
@@ -42,39 +42,43 @@
             app:layout_constraintEnd_toEndOf="parent"
             app:srcCompat="@drawable/baseline_add_24" />
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/copyFAB"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="24dp"
-            android:layout_marginBottom="16dp"
-            android:clickable="true"
-            app:backgroundTint="?attr/colorSecondaryContainer"
-            app:fabSize="normal"
-            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.QP.FabSmall"
-            app:tint="?attr/colorOnSecondaryContainer"
-            android:contentDescription="@string/fabInstallDescription"
+            android:layout_height="56dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="12dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:contentDescription="@string/fabAddGame"
+            android:text="@string/fabAddGame"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/baseline_folder_copy_24"
+            app:iconPadding="12dp"
+            app:iconSize="24dp"
             android:visibility="@{stockVM.isHideFAB || stockVM.isHideFABMenu ? View.GONE : View.VISIBLE}"
             app:layout_constraintBottom_toTopOf="@+id/stockFAB"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:srcCompat="@drawable/baseline_folder_copy_24" />
+            app:layout_constraintEnd_toEndOf="parent" />
 
-        <com.google.android.material.floatingactionbutton.FloatingActionButton
+        <com.google.android.material.button.MaterialButton
             android:id="@+id/createFAB"
+            style="@style/Widget.Material3.Button.TonalButton"
             android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginEnd="24dp"
-            android:layout_marginBottom="16dp"
-            android:clickable="true"
-            app:backgroundTint="?attr/colorSecondaryContainer"
-            app:fabSize="normal"
-            app:shapeAppearanceOverlay="@style/ShapeAppearanceOverlay.QP.FabSmall"
-            app:tint="?attr/colorOnSecondaryContainer"
-            android:contentDescription="@string/fabRootFolderDescription"
+            android:layout_height="56dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="8dp"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:contentDescription="@string/fabChooseGamesFolder"
+            android:text="@string/fabChooseGamesFolder"
+            app:cornerRadius="28dp"
+            app:icon="@drawable/baseline_create_new_folder_24"
+            app:iconPadding="12dp"
+            app:iconSize="24dp"
             android:visibility="@{stockVM.isHideFAB || stockVM.isHideFABMenu ? View.GONE : View.VISIBLE}"
             app:layout_constraintBottom_toTopOf="@+id/copyFAB"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:srcCompat="@drawable/baseline_create_new_folder_24" />
+            app:layout_constraintEnd_toEndOf="parent" />
 
         <androidx.fragment.app.FragmentContainerView
             android:id="@+id/stockFragHost"
