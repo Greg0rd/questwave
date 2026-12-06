@@ -17,8 +17,11 @@
         <androidx.appcompat.widget.Toolbar
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
-            android:layout_height="72dp"
+            android:layout_height="64dp"
             android:background="?attr/colorSurface"
+            app:contentInsetEnd="12dp"
+            app:contentInsetEndWithActions="12dp"
+            app:contentInsetStart="16dp"
             android:theme="@style/ThemeOverlay.QP.Toolbar"
             app:titleTextAppearance="@style/TextAppearance.QP.BarTitle" />
 
@@ -44,6 +47,7 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintLeft_toLeftOf="parent"
         app:layout_constraintRight_toRightOf="parent"
+        app:labelVisibilityMode="unlabeled"
         app:menu="@menu/menu_bottom_game" />
 
 </androidx.constraintlayout.widget.ConstraintLayout>

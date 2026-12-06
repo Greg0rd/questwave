@@ -357,6 +357,8 @@ public class GameActivity extends AppCompatActivity implements
     private void initControls() {
         setSupportActionBar(activityGameBinding.toolbar);
         actionBar = getSupportActionBar();
+        // The bottom bar already says which page is open: no title in the top bar.
+        if (actionBar != null) actionBar.setDisplayShowTitleEnabled(false);
     }
 
     private void initServices() {

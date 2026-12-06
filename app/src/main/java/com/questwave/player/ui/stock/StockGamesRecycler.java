@@ -124,12 +124,15 @@ public class StockGamesRecycler extends RecyclerView.Adapter<StockGamesRecycler.
             iconView.setImageDrawable(null);
         }
 
-        if (gameData.fileSize != null) {
-            holder.listItemGameBinding.gameSize
-                    .setText(context.getString(R.string.fileSize)
-                            .replace("-SIZE-", gameData.getFileSize()));
+        var sizeView = holder.listItemGameBinding.gameSize;
+        if (!gameData.getFileSize().isEmpty()) {
+            sizeView.setText(context.getString(R.string.fileSize)
+                    .replace("-SIZE-", gameData.getFileSize()));
+            sizeView.setVisibility(android.view.View.VISIBLE);
         } else {
-            holder.listItemGameBinding.gameSize.setText("");
+            // No empty line under the title: the title is centred next to the icon then.
+            sizeView.setText("");
+            sizeView.setVisibility(android.view.View.GONE);
         }
         applySelection(holder , gameData);
     }

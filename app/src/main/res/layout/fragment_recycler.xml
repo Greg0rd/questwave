@@ -63,14 +63,6 @@
                 android:text="@string/emptyGamesSum"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp" />
-
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/emptyAddButton"
-                style="@style/Widget.Material3.Button.TonalButton"
-                android:layout_width="wrap_content"
-                android:layout_height="56dp"
-                android:layout_marginTop="24dp"
-                android:text="@string/emptyGamesButton" />
         </LinearLayout>
     </com.google.android.material.card.MaterialCardView>
 </FrameLayout>

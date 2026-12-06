@@ -38,7 +38,7 @@
         <item name="colorOnError">@color/md_theme_onError</item>
         <item name="colorErrorContainer">@color/md_theme_errorContainer</item>
         <item name="colorOnErrorContainer">@color/md_theme_onErrorContainer</item>
-        <item name="colorOnBackground">@color/md_theme_onBackground</item>
+        <item name="colorOnBackground">?attr/colorOnSurface</item>
         <item name="colorSurface">@color/md_theme_surface</item>
         <item name="colorOnSurface">@color/md_theme_onSurface</item>
         <item name="colorSurfaceVariant">@color/md_theme_surfaceVariant</item>
@@ -52,7 +52,8 @@
         <item name="colorSurfaceContainer">@color/md_theme_surfaceContainer</item>
         <item name="colorSurfaceContainerHigh">@color/md_theme_surfaceContainerHigh</item>
         <item name="colorSurfaceContainerHighest">@color/md_theme_surfaceContainerHighest</item>
-        <item name="android:colorBackground">@color/md_theme_background</item>
+        <!-- Follows the surface, also when the dynamic colours replace it. -->
+        <item name="android:colorBackground">?attr/colorSurface</item>
         <item name="colorSurfaceInverse">@color/md_theme_inverseSurface</item>
         <item name="colorOnSurfaceInverse">@color/md_theme_inverseOnSurface</item>
         <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
@@ -67,11 +68,16 @@
         <item name="android:navigationBarColor">?attr/colorSurfaceContainer</item>
     </style>
     <!-- Top bar: the colour of the screen, a big bold title, round tonal buttons. -->
-    <style name="Widget.QP.ActionBar" parent="Widget.Material3.ActionBar.Solid">
+    <style name="Widget.QP.ActionBar" parent="Widget.AppCompat.ActionBar.Solid">
         <item name="background">?attr/colorSurface</item>
         <item name="backgroundStacked">?attr/colorSurface</item>
         <item name="backgroundSplit">?attr/colorSurface</item>
         <item name="height">72dp</item>
+        <!-- Round buttons sit 16 dp from the screen edge like the cards below the bar. -->
+        <item name="contentInsetStart">16dp</item>
+        <item name="contentInsetStartWithNavigation">12dp</item>
+        <item name="contentInsetEnd">12dp</item>
+        <item name="contentInsetEndWithActions">12dp</item>
         <item name="titleTextStyle">@style/TextAppearance.QP.BarTitle</item>
         <item name="elevation">0dp</item>
     </style>
@@ -88,10 +94,12 @@
     <style name="Widget.QP.ActionButton" parent="Widget.AppCompat.ActionButton">
         <item name="android:background">@drawable/bg_icon_button</item>
         <item name="android:minWidth">56dp</item>
+        <item name="android:minHeight">72dp</item>
     </style>
     <style name="Widget.QP.ActionButton.Overflow" parent="Widget.AppCompat.ActionButton.Overflow">
         <item name="android:background">@drawable/bg_icon_button</item>
         <item name="android:minWidth">56dp</item>
+        <item name="android:minHeight">72dp</item>
     </style>
     <style name="ShapeAppearanceOverlay.QP.Fab" parent="">
         <item name="cornerFamily">rounded</item>

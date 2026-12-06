@@ -35,9 +35,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.settings, rootKey);
         unreserveIconSpace(getPreferenceScreen());
-        // The hub is titled "Settings", every nested section by its own name.
-        var screenTitle = rootKey == null ? null : getPreferenceScreen().getTitle();
-        requireActivity().setTitle(screenTitle != null ? screenTitle : getString(R.string.settingsTitle));
 
         var viewModel =
                 new ViewModelProvider(requireActivity()).get(SettingsViewModel.class);
@@ -273,6 +270,11 @@ public class SettingsFragment extends PreferenceFragmentCompat
     @Override
     public void onResume() {
         super.onResume();
+        // The hub is titled "Settings", every nested section by its own name. Set on every
+        // resume: coming back from a section reuses this fragment without creating it again.
+        var screenTitle = getPreferenceScreen().getKey() != null
+                ? getPreferenceScreen().getTitle() : null;
+        requireActivity().setTitle(screenTitle != null ? screenTitle : getString(R.string.settingsTitle));
         if (getPreferenceScreen().getSharedPreferences() != null) {
             getPreferenceScreen().getSharedPreferences()
                     .registerOnSharedPreferenceChangeListener(this);

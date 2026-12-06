@@ -11,7 +11,6 @@ import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.RecyclerView;
 
-import com.questwave.player.R;
 import com.questwave.player.databinding.FragmentRecyclerBinding;
 import com.questwave.player.dto.stock.InnerGameData;
 import com.questwave.player.helpers.adapters.RecyclerItemClickListener;
@@ -55,10 +54,6 @@ public class StockRecyclerFragment extends StockPatternFragment {
                 FragmentRecyclerBinding.inflate(inflater);
         mRecyclerView = recyclerBinding.shareRecyclerView;
         emptyState = recyclerBinding.emptyState;
-        recyclerBinding.emptyAddButton.setOnClickListener(v -> {
-            var fab = requireActivity().findViewById(R.id.stockFAB);
-            if (fab != null) fab.performClick();
-        });
         stockViewModel = new ViewModelProvider(requireActivity())
                 .get(StockViewModel.class);
         stockViewModel.getGameData().observe(getViewLifecycleOwner(), gameData);

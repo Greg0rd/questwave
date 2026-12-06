@@ -259,7 +259,7 @@ public class StockViewModel extends AndroidViewModel {
     }
 
     public String getGameSize() {
-        if (tempInnerGameData != null && tempInnerGameData.getFileSize() != null) {
+        if (tempInnerGameData != null && !tempInnerGameData.getFileSize().isEmpty()) {
             return getStockActivity()
                     .getString(R.string.fileSize)
                     .replace("-SIZE-" , tempInnerGameData.getFileSize());

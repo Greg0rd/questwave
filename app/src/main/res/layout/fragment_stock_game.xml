@@ -57,6 +57,8 @@
                 android:textColor="?attr/colorOnSurface"
                 android:textSize="28sp"
                 android:textStyle="bold"
+                app:layout_constraintBottom_toTopOf="@+id/gameAuthorTV"
+                app:layout_constraintVertical_chainStyle="packed"
                 app:layout_constraintEnd_toEndOf="parent"
                 app:layout_constraintStart_toEndOf="@+id/gameIconIV"
                 app:layout_constraintTop_toTopOf="parent" />
@@ -69,6 +71,7 @@
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="8dp"
                 android:text="@{viewModel.getGameAuthor()}"
+                android:visibility="@{TextUtils.isEmpty(viewModel.getGameAuthor()) ? View.GONE : View.VISIBLE}"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -83,6 +86,7 @@
                 android:layout_marginEnd="16dp"
                 android:layout_marginBottom="8dp"
                 android:text="@{viewModel.getGamePortBy()}"
+                android:visibility="@{TextUtils.isEmpty(viewModel.getGamePortBy()) ? View.GONE : View.VISIBLE}"
                 android:textColor="?attr/colorOnSurfaceVariant"
                 android:textSize="16sp"
                 app:layout_constraintBottom_toBottomOf="parent"
@@ -153,7 +157,8 @@
                 android:layout_marginEnd="8dp"
                 android:layout_weight="1"
                 android:text="@string/editButton"
-                app:icon="@drawable/baseline_edit_24" />
+                app:icon="@drawable/baseline_edit_24"
+                app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/playButton"
@@ -163,7 +168,8 @@
                 android:layout_marginStart="8dp"
                 android:layout_weight="1"
                 android:text="@string/play"
-                app:icon="@drawable/baseline_play_arrow_24" />
+                app:icon="@drawable/baseline_play_arrow_24"
+                app:iconGravity="textStart" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
@@ -175,6 +181,7 @@
             android:layout_marginTop="24dp"
             android:layout_marginEnd="16dp"
             app:icon="@drawable/baseline_download_24"
+            app:iconGravity="textStart"
             android:visibility="@{viewModel.isGamePossiblyDownload ? View.VISIBLE : View.GONE}"
             android:text="@string/downloadButton"
             app:layout_constraintEnd_toEndOf="parent"
