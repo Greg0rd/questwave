@@ -75,6 +75,9 @@ public final class WebDiagnostics {
         @JavascriptInterface
         public void report(String message) {
             if (message == null) return;
+            // A page without video and audio is summarised on every refresh of the text;
+            // nothing in it is worth a line (the +2.5 s and +8 s summaries stay).
+            if (message.startsWith("summary(now)") && message.contains("video=0 audio=0")) return;
             var n = count.incrementAndGet();
             if (n > MAX_JS_REPORTS) {
                 if (n == MAX_JS_REPORTS + 1) {
@@ -252,7 +255,7 @@ public final class WebDiagnostics {
                 if (name.equals("accept")) accept = entry.getValue();
             }
         }
-        if (ok && range == null && "GET".equals(request.getMethod())
+        if (ok && (range == null || "bytes=0-".equals(range.trim())) && "GET".equals(request.getMethod())
                 && (response.getStatusCode() == 200 || response.getStatusCode() == 0)) {
             // The usual case: a short line. Everything unusual keeps the full detail below.
             var brief = new StringBuilder(label(view)).append(" GET ")
