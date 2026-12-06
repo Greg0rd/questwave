@@ -1,5 +1,6 @@
 package com.questwave.player.helpers.utils;
 
+import android.content.Context;
 import android.graphics.Typeface;
 import android.util.Log;
 import android.view.View;
@@ -34,14 +35,25 @@ public final class ViewUtil {
 
     public static void showSnackBar(View view, String text) {
         if (view == null) return;
+        showSnackBar(view.getContext(), view, text);
+    }
+
+    /**
+     * Creates the Snackbar with the explicitly supplied themed context. The two-argument
+     * Snackbar.make(view, ...) overload derives its context from the selected parent view,
+     * which may not be the Activity context after a theme hand-off.
+     */
+    public static void showSnackBar(@NonNull Context context,
+                                    @androidx.annotation.Nullable View anchor,
+                                    @NonNull String text) {
+        if (anchor == null) return;
 
         try {
-            Snackbar.make(view, text, Snackbar.LENGTH_SHORT).show();
+            Snackbar.make(context, anchor, text, Snackbar.LENGTH_SHORT).show();
         } catch (RuntimeException exception) {
-            // A notification must never crash the screen if a transient/theme context is missing
-            // a Material attribute (for example while the splash theme is being replaced).
+            // A notification must never crash the screen if a Material attribute is unavailable.
             Log.w(TAG, "Could not display Material Snackbar; using Toast instead", exception);
-            Toast.makeText(view.getContext(), text, Toast.LENGTH_SHORT).show();
+            Toast.makeText(context, text, Toast.LENGTH_SHORT).show();
         }
     }
 

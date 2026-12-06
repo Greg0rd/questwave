@@ -34,6 +34,11 @@ public final class ThemeUtil {
     /** Raised when a change needs every open screen to be created again. */
     private static volatile int epoch;
 
+    // DynamicColors checks its precondition for every Activity. Keep the preference in memory
+    // so that this lifecycle callback never performs SharedPreferences/file-system work.
+    private static volatile boolean dynamicColorsEnabled;
+    private static SharedPreferences.OnSharedPreferenceChangeListener dynamicColorsListener;
+
     private ThemeUtil() {
     }
 
@@ -52,7 +57,7 @@ public final class ThemeUtil {
     }
 
     public static boolean isDynamicColorsEnabled(@NonNull Context context) {
-        return prefs(context).getBoolean(KEY_DYNAMIC_COLORS, false);
+        return dynamicColorsEnabled;
     }
 
     /** Whether the screen is dark now, with the chosen theme taken into account. */
@@ -83,7 +88,7 @@ public final class ThemeUtil {
 
     private static DynamicColorsOptions dynamicColorsOptions() {
         return new DynamicColorsOptions.Builder()
-                .setPrecondition((activity, theme) -> isDynamicColorsEnabled(activity))
+                .setPrecondition((activity, theme) -> dynamicColorsEnabled)
                 .build();
     }
 
@@ -98,6 +103,16 @@ public final class ThemeUtil {
      */
     public static void install(@NonNull Application application) {
         applySavedNightMode(application);
+
+        SharedPreferences preferences = prefs(application);
+        dynamicColorsEnabled = preferences.getBoolean(KEY_DYNAMIC_COLORS, false);
+        dynamicColorsListener = (sharedPreferences, key) -> {
+            if (KEY_DYNAMIC_COLORS.equals(key)) {
+                dynamicColorsEnabled = sharedPreferences.getBoolean(KEY_DYNAMIC_COLORS, false);
+            }
+        };
+        preferences.registerOnSharedPreferenceChangeListener(dynamicColorsListener);
+
         DynamicColors.applyToActivitiesIfAvailable(application, dynamicColorsOptions());
         application.registerActivityLifecycleCallbacks(new Application.ActivityLifecycleCallbacks() {
             private final Map<Activity, Integer> seen = new WeakHashMap<>();

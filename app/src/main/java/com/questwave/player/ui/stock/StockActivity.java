@@ -92,9 +92,10 @@ public class StockActivity extends AppCompatActivity implements
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         SplashScreen.installSplashScreen(this);
-        // The splash screen sets the theme again and drops the dynamic colours: put them back.
-        ThemeUtil.applyDynamicColors(this);
         super.onCreate(savedInstanceState);
+        // SplashScreen applies postSplashScreenTheme; reapply dynamic colours after that
+        // theme hand-off and before inflating any views.
+        ThemeUtil.applyDynamicColors(this);
         WindowInsetsUtil.enableEdgeToEdge(this);
 
         activityStockBinding = ActivityStockBinding.inflate(getLayoutInflater());
@@ -237,25 +238,25 @@ public class StockActivity extends AppCompatActivity implements
             case READ_EXTERNAL_STORAGE_CODE -> {
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    ViewUtil.showSnackBar(findViewById(android.R.id.content) , "Success");
+                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Success");
                 } else {
-                    ViewUtil.showSnackBar(findViewById(android.R.id.content) , "Permission denied to read your External storage");
+                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Permission denied to read your External storage");
                 }
             }
             case MANAGE_EXTERNAL_STORAGE_CODE -> {
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    ViewUtil.showSnackBar(findViewById(android.R.id.content) , "Success");
+                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Success");
                 } else {
-                    ViewUtil.showSnackBar(findViewById(android.R.id.content) , "Permission denied to manage your External storage");
+                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Permission denied to manage your External storage");
                 }
             }
             case POST_NOTIFICATION -> {
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    ViewUtil.showSnackBar(findViewById(android.R.id.content) , "Success");
+                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Success");
                 } else {
-                    ViewUtil.showSnackBar(findViewById(android.R.id.content) , "Permission denied to post notification");
+                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Permission denied to post notification");
                 }
             }
         }
