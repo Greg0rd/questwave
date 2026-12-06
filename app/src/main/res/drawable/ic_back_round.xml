@@ -2,8 +2,16 @@
 <!-- "Up" arrow inside a round tonal button. -->
 <layer-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item
-        android:width="48dp"
-        android:height="48dp"
+        android:width="56dp"
+        android:height="56dp"
+        android:gravity="center">
+        <shape android:shape="rectangle">
+            <solid android:color="@android:color/transparent" />
+        </shape>
+    </item>
+    <item
+        android:width="40dp"
+        android:height="40dp"
         android:gravity="center">
         <shape android:shape="oval">
             <solid android:color="?attr/colorSecondaryContainer" />

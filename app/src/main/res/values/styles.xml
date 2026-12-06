@@ -85,7 +85,7 @@
         <item name="height">64dp</item>
         <!-- Round buttons sit 16 dp from the screen edge like the cards below the bar. -->
         <item name="contentInsetStart">16dp</item>
-        <item name="contentInsetStartWithNavigation">4dp</item>
+        <item name="contentInsetStartWithNavigation">8dp</item>
         <item name="contentInsetEnd">12dp</item>
         <item name="contentInsetEndWithActions">12dp</item>
         <item name="titleTextStyle">@style/TextAppearance.QP.BarTitle</item>

@@ -14,7 +14,7 @@
     app:contentInsetEnd="12dp"
     app:contentInsetEndWithActions="12dp"
     app:contentInsetStart="16dp"
-    app:contentInsetStartWithNavigation="4dp">
+    app:contentInsetStartWithNavigation="8dp">
 
     <TextView
         android:id="@+id/barTitle"
