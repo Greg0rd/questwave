@@ -36,13 +36,13 @@ public class SettingsViewModel extends AndroidViewModel {
         return SettingsController.newInstance(getApplication());
     }
 
-    public String formationAboutDesc(@NonNull Context context) {
+    public String formationAboutDesc(@NonNull Context context , @NonNull android.view.View themeView) {
         return ABOUT_TEMPLATE
                 .replace("QSPFONTSTYLE", getFontStyle(getSettingsController().getTypeface()))
                 .replace("QSPFONTSIZE", Integer.toString(getSettingsController().fontSize))
-                .replace("QSPTEXTCOLOR", getHexColor(getSettingsController().textColor))
-                .replace("QSPBACKCOLOR", getHexColor(getSettingsController().backColor))
-                .replace("QSPLINKCOLOR", getHexColor(getSettingsController().linkColor))
+                .replace("QSPTEXTCOLOR", getHexColor(com.google.android.material.color.MaterialColors.getColor(themeView , com.google.android.material.R.attr.colorOnSurface)))
+                .replace("QSPBACKCOLOR", "transparent")
+                .replace("QSPLINKCOLOR", getHexColor(com.google.android.material.color.MaterialColors.getColor(themeView , androidx.appcompat.R.attr.colorPrimary)))
                 .replace("REPLACETEXT", context.getString(R.string.appDescription)
                         + context.getString(R.string.appCredits));
     }

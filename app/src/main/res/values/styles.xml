@@ -6,7 +6,7 @@
         <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
         <item name="windowSplashScreenAnimationDuration">200</item>
         <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
-        <item name="postSplashScreenTheme">@style/Theme.QP.Translucent</item>
+        <item name="postSplashScreenTheme">@style/Theme.QP.Translucent.Screen</item>
     </style>
 
     <!-- Material 3 Expressive, light/dark by the app's night mode (setting "Theme"). -->
@@ -61,6 +61,12 @@
     <!-- API 27+ adds the light navigation bar flag (see values-v27) -->
     <style name="Theme.QP.Translucent" parent="Base.Theme.QP.Translucent" />
 
+    <!-- Stock and settings screens: own toolbar from view_top_bar, no decor action bar. -->
+    <style name="Theme.QP.Translucent.Screen" parent="Theme.QP.Translucent">
+        <item name="windowActionBar">false</item>
+        <item name="windowNoTitle">true</item>
+    </style>
+
     <style name="Theme.QP.Translucent.NoActionBar" parent="Theme.QP.Translucent">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
@@ -100,6 +106,10 @@
         <item name="android:background">@drawable/bg_icon_button</item>
         <item name="android:minWidth">56dp</item>
         <item name="android:minHeight">72dp</item>
+    </style>
+    <style name="ShapeAppearanceOverlay.QP.FabSmall" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">16dp</item>
     </style>
     <style name="ShapeAppearanceOverlay.QP.Fab" parent="">
         <item name="cornerFamily">rounded</item>

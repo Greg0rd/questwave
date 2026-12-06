@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The one top bar of the library and the settings: 72 dp, a big title, round tonal buttons.
+     The title is an own view (no font padding), centred on the same line as the buttons. -->
+<androidx.appcompat.widget.Toolbar
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    style="@style/Widget.AppCompat.Toolbar"
+    android:id="@+id/toolbar"
+    android:layout_width="match_parent"
+    android:layout_height="72dp"
+    android:background="?attr/colorSurface"
+    android:theme="@style/ThemeOverlay.QP.Toolbar"
+    app:contentInsetEnd="12dp"
+    app:contentInsetEndWithActions="12dp"
+    app:contentInsetStart="8dp"
+    app:contentInsetStartWithNavigation="12dp">
+
+    <TextView
+        android:id="@+id/barTitle"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="start|center_vertical"
+        android:layout_marginStart="8dp"
+        android:ellipsize="end"
+        android:includeFontPadding="false"
+        android:maxLines="1"
+        android:textAppearance="@style/TextAppearance.QP.BarTitle" />
+</androidx.appcompat.widget.Toolbar>

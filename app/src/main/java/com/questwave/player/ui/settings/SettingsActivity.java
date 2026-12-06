@@ -11,6 +11,7 @@ import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.TopBar;
 
 
 public class SettingsActivity extends AppCompatActivity
@@ -22,6 +23,7 @@ public class SettingsActivity extends AppCompatActivity
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_settings);
+        TopBar.attach(this);
 
         if (getSupportActionBar() != null ) {
             getSupportActionBar().setDisplayHomeAsUpEnabled(true);
@@ -38,6 +40,12 @@ public class SettingsActivity extends AppCompatActivity
                 .get(SettingsViewModel.class);
         settingsViewModel.settingsActivityObservableField.set(this);
 
+    }
+
+    @Override
+    protected void onTitleChanged(CharSequence title , int color) {
+        super.onTitleChanged(title , color);
+        TopBar.setTitle(this , title);
     }
 
     /** Opens a nested settings section as a new screen on top of the hub. */

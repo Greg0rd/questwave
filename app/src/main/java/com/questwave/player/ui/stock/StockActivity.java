@@ -178,6 +178,7 @@ public class StockActivity extends AppCompatActivity implements
         Log.i(TAG,"Stock Activity created");
 
         setContentView(activityStockBinding.getRoot());
+        com.questwave.player.helpers.utils.TopBar.attach(this);
         if (QuestLog.isFull()) {
             showCrashReportIfAny();
         }
@@ -636,6 +637,12 @@ public class StockActivity extends AppCompatActivity implements
             navController.popBackStack(R.id.stockRecyclerFragment , false);
             stockViewModel.isHideFAB.set(false);
         }
+    }
+
+    @Override
+    protected void onTitleChanged(CharSequence title , int color) {
+        super.onTitleChanged(title , color);
+        com.questwave.player.helpers.utils.TopBar.setTitle(this , title);
     }
 
     @Override

@@ -40,7 +40,7 @@
         <activity
             android:name=".ui.settings.SettingsActivity"
             android:label="@string/settingsTitle"
-            android:theme="@style/Theme.QP.Translucent" />
+            android:theme="@style/Theme.QP.Translucent.Screen" />
 
         <service
             android:name="androidx.appcompat.app.AppLocalesMetadataHolderService"

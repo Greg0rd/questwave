@@ -114,7 +114,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                         getLayoutInflater().inflate(R.layout.dialog_input , null);
                 var textInputLayout =
                         (TextInputLayout) executorView.findViewById(R.id.inputBox_edit);
-                textInputLayout.setHelperText(message);
+                textInputLayout.setHint(message);
                 builder.setView(executorView);
                 builder.setPositiveButton(android.R.string.ok ,
                         (dialog , which) -> listener.onDialogPositiveClick(this));

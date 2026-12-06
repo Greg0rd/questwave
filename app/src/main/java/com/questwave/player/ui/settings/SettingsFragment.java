@@ -92,6 +92,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
                 case "showAbout" -> {
                     var linearLayout = new LinearLayout(getContext());
                     linearLayout.setOrientation(LinearLayout.VERTICAL);
+                    int pad = (int) (24 * getResources().getDisplayMetrics().density);
+                    linearLayout.setPadding(pad , pad , pad , pad);
                     var linLayoutParam =
                             new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
                                     LinearLayout.LayoutParams.MATCH_PARENT);
@@ -102,10 +104,11 @@ public class SettingsFragment extends PreferenceFragmentCompat
                     var webView = new WebView(requireContext());
                     webView.loadDataWithBaseURL(
                             "",
-                            viewModel.formationAboutDesc(requireContext()),
+                            viewModel.formationAboutDesc(requireContext() , requireView()),
                             "text/html",
                             "utf-8",
                             "");
+                    webView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
                     webView.setLayoutParams(lpView);
                     linearLayout.addView(webView);
                     var dialogFrag = new SettingsDialogFrag();
@@ -245,7 +248,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
         if ("screenDebug".equals(key)) return roles(3);
         if ("screenAbout".equals(key)) return roles(4);
         if (key != null && key.startsWith("screen")) return roles(0);
-        return roles(Math.floorMod(position , 4));
+        return roles(Math.floorMod(position , 3));
     }
 
     private static int[] roles(int n) {
