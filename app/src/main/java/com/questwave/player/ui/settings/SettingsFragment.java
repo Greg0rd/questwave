@@ -5,7 +5,6 @@ import android.content.res.ColorStateList;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
 import android.view.View;
-import android.view.ViewGroup;
 import android.widget.ImageView;
 import android.os.Bundle;
 import android.webkit.WebView;
@@ -16,9 +15,7 @@ import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceGroup;
-import androidx.preference.PreferenceGroupAdapter;
 import androidx.preference.PreferenceScreen;
-import androidx.preference.PreferenceViewHolder;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.google.android.material.color.MaterialColors;
@@ -140,6 +137,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
         list.setClipToPadding(false);
         float d = getResources().getDisplayMetrics().density;
         list.setPadding(0 , (int) (8 * d) , 0 , (int) (32 * d));
+        setUpSegmentedList();
     }
 
     private static void unreserveIconSpace(PreferenceGroup group) {
@@ -154,28 +152,59 @@ public class SettingsFragment extends PreferenceFragmentCompat
 
     /**
      * Segmented list: every group of preferences is a card with big outer and small inner
-     * corners; icons sit in coloured rounded tiles.
+     * corners; icons sit in coloured rounded tiles. Done on the rows as they appear on screen,
+     * with the same flat order the preference adapter uses.
      */
-    @Override
-    protected RecyclerView.Adapter onCreateAdapter(PreferenceScreen screen) {
-        return new PreferenceGroupAdapter(screen) {
+    private void setUpSegmentedList() {
+        var list = getListView();
+        final float d = getResources().getDisplayMetrics().density;
+        list.addItemDecoration(new RecyclerView.ItemDecoration() {
             @Override
-            public void onBindViewHolder(PreferenceViewHolder holder , int position) {
-                super.onBindViewHolder(holder , position);
-                var pref = getItem(position);
-                if (pref == null || pref instanceof PreferenceCategory) return;
-                var prev = position > 0 ? getItem(position - 1) : null;
-                var next = position + 1 < getItemCount() ? getItem(position + 1) : null;
+            public void getItemOffsets(@androidx.annotation.NonNull android.graphics.Rect outRect ,
+                                       @androidx.annotation.NonNull View view ,
+                                       @androidx.annotation.NonNull RecyclerView parent ,
+                                       @androidx.annotation.NonNull RecyclerView.State state) {
+                outRect.set((int) (16 * d) , (int) (2 * d) , (int) (16 * d) , 0);
+            }
+        });
+        list.addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(@androidx.annotation.NonNull View child) {
+                var screen = getPreferenceScreen();
+                if (screen == null) return;
+                var flat = new java.util.ArrayList<Preference>();
+                flatten(screen , flat);
+                int position = list.getChildAdapterPosition(child);
+                if (position < 0 || position >= flat.size()) return;
+                var pref = flat.get(position);
+                if (pref instanceof PreferenceCategory) return;
+                var prev = position > 0 ? flat.get(position - 1) : null;
+                var next = position + 1 < flat.size() ? flat.get(position + 1) : null;
                 boolean first = prev == null || prev.getParent() != pref.getParent();
                 boolean last = next == null || next.getParent() != pref.getParent();
-                styleRow(holder , pref , first , last , position);
+                styleRow(child , pref , first , last , position);
             }
-        };
+
+            @Override
+            public void onChildViewDetachedFromWindow(@androidx.annotation.NonNull View child) {
+            }
+        });
     }
 
-    private void styleRow(PreferenceViewHolder holder , Preference pref ,
+    /** The visible preferences in the order of the adapter rows. */
+    private static void flatten(PreferenceGroup group , java.util.List<Preference> out) {
+        for (int i = 0; i < group.getPreferenceCount(); i++) {
+            var child = group.getPreference(i);
+            if (!child.isVisible()) continue;
+            out.add(child);
+            if (child instanceof PreferenceGroup inner && inner.isOnSameScreenAsChildren()) {
+                flatten(inner , out);
+            }
+        }
+    }
+
+    private void styleRow(View view , Preference pref ,
                           boolean first , boolean last , int position) {
-        var view = holder.itemView;
         float d = view.getResources().getDisplayMetrics().density;
         float outer = 28 * d;
         float inner = 6 * d;
@@ -193,13 +222,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
         mask.setCornerRadii(radii);
         view.setBackground(new RippleDrawable(ColorStateList.valueOf(ripple) , shape , mask));
 
-        if (view.getLayoutParams() instanceof ViewGroup.MarginLayoutParams lp) {
-            lp.setMargins((int) (16 * d) , (int) (2 * d) ,
-                    (int) (16 * d) , 0);
-            view.setLayoutParams(lp);
-        }
-
-        var icon = holder.findViewById(android.R.id.icon);
+        var icon = view.findViewById(android.R.id.icon);
         if (icon instanceof ImageView image) {
             if (pref.getIcon() == null) {
                 image.setBackground(null);
