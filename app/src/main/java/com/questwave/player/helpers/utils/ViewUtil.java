@@ -1,7 +1,9 @@
 package com.questwave.player.helpers.utils;
 
 import android.graphics.Typeface;
+import android.util.Log;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 
@@ -10,6 +12,8 @@ import com.google.android.material.snackbar.Snackbar;
 import org.jetbrains.annotations.Contract;
 
 public final class ViewUtil {
+    private static final String TAG = "ViewUtil";
+
     /**
      * Frees a WebView whose screen is gone: stops loading, drops the JavaScript interface
      * and the client (both reach back into the screen) and destroys it.
@@ -29,7 +33,16 @@ public final class ViewUtil {
     }
 
     public static void showSnackBar(View view, String text) {
-        Snackbar.make(view, text, Snackbar.LENGTH_SHORT).show();
+        if (view == null) return;
+
+        try {
+            Snackbar.make(view, text, Snackbar.LENGTH_SHORT).show();
+        } catch (RuntimeException exception) {
+            // A notification must never crash the screen if a transient/theme context is missing
+            // a Material attribute (for example while the splash theme is being replaced).
+            Log.w(TAG, "Could not display Material Snackbar; using Toast instead", exception);
+            Toast.makeText(view.getContext(), text, Toast.LENGTH_SHORT).show();
+        }
     }
 
     @NonNull
