@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Dark icons on the navigation bar in the light theme (API 27+). -->
+    <style name="Theme.QP.Translucent" parent="Base.Theme.QP.Translucent">
+        <item name="android:windowLightNavigationBar">@bool/is_light_theme</item>
+    </style>
+</resources>

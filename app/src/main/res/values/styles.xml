@@ -10,7 +10,7 @@
     </style>
 
     <!-- Material 3 Expressive, light/dark by the app's night mode (setting "Theme"). -->
-    <style name="Theme.QP.Translucent" parent="Theme.Material3Expressive.DayNight">
+    <style name="Base.Theme.QP.Translucent" parent="Theme.Material3Expressive.DayNight">
         <item name="windowActionBar">true</item>
         <item name="actionBarStyle">@style/Widget.QP.ActionBar</item>
         <!-- The system bars continue the screen: the status bar has the colour of the top bar,
@@ -18,7 +18,6 @@
         <item name="android:statusBarColor">?attr/colorSurfaceContainer</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="android:windowLightStatusBar">@bool/is_light_theme</item>
-        <item name="android:windowLightNavigationBar">@bool/is_light_theme</item>
         <item name="colorPrimary">@color/md_theme_primary</item>
         <item name="colorOnPrimary">@color/md_theme_onPrimary</item>
         <item name="colorPrimaryContainer">@color/md_theme_primaryContainer</item>
@@ -54,6 +53,9 @@
         <item name="colorOnSurfaceInverse">@color/md_theme_inverseOnSurface</item>
         <item name="colorPrimaryInverse">@color/md_theme_inversePrimary</item>
     </style>
+    <!-- API 27+ adds the light navigation bar flag (see values-v27) -->
+    <style name="Theme.QP.Translucent" parent="Base.Theme.QP.Translucent" />
+
     <style name="Theme.QP.Translucent.NoActionBar" parent="Theme.QP.Translucent">
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
