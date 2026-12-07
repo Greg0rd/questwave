@@ -201,7 +201,7 @@
         <string name="fabAddGame">Add game</string>
         <string name="fabChooseGamesFolder">Choose games folder</string>
         <string name="aboutAppVersion">App version %1$s</string>
-        <string name="aboutEngineInfo">QSP engine version: %1$s\nEngine build date: %2$s</string>
+        <string name="aboutEngineInfo">QSP engine version: %1$s\nBuild: %2$s</string>
         <!-- Extra section -->
         <string name="aboutHeroDesc">A player for text quests on the QSP engine</string>
         <string name="aboutSum">Open-source licenses and credits</string>

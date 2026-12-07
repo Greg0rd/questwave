@@ -201,7 +201,7 @@
         <string name="fabAddGame">Добавить игру</string>
         <string name="fabChooseGamesFolder">Выбрать папку игр</string>
         <string name="aboutAppVersion">Версия приложения %1$s</string>
-        <string name="aboutEngineInfo">Версия движка QSP: %1$s\nДата сборки движка: %2$s</string>
+        <string name="aboutEngineInfo">Версия движка QSP: %1$s\nСборка: %2$s</string>
         <!-- Extra section -->
         <string name="aboutHeroDesc">Плеер текстовых квестов на движке QSP</string>
         <string name="aboutSum">Лицензии открытого ПО и авторы</string>
