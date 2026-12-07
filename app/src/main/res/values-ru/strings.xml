@@ -167,23 +167,23 @@
         <string name="extendedName">Questwave -VERSION-</string>
         <!-- Image section -->
         <string name="imageCatTitle">Картинки</string>
-        <string name="autoWidthTitle">Автоматическая ширина изображения</string>
-        <string name="autoWidthSum">Использовать автоматически определяемое значение для ширины изображения</string>
+        <string name="autoWidthTitle">Автоширина изображений</string>
+        <string name="autoWidthSum">Подстраивать ширину под экран</string>
         <string name="customWidthTitle">Своя ширина изображения</string>
-        <string name="autoHeightTitle">Автоматическая высота изображения</string>
-        <string name="autoHeightSum">Использовать автоматически определяемое значение для высоты изображения</string>
+        <string name="autoHeightTitle">Автовысота изображений</string>
+        <string name="autoHeightSum">Подстраивать высоту под экран</string>
         <string name="customHeightTitle">Своя высота изображения</string>
-        <string name="fullScreenImageSum">При нажатии на картинку, она откроется в диалоговом окне</string>
-        <string name="fullScreenImageTitle">Полноэкранные изображения</string>
+        <string name="fullScreenImageSum">Открывать картинку в окне при нажатии</string>
+        <string name="fullScreenImageTitle">Полноэкранный режим</string>
         <!-- Switch section -->
         <string name="filePicker">Диалог выбора файла (альфа)</string>
         <string name="immersiveModeTitle">Режим погружения</string>
         <string name="separatorTitle">Разделитель</string>
         <string name="autoscrollTitle">Автопрокрутка</string>
         <string name="imageDebugTitle">Отладчик путей к картинкам</string>
-        <string name="imageDebugSum">Режим, который включает отображение диалога с ошибкой если путь к картинке неправильный</string>
+        <string name="imageDebugSum">Диалог ошибки при неверном пути к картинке</string>
         <string name="musicDebugTitle">Отладчик путей к музыке</string>
-        <string name="musicDebugSum">Режим, который включает отображение диалога с ошибкой если путь к музыке указан неверно</string>
+        <string name="musicDebugSum">Диалог ошибки при неверном пути к музыке</string>
         <string name="execStringTitle">Исполнитель строк</string>
         <!-- Settings hub -->
         <string name="gameCatTitle">Игра</string>
@@ -194,7 +194,7 @@
         <string name="sectionImagesSum">Размер и открытие картинок</string>
         <string name="sectionDebugSum">Журнал, проверка путей, исполнитель строк</string>
         <string name="debugLogTitle">Вести журнал</string>
-        <string name="debugLogSum">Сохраняет диагностический журнал в Downloads/Questwave-logs. По умолчанию выключено. Нужен перезапуск приложения.</string>
+        <string name="debugLogSum">Сохраняет диагностический журнал в Downloads/Questwave-logs. Нужен перезапуск приложения.</string>
         <string name="emptyGamesTitle">Игр пока нет</string>
         <string name="emptyGamesSum">Нажмите +, чтобы добавить игру</string>
         <string name="emptyGamesButton">Добавить игру</string>
@@ -212,4 +212,20 @@
         <string name="loadFrom">Из файла…</string>
         <string name="saveTo">В файл…</string>
     <string name="deleteGamesConfirm">Удаление выбранных игр (%1$d) нельзя отменить. Продолжить?</string>
+        <!-- Settings groups and redesign -->
+        <string name="execStringSum">Выполнение произвольных команд QSP</string>
+        <string name="valuePx">%1$s px</string>
+        <string name="catMain">Основные</string>
+        <string name="catDisplay">Отображение</string>
+        <string name="catSystem">Система</string>
+        <string name="catThemeColors">Тема и цвета</string>
+        <string name="catLangUnits">Язык и единицы</string>
+        <string name="catGameplay">Игровой процесс и интерфейс</string>
+        <string name="catTypography">Типографика</string>
+        <string name="catColors">Цвета</string>
+        <string name="catScaling">Масштабирование</string>
+        <string name="catViewing">Просмотр</string>
+        <string name="catLog">Журнал работы</string>
+        <string name="catDevTools">Инструменты разработчика</string>
+        <string name="catAboutBuild">Сведения и сборка</string>
 </resources>

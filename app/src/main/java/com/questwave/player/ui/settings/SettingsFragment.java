@@ -42,15 +42,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
         var viewModel =
                 new ViewModelProvider(requireActivity()).get(SettingsViewModel.class);
 
-        var customWidthImagePref = findPreference("customWidth");
-        if (customWidthImagePref != null) {
-            customWidthImagePref.setEnabled(!viewModel.getSettingsController().isUseAutoWidth);
-        }
-        var customHeightImagePref = findPreference("customHeight");
-        if (customHeightImagePref != null) {
-            customHeightImagePref.setEnabled(!viewModel.getSettingsController().isUseAutoHeight);
-        }
-
         var textColorPref = findPreference("textColor");
         if (textColorPref != null) {
             textColorPref.setSummary(getString(R.string.textBackLinkColorSum)
@@ -226,7 +217,14 @@ public class SettingsFragment extends PreferenceFragmentCompat
         int horizontalPadding = Math.round(16 * d);
         int verticalPadding = Math.round(12 * d);
         view.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
-        view.setMinimumHeight(Math.round(64 * d));
+        view.setMinimumHeight(Math.round(68 * d));
+
+        // Titles may use two lines instead of being cut off.
+        if (view.findViewById(android.R.id.title) instanceof android.widget.TextView title) {
+            title.setSingleLine(false);
+            title.setMaxLines(2);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+        }
 
         var icon = view.findViewById(android.R.id.icon);
         if (icon instanceof ImageView image) {
@@ -260,29 +258,10 @@ public class SettingsFragment extends PreferenceFragmentCompat
         setColorPreviewAlpha(view, pref.isEnabled() ? 1f : 0.38f);
     }
 
-    /** Category tiles may differ; all preference rows in a section share one tonal role. */
+    /** Every icon sits in the same calm tonal tile, so the colours follow the theme. */
     private static int[] tileRoles(String key) {
-        if ("screenGame".equals(key)) return roles(2);
-        if ("screenText".equals(key)) return roles(1);
-        if ("screenDebug".equals(key)) return roles(3);
-        if ("screenAbout".equals(key)) return roles(4);
-        if (key != null && key.startsWith("screen")) return roles(0);
-        return roles(1);
-    }
-
-    private static int[] roles(int n) {
-        return switch (n) {
-            case 1 -> new int[]{com.google.android.material.R.attr.colorSecondaryContainer ,
-                    com.google.android.material.R.attr.colorOnSecondaryContainer};
-            case 2 -> new int[]{com.google.android.material.R.attr.colorTertiaryContainer ,
-                    com.google.android.material.R.attr.colorOnTertiaryContainer};
-            case 3 -> new int[]{com.google.android.material.R.attr.colorErrorContainer ,
-                    com.google.android.material.R.attr.colorOnErrorContainer};
-            case 4 -> new int[]{com.google.android.material.R.attr.colorSurfaceVariant ,
-                    com.google.android.material.R.attr.colorOnSurfaceVariant};
-            default -> new int[]{com.google.android.material.R.attr.colorPrimaryContainer ,
-                    com.google.android.material.R.attr.colorOnPrimaryContainer};
-        };
+        return new int[]{com.google.android.material.R.attr.colorSecondaryContainer ,
+                com.google.android.material.R.attr.colorOnSecondaryContainer};
     }
 
     private static void setColorPreviewAlpha(View view, float alpha) {
@@ -317,7 +296,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
     }
 
     private static String hex(int color) {
-        return String.format(java.util.Locale.ROOT , "#%06x" , color & 0xFFFFFF);
+        return String.format(java.util.Locale.ROOT , "#%06X" , color & 0xFFFFFF);
     }
 
     @Override
@@ -353,7 +332,10 @@ public class SettingsFragment extends PreferenceFragmentCompat
             requireActivity().recreate();
         } else if ("useGameTextColor".equals(key)
                 || "useGameBackgroundColor".equals(key)
-                || "useGameLinkColor".equals(key)) {
+                || "useGameLinkColor".equals(key)
+                || "useGameFont".equals(key)
+                || "autoWidth".equals(key)
+                || "autoHeight".equals(key)) {
             // Preference dependencies update the row; refresh the custom icon and swatch alpha.
             getListView().post(this::refreshVisibleRows);
         } else if (Objects.equals(key , "lang")) {

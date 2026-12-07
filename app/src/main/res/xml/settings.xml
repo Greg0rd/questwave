@@ -1,67 +1,69 @@
-<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" ?>
 <androidx.preference.PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android" xmlns:app="http://schemas.android.com/apk/res-auto">
     <!-- Hub: every group opens as its own screen -->
-    <PreferenceCategory>
-        <PreferenceScreen android:icon="@drawable/baseline_palette_24" android:key="screenAppearance" android:summary="@string/sectionAppearanceSum" android:title="@string/appearanceCatTitle">
-            <PreferenceCategory>
-                <ListPreference android:defaultValue="system" android:entries="@array/themeName" android:entryValues="@array/themeValue" android:icon="@drawable/baseline_palette_24" android:key="theme" android:title="@string/themeTitle" app:useSimpleSummaryProvider="true"/>
+    <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catMain">
+        <PreferenceScreen android:icon="@drawable/baseline_palette_24" android:key="screenAppearance" android:summary="@string/sectionAppearanceSum" android:title="@string/appearanceCatTitle" android:widgetLayout="@layout/preference_widget_chevron">
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catThemeColors">
+                <com.questwave.player.ui.settings.pref.PillListPreference android:defaultValue="system" android:entries="@array/themeName" android:entryValues="@array/themeValue" android:icon="@drawable/baseline_palette_24" android:key="theme" android:title="@string/themeTitle" android:widgetLayout="@layout/preference_widget_value_pill"/>
                 <SwitchPreferenceCompat android:icon="@drawable/baseline_wallpaper_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="dynamicColors" android:summary="@string/dynamicColorsSum" android:title="@string/dynamicColorsTitle"/>
             </PreferenceCategory>
-            <PreferenceCategory>
-                <ListPreference android:defaultValue="ru" android:entries="@array/langName" android:entryValues="@array/langValue" android:icon="@drawable/baseline_language_24" android:key="lang" android:summary="@string/langSum" android:title="@string/langTitle"/>
-                <ListPreference android:defaultValue="1000" android:entries="@array/binPrefName" android:entryValues="@array/binPrefValue" android:icon="@drawable/baseline_straighten_24" android:key="binPref" android:summary="@string/binPrefSum" android:title="@string/binPrefTitle"/>
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catLangUnits">
+                <com.questwave.player.ui.settings.pref.PillListPreference android:defaultValue="ru" android:entries="@array/langName" android:entryValues="@array/langValue" android:icon="@drawable/baseline_language_24" android:key="lang" android:summary="@string/langSum" android:title="@string/langTitle" android:widgetLayout="@layout/preference_widget_value_pill"/>
+                <com.questwave.player.ui.settings.pref.PillListPreference android:defaultValue="1000" android:entries="@array/binPrefName" android:entryValues="@array/binPrefValue" android:icon="@drawable/baseline_straighten_24" android:key="binPref" android:summary="@string/binPrefSum" android:title="@string/binPrefTitle" android:widgetLayout="@layout/preference_widget_value_pill"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen android:icon="@drawable/baseline_sports_esports_24" android:key="screenGame" android:summary="@string/sectionGameSum" android:title="@string/gameCatTitle">
-            <PreferenceCategory>
+        <PreferenceScreen android:icon="@drawable/baseline_sports_esports_24" android:key="screenGame" android:summary="@string/sectionGameSum" android:title="@string/gameCatTitle" android:widgetLayout="@layout/preference_widget_chevron">
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catGameplay">
                 <SwitchPreferenceCompat android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:icon="@drawable/baseline_music_note_24" android:key="sound" android:title="@string/soundTitle"/>
                 <SwitchPreferenceCompat android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:icon="@drawable/baseline_fullscreen_24" android:key="immersiveMode" android:title="@string/immersiveModeTitle"/>
                 <SwitchPreferenceCompat android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:icon="@drawable/baseline_move_down_24" android:key="autoscroll" android:title="@string/autoscrollTitle"/>
-                <ListPreference android:icon="@drawable/baseline_height_24" android:defaultValue="1/4" android:entries="@array/actsHeight" android:entryValues="@array/actsHeight" android:key="actsHeight" android:title="@string/actsHeightTitle" app:useSimpleSummaryProvider="true"/>
+                <com.questwave.player.ui.settings.pref.PillListPreference android:icon="@drawable/baseline_height_24" android:defaultValue="1/4" android:entries="@array/actsHeight" android:entryValues="@array/actsHeight" android:key="actsHeight" android:title="@string/actsHeightTitle" android:widgetLayout="@layout/preference_widget_value_pill"/>
                 <SwitchPreferenceCompat android:icon="@drawable/baseline_horizontal_rule_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="separator" android:title="@string/separatorTitle"/>
             </PreferenceCategory>
         </PreferenceScreen>
     </PreferenceCategory>
-    <PreferenceCategory>
-        <PreferenceScreen android:icon="@drawable/baseline_format_size_24" android:key="screenText" android:summary="@string/sectionTextSum" android:title="@string/textCatTitle">
-            <PreferenceCategory>
-                <ListPreference android:icon="@drawable/baseline_text_fields_24" android:defaultValue="0" android:entries="@array/fontName" android:entryValues="@array/fontValue" android:key="typeface" android:title="@string/fontStyleTitle" app:useSimpleSummaryProvider="true"/>
-                <ListPreference android:icon="@drawable/baseline_format_size_24" android:defaultValue="12" android:entries="@array/fontSize" android:entryValues="@array/fontSize" android:key="fontSize" android:title="@string/fontSizeTitle" app:useSimpleSummaryProvider="true"/>
-                <CheckBoxPreference android:icon="@drawable/baseline_text_format_24" android:defaultValue="false" android:key="useGameFont" android:summary="@string/useGameFontSum" android:title="@string/useGameFontTitle"/>
+    <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catDisplay">
+        <PreferenceScreen android:icon="@drawable/baseline_format_size_24" android:key="screenText" android:summary="@string/sectionTextSum" android:title="@string/textCatTitle" android:widgetLayout="@layout/preference_widget_chevron">
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catTypography">
+                <com.questwave.player.ui.settings.pref.PillListPreference android:icon="@drawable/baseline_text_fields_24" android:defaultValue="0" android:entries="@array/fontName" android:entryValues="@array/fontValue" android:key="typeface" android:title="@string/fontStyleTitle" android:dependency="useGameFont" android:widgetLayout="@layout/preference_widget_value_pill"/>
+                <com.questwave.player.ui.settings.pref.PillListPreference android:icon="@drawable/baseline_format_size_24" android:defaultValue="12" android:entries="@array/fontSize" android:entryValues="@array/fontSize" android:key="fontSize" android:title="@string/fontSizeTitle" android:dependency="useGameFont" android:widgetLayout="@layout/preference_widget_value_pill"/>
+                <SwitchPreferenceCompat android:widgetLayout="@layout/preference_widget_material_switch" android:icon="@drawable/baseline_text_format_24" android:defaultValue="false" android:key="useGameFont" android:summary="@string/useGameFontSum" android:title="@string/useGameFontTitle" app:disableDependentsState="true"/>
             </PreferenceCategory>
-            <PreferenceCategory>
-                <SwitchPreferenceCompat android:icon="@drawable/baseline_format_color_text_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="useGameTextColor" android:summary="@string/useGameTextColorSum" android:title="@string/useGameTextColorTitle" android:disableDependentsState="true"/>
-                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:icon="@drawable/baseline_format_color_text_24" android:defaultValue="@color/def_text_color" android:key="textColor" android:title="@string/textColorTitle"/>
-                <SwitchPreferenceCompat android:icon="@drawable/baseline_format_color_fill_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="useGameBackgroundColor" android:summary="@string/useGameBackgroundColorSum" android:title="@string/useGameBackgroundColorTitle" android:disableDependentsState="true"/>
-                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:icon="@drawable/baseline_format_color_fill_24" android:defaultValue="@color/def_back_color" android:key="backColor" android:title="@string/backColorTitle"/>
-                <SwitchPreferenceCompat android:icon="@drawable/baseline_link_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="useGameLinkColor" android:summary="@string/useGameLinkColorSum" android:title="@string/useGameLinkColorTitle" android:disableDependentsState="true"/>
-                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:icon="@drawable/baseline_link_24" android:defaultValue="@color/def_link_color" android:key="linkColor" android:title="@string/linkColorTitle"/>
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catColors">
+                <SwitchPreferenceCompat android:icon="@drawable/baseline_format_color_text_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="useGameTextColor" android:summary="@string/useGameTextColorSum" android:title="@string/useGameTextColorTitle" android:disableDependentsState="true" app:disableDependentsState="true"/>
+                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:icon="@drawable/baseline_format_color_text_24" android:defaultValue="@color/def_text_color" android:key="textColor" android:title="@string/textColorTitle" android:dependency="useGameTextColor"/>
+                <SwitchPreferenceCompat android:icon="@drawable/baseline_format_color_fill_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="useGameBackgroundColor" android:summary="@string/useGameBackgroundColorSum" android:title="@string/useGameBackgroundColorTitle" android:disableDependentsState="true" app:disableDependentsState="true"/>
+                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:icon="@drawable/baseline_format_color_fill_24" android:defaultValue="@color/def_back_color" android:key="backColor" android:title="@string/backColorTitle" android:dependency="useGameBackgroundColor"/>
+                <SwitchPreferenceCompat android:icon="@drawable/baseline_link_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="useGameLinkColor" android:summary="@string/useGameLinkColorSum" android:title="@string/useGameLinkColorTitle" android:disableDependentsState="true" app:disableDependentsState="true"/>
+                <com.jaredrummler.android.colorpicker.ColorPreferenceCompat android:icon="@drawable/baseline_link_24" android:defaultValue="@color/def_link_color" android:key="linkColor" android:title="@string/linkColorTitle" android:dependency="useGameLinkColor"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen android:icon="@drawable/baseline_image_24" android:key="screenImages" android:summary="@string/sectionImagesSum" android:title="@string/imageCatTitle">
-            <PreferenceCategory>
-                <SwitchPreferenceCompat android:icon="@drawable/baseline_swap_horiz_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="autoWidth" android:summary="@string/autoWidthSum" android:title="@string/autoWidthTitle"/>
-                <EditTextPreference android:icon="@drawable/baseline_straighten_24" android:defaultValue="400" android:key="customWidth" android:selectAllOnFocus="true" android:singleLine="true" android:title="@string/customWidthTitle" app:useSimpleSummaryProvider="true"/>
-                <SwitchPreferenceCompat android:icon="@drawable/baseline_swap_vert_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="autoHeight" android:summary="@string/autoHeightSum" android:title="@string/autoHeightTitle"/>
-                <EditTextPreference android:icon="@drawable/baseline_straighten_24" android:defaultValue="400" android:key="customHeight" android:selectAllOnFocus="true" android:singleLine="true" android:title="@string/customHeightTitle" app:useSimpleSummaryProvider="true"/>
+        <PreferenceScreen android:icon="@drawable/baseline_image_24" android:key="screenImages" android:summary="@string/sectionImagesSum" android:title="@string/imageCatTitle" android:widgetLayout="@layout/preference_widget_chevron">
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catScaling">
+                <SwitchPreferenceCompat android:icon="@drawable/baseline_swap_horiz_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="autoWidth" android:summary="@string/autoWidthSum" android:title="@string/autoWidthTitle" app:disableDependentsState="true"/>
+                <com.questwave.player.ui.settings.pref.PillEditTextPreference android:icon="@drawable/baseline_straighten_24" android:defaultValue="400" android:key="customWidth" android:selectAllOnFocus="true" android:singleLine="true" android:title="@string/customWidthTitle" android:dependency="autoWidth" android:widgetLayout="@layout/preference_widget_value_pill"/>
+                <SwitchPreferenceCompat android:icon="@drawable/baseline_swap_vert_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="true" android:key="autoHeight" android:summary="@string/autoHeightSum" android:title="@string/autoHeightTitle" app:disableDependentsState="true"/>
+                <com.questwave.player.ui.settings.pref.PillEditTextPreference android:icon="@drawable/baseline_straighten_24" android:defaultValue="400" android:key="customHeight" android:selectAllOnFocus="true" android:singleLine="true" android:title="@string/customHeightTitle" android:dependency="autoHeight" android:widgetLayout="@layout/preference_widget_value_pill"/>
+            </PreferenceCategory>
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catViewing">
                 <SwitchPreferenceCompat android:icon="@drawable/baseline_open_in_full_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="fullScreenImage" android:summary="@string/fullScreenImageSum" android:title="@string/fullScreenImageTitle"/>
             </PreferenceCategory>
         </PreferenceScreen>
     </PreferenceCategory>
-    <PreferenceCategory>
-        <PreferenceScreen android:icon="@drawable/baseline_bug_report_24" android:key="screenDebug" android:summary="@string/sectionDebugSum" android:title="@string/debugCatTitle">
-            <PreferenceCategory>
+    <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catSystem">
+        <PreferenceScreen android:icon="@drawable/baseline_bug_report_24" android:key="screenDebug" android:summary="@string/sectionDebugSum" android:title="@string/debugCatTitle" android:widgetLayout="@layout/preference_widget_chevron">
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catLog">
                 <SwitchPreferenceCompat android:icon="@drawable/baseline_description_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="@bool/debug_log_default" android:key="debugLog" android:summary="@string/debugLogSum" android:title="@string/debugLogTitle"/>
             </PreferenceCategory>
-            <PreferenceCategory>
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catDevTools">
                 <SwitchPreferenceCompat android:icon="@drawable/baseline_image_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="debugImage" android:summary="@string/imageDebugSum" android:title="@string/imageDebugTitle"/>
                 <SwitchPreferenceCompat android:icon="@drawable/baseline_music_note_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="debugMusic" android:summary="@string/musicDebugSum" android:title="@string/musicDebugTitle"/>
-                <SwitchPreferenceCompat android:icon="@drawable/baseline_terminal_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="execString" android:title="@string/execStringTitle"/>
+                <SwitchPreferenceCompat android:icon="@drawable/baseline_terminal_24" android:widgetLayout="@layout/preference_widget_material_switch" android:defaultValue="false" android:key="execString" android:title="@string/execStringTitle" android:summary="@string/execStringSum"/>
             </PreferenceCategory>
         </PreferenceScreen>
-        <PreferenceScreen android:icon="@drawable/baseline_info_24" android:key="screenAbout" android:title="@string/extraCatTitle">
-            <PreferenceCategory>
-                <Preference android:icon="@drawable/baseline_info_24" android:key="showAbout" android:title="@string/aboutTitle"/>
+        <PreferenceScreen android:icon="@drawable/baseline_info_24" android:key="screenAbout" android:title="@string/extraCatTitle" android:widgetLayout="@layout/preference_widget_chevron">
+            <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catAboutBuild">
+                <Preference android:icon="@drawable/baseline_info_24" android:key="showAbout" android:title="@string/aboutTitle" android:widgetLayout="@layout/preference_widget_chevron"/>
                 <Preference android:icon="@drawable/baseline_code_24" android:key="showVersion"/>
             </PreferenceCategory>
         </PreferenceScreen>

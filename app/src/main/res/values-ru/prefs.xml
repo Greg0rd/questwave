@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string-array name="fontName">
-        <item>По-умолчанию</item>
+        <item>По умолчанию</item>
         <item>SANS_SERIF</item>
         <item>SERIF</item>
         <item>MONOSPACE</item>

@@ -167,23 +167,23 @@
         <string name="extendedName">Questwave -VERSION-</string>
         <!-- Image section -->
         <string name="imageCatTitle">Images</string>
-        <string name="autoWidthTitle">Automatic image width</string>
-        <string name="autoWidthSum">Use an auto-detectable value for the width of the image</string>
+        <string name="autoWidthTitle">Image auto-width</string>
+        <string name="autoWidthSum">Fit the width to the screen</string>
         <string name="customWidthTitle">Custom image width</string>
-        <string name="autoHeightTitle">Automatic image height</string>
-        <string name="autoHeightSum">Use an auto-detectable value for the height of the image</string>
+        <string name="autoHeightTitle">Image auto-height</string>
+        <string name="autoHeightSum">Fit the height to the screen</string>
         <string name="customHeightTitle">Custom image height</string>
-        <string name="fullScreenImageSum">When clicked, the picture will open in the dialog</string>
-        <string name="fullScreenImageTitle">Full-screen images</string>
+        <string name="fullScreenImageSum">Open a picture in a window when tapped</string>
+        <string name="fullScreenImageTitle">Full-screen mode</string>
         <!-- Switch section -->
         <string name="filePicker">File Picker Dialog (alpha)</string>
         <string name="immersiveModeTitle">Immersive mode</string>
         <string name="separatorTitle">Separator</string>
         <string name="autoscrollTitle">Autoscroll</string>
         <string name="imageDebugTitle">Image Path Debugger</string>
-        <string name="imageDebugSum">A mode that enables the display of an error dialog if the path to the image is incorrect</string>
+        <string name="imageDebugSum">Error dialog when an image path is wrong</string>
         <string name="musicDebugTitle">Music Path Debugger</string>
-        <string name="musicDebugSum">A mode that enables the display of an error dialog if the path to the music is incorrect</string>
+        <string name="musicDebugSum">Error dialog when a music path is wrong</string>
         <string name="execStringTitle">String executor</string>
         <!-- Settings hub -->
         <string name="gameCatTitle">Game</string>
@@ -194,7 +194,7 @@
         <string name="sectionImagesSum">Image size and opening</string>
         <string name="sectionDebugSum">Log, path checks, string executor</string>
         <string name="debugLogTitle">Write a log</string>
-        <string name="debugLogSum">Saves a diagnostic log to Downloads/Questwave-logs. Off by default. Needs an app restart.</string>
+        <string name="debugLogSum">Saves a diagnostic log to Downloads/Questwave-logs. Needs an app restart.</string>
         <string name="emptyGamesTitle">No games yet</string>
         <string name="emptyGamesSum">Tap + to add a game</string>
         <string name="emptyGamesButton">Add a game</string>
@@ -212,4 +212,20 @@
         <string name="loadFrom">From File…</string>
         <string name="saveTo">To File…</string>
     <string name="deleteGamesConfirm">Deleting %1$d selected game(s) cannot be undone. Continue?</string>
+        <!-- Settings groups and redesign -->
+        <string name="execStringSum">Runs arbitrary QSP commands</string>
+        <string name="valuePx">%1$s px</string>
+        <string name="catMain">Main</string>
+        <string name="catDisplay">Display</string>
+        <string name="catSystem">System</string>
+        <string name="catThemeColors">Theme and colours</string>
+        <string name="catLangUnits">Language and units</string>
+        <string name="catGameplay">Gameplay and interface</string>
+        <string name="catTypography">Typography</string>
+        <string name="catColors">Colours</string>
+        <string name="catScaling">Scaling</string>
+        <string name="catViewing">Viewing</string>
+        <string name="catLog">Log</string>
+        <string name="catDevTools">Developer tools</string>
+        <string name="catAboutBuild">About and build</string>
 </resources>
