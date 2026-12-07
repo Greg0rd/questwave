@@ -153,7 +153,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
         float d = getResources().getDisplayMetrics().density;
         list.setPadding(0 , (int) (8 * d) , 0 , (int) (32 * d));
         setUpSegmentedList();
-        WindowInsetsUtil.applyBottomSystemBarInset(view);
+        WindowInsetsUtil.applyBottomSystemBarInsetToList(list);
     }
 
     private static void unreserveIconSpace(PreferenceGroup group) {

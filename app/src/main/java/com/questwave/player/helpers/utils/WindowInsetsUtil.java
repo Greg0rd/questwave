@@ -75,6 +75,28 @@ public final class WindowInsetsUtil {
         ViewCompat.requestApplyInsets(view);
     }
 
+    /**
+     * Like {@link #applyBottomSystemBarInset} for a list that fills its fragment: the inset goes
+     * into the list padding, so rows scroll under the transparent navigation bar instead of
+     * stopping at a line above it. The list must have clipToPadding off.
+     */
+    public static void applyBottomSystemBarInsetToList(View list) {
+        final int left = list.getPaddingLeft();
+        final int top = list.getPaddingTop();
+        final int right = list.getPaddingRight();
+        final int bottom = list.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(list, (v, windowInsets) -> {
+            Insets safe = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            int imeBottom = windowInsets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            int bottomInset = Math.max(safe.bottom, imeBottom);
+            v.setPadding(left + safe.left, top, right + safe.right, bottom + bottomInset);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(list);
+    }
+
     /** Moves the main FAB clear of the navigation bar/IME and any side display cutout. */
     public static void applyBottomAndEndInsetsToMargins(View view) {
         ViewGroup.LayoutParams rawParams = view.getLayoutParams();

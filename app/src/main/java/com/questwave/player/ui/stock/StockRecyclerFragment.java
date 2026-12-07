@@ -65,7 +65,7 @@ public class StockRecyclerFragment extends StockPatternFragment {
 
     @Override
     public void onViewCreated(@NonNull View view , @Nullable Bundle savedInstanceState) {
-        WindowInsetsUtil.applyBottomSystemBarInset(view);
+        WindowInsetsUtil.applyBottomSystemBarInsetToList(mRecyclerView);
         mRecyclerView.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrolled(@NonNull RecyclerView recyclerView , int dx , int dy) {

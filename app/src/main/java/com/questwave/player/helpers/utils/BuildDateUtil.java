@@ -17,7 +17,7 @@ public final class BuildDateUtil {
     private BuildDateUtil() {
     }
 
-    /** The stamp in the medium date and short time style of the locale, or the text as is. */
+    /** The stamp in the short date and time style of the locale, or the text as is. */
     public static String localize(String stamp , Locale locale) {
         if (stamp == null) return null;
         Matcher matcher = STAMP.matcher(stamp.trim());
@@ -28,7 +28,7 @@ public final class BuildDateUtil {
                 + " " + matcher.group(4) + ":" + matcher.group(5);
         Date date = parser.parse(normalized , new ParsePosition(0));
         if (date == null) return stamp;
-        var out = DateFormat.getDateTimeInstance(DateFormat.MEDIUM , DateFormat.SHORT , locale);
+        var out = DateFormat.getDateTimeInstance(DateFormat.SHORT , DateFormat.SHORT , locale);
         out.setTimeZone(parser.getTimeZone());
         return out.format(date);
     }
