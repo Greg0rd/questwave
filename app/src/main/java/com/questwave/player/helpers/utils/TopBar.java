@@ -35,6 +35,11 @@ public final class TopBar {
         toolbar.addOnLayoutChangeListener((v , l , t , r , b , ol , ot , or , ob) -> align(toolbar));
     }
 
+    public static void setTitle(AppCompatActivity activity , @Nullable CharSequence title) {
+        TextView view = activity.findViewById(R.id.barTitle);
+        if (view != null) view.setText(title);
+    }
+
     private static final float CIRCLE_DP = 40f;
     private static final float EDGE_DP = 16f;
     private static final float TITLE_GAP_DP = 16f;
