@@ -25,6 +25,33 @@
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
+        <androidx.fragment.app.FragmentContainerView
+            android:id="@+id/stockFragHost"
+            android:name="androidx.navigation.fragment.NavHostFragment"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintHorizontal_bias="0.0"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/toolbar"
+            app:navGraph="@navigation/stock_graph"
+            tools:layout="@layout/dialog_image" />
+
+        <!-- Dims the screen while the + menu is open; a tap on it closes the menu. -->
+        <View
+            android:id="@+id/fabScrim"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:background="@color/fab_scrim"
+            android:contentDescription="@string/closeMenuDescription"
+            android:visibility="@{stockVM.isHideFAB || stockVM.isHideFABMenu ? View.GONE : View.VISIBLE}"
+            app:layout_constraintBottom_toBottomOf="parent"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent" />
+
+
         <com.google.android.material.floatingactionbutton.FloatingActionButton
             android:id="@+id/stockFAB"
             android:layout_width="wrap_content"
@@ -45,6 +72,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/copyFAB"
             style="@style/Widget.Material3.Button.TonalButton"
+            app:backgroundTint="?attr/colorPrimaryContainer"
+            android:textColor="?attr/colorOnPrimaryContainer"
+            app:iconTint="?attr/colorOnPrimaryContainer"
             android:layout_width="wrap_content"
             android:layout_height="56dp"
             android:layout_marginEnd="16dp"
@@ -64,6 +94,9 @@
         <com.google.android.material.button.MaterialButton
             android:id="@+id/createFAB"
             style="@style/Widget.Material3.Button.TonalButton"
+            app:backgroundTint="?attr/colorPrimaryContainer"
+            android:textColor="?attr/colorOnPrimaryContainer"
+            app:iconTint="?attr/colorOnPrimaryContainer"
             android:layout_width="wrap_content"
             android:layout_height="56dp"
             android:layout_marginEnd="16dp"
@@ -79,19 +112,6 @@
             android:visibility="@{stockVM.isHideFAB || stockVM.isHideFABMenu ? View.GONE : View.VISIBLE}"
             app:layout_constraintBottom_toTopOf="@+id/copyFAB"
             app:layout_constraintEnd_toEndOf="parent" />
-
-        <androidx.fragment.app.FragmentContainerView
-            android:id="@+id/stockFragHost"
-            android:name="androidx.navigation.fragment.NavHostFragment"
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toBottomOf="@id/toolbar"
-            app:navGraph="@navigation/stock_graph"
-            tools:layout="@layout/dialog_image" />
 
     </androidx.constraintlayout.widget.ConstraintLayout>
 </layout>

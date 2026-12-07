@@ -79,6 +79,9 @@ public class StockActivity extends AppCompatActivity implements
     private boolean reloadSettingsOnResume;
     protected ActivityStockBinding activityStockBinding;
     private boolean isEnable = false;
+    private boolean libraryHasGames = false;
+    private androidx.databinding.Observable.OnPropertyChangedCallback fabMenuCallback;
+    private android.animation.ValueAnimator fabShapeAnimator;
     private FloatingActionButton mFAB;
     private RecyclerView mRecyclerView;
     private final ArrayList<InnerGameData> selectList = new ArrayList<>();
@@ -107,9 +110,33 @@ public class StockActivity extends AppCompatActivity implements
         WindowInsetsUtil.applyBottomAndEndInsetsToMargins(mFAB);
         mFAB.setOnClickListener(view -> stockViewModel.isHideFABMenu.set(!stockViewModel.isHideFABMenu.get()));
         var copyFAB = activityStockBinding.copyFAB;
-        copyFAB.setOnClickListener(v -> stockViewModel.showDialogInstall());
+        copyFAB.setOnClickListener(v -> {
+            stockViewModel.isHideFABMenu.set(true);
+            stockViewModel.showDialogInstall();
+        });
         var createFAB = activityStockBinding.createFAB;
-        createFAB.setOnClickListener(view -> showDirPickerDialog(CODE_PICK_ROOT_FOLDER));
+        createFAB.setOnClickListener(view -> {
+            stockViewModel.isHideFABMenu.set(true);
+            showDirPickerDialog(CODE_PICK_ROOT_FOLDER);
+        });
+        activityStockBinding.fabScrim.setOnClickListener(view -> stockViewModel.isHideFABMenu.set(true));
+        fabMenuCallback = new androidx.databinding.Observable.OnPropertyChangedCallback() {
+            @Override
+            public void onPropertyChanged(androidx.databinding.Observable sender , int propertyId) {
+                updateFabLook(true);
+            }
+        };
+        stockViewModel.isHideFABMenu.addOnPropertyChangedCallback(fabMenuCallback);
+        updateFabLook(false);
+        // The search only makes sense when there is something to search in.
+        stockViewModel.getGameData().observe(this , list -> {
+            var all = stockViewModel.getSortedGames();
+            boolean has = all != null && !all.isEmpty();
+            if (has != libraryHasGames) {
+                libraryHasGames = has;
+                invalidateOptionsMenu();
+            }
+        });
 
         storageHelper.setOnFileSelected((integer , documentFiles) -> {
             if (documentFiles != null) {
@@ -238,25 +265,25 @@ public class StockActivity extends AppCompatActivity implements
             case READ_EXTERNAL_STORAGE_CODE -> {
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Success");
+                    // Granted: nothing to tell.
                 } else {
-                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Permission denied to read your External storage");
+                    showPermissionMessage(R.string.permissionDeniedStorage);
                 }
             }
             case MANAGE_EXTERNAL_STORAGE_CODE -> {
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Success");
+                    // Granted: nothing to tell.
                 } else {
-                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Permission denied to manage your External storage");
+                    showPermissionMessage(R.string.permissionDeniedStorage);
                 }
             }
             case POST_NOTIFICATION -> {
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Success");
+                    // Granted: nothing to tell.
                 } else {
-                    ViewUtil.showSnackBar(this, activityStockBinding.getRoot(), "Permission denied to post notification");
+                    showPermissionMessage(R.string.permissionDeniedNotifications);
                 }
             }
         }
@@ -279,6 +306,10 @@ public class StockActivity extends AppCompatActivity implements
     private final OnBackPressedCallback backCallback = new OnBackPressedCallback(true) {
         @Override
         public void handleOnBackPressed() {
+            if (!stockViewModel.isHideFAB.get() && !stockViewModel.isHideFABMenu.get()) {
+                stockViewModel.isHideFABMenu.set(true);
+                return;
+            }
             if (actionMode != null) {
                 actionMode.finish();
                 return;
@@ -618,6 +649,10 @@ public class StockActivity extends AppCompatActivity implements
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        if (fabMenuCallback != null && stockViewModel != null) {
+            stockViewModel.isHideFABMenu.removeOnPropertyChangedCallback(fabMenuCallback);
+        }
+        if (fabShapeAnimator != null) fabShapeAnimator.cancel();
         Log.i(TAG , "Stock Activity destroyed");
     }
 
@@ -647,6 +682,52 @@ public class StockActivity extends AppCompatActivity implements
     protected void onTitleChanged(CharSequence title , int color) {
         super.onTitleChanged(title , color);
         com.questwave.player.helpers.utils.TopBar.setTitle(this , title);
+    }
+
+    /**
+     * The + button: a rounded square with a plus while the menu is closed, a circle with a cross
+     * in the secondary colours while it is open.
+     */
+    private void updateFabLook(boolean animate) {
+        if (mFAB == null) return;
+        boolean open = !stockViewModel.isHideFABMenu.get();
+        float d = getResources().getDisplayMetrics().density;
+        mFAB.setImageResource(open ? R.drawable.baseline_close_24 : R.drawable.baseline_add_24);
+        mFAB.setBackgroundTintList(android.content.res.ColorStateList.valueOf(
+                com.google.android.material.color.MaterialColors.getColor(mFAB , open
+                        ? com.google.android.material.R.attr.colorSecondaryContainer
+                        : androidx.appcompat.R.attr.colorPrimary)));
+        mFAB.setImageTintList(android.content.res.ColorStateList.valueOf(
+                com.google.android.material.color.MaterialColors.getColor(mFAB , open
+                        ? com.google.android.material.R.attr.colorOnSecondaryContainer
+                        : com.google.android.material.R.attr.colorOnPrimary)));
+        float to = (open ? 36f : 24f) * d;
+        if (fabShapeAnimator != null) fabShapeAnimator.cancel();
+        if (!animate) {
+            mFAB.setShapeAppearanceModel(mFAB.getShapeAppearanceModel().withCornerSize(to));
+            return;
+        }
+        float from = (open ? 24f : 36f) * d;
+        fabShapeAnimator = android.animation.ValueAnimator.ofFloat(from , to);
+        fabShapeAnimator.setDuration(220);
+        fabShapeAnimator.addUpdateListener(a -> mFAB.setShapeAppearanceModel(
+                mFAB.getShapeAppearanceModel().withCornerSize((float) a.getAnimatedValue())));
+        fabShapeAnimator.start();
+    }
+
+    private void showPermissionMessage(@androidx.annotation.StringRes int message) {
+        // After the screen is laid out: the themed snackbar cannot be built inside the
+        // permission callback on some devices.
+        var content = findViewById(android.R.id.content);
+        if (content == null) return;
+        content.post(() -> ViewUtil.showSnackBar(content , getString(message)));
+    }
+
+    @Override
+    public boolean onPrepareOptionsMenu(Menu menu) {
+        var search = menu.findItem(R.id.action_search);
+        if (search != null) search.setVisible(libraryHasGames);
+        return super.onPrepareOptionsMenu(menu);
     }
 
     @Override

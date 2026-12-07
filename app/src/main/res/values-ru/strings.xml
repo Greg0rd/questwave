@@ -228,4 +228,7 @@
         <string name="catLog">Журнал работы</string>
         <string name="catDevTools">Инструменты разработчика</string>
         <string name="catAboutBuild">Сведения и сборка</string>
+        <string name="permissionDeniedStorage">Без доступа к файлам игры нельзя добавлять и открывать.</string>
+        <string name="permissionDeniedNotifications">Уведомления выключены. Их можно включить в настройках системы.</string>
+        <string name="closeMenuDescription">Закрыть меню</string>
 </resources>

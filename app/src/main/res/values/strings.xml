@@ -228,4 +228,7 @@
         <string name="catLog">Log</string>
         <string name="catDevTools">Developer tools</string>
         <string name="catAboutBuild">About and build</string>
+        <string name="permissionDeniedStorage">Without access to files, games cannot be added or opened.</string>
+        <string name="permissionDeniedNotifications">Notifications are off. You can turn them on in the system settings.</string>
+        <string name="closeMenuDescription">Close the menu</string>
 </resources>

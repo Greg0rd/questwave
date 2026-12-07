@@ -10,4 +10,6 @@
     <color name="def_link_color">#0000ff</color>
     <color name="materialcolorpicker__grey">#b3b3b3</color>
     <color name="ic_launcher_background">#FF1D45B8</color>
+    <!-- Dimming of the screen behind the open + menu. -->
+    <color name="fab_scrim">#73000000</color>
 </resources>
