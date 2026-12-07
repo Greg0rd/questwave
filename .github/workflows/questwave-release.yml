@@ -113,5 +113,11 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           notes=$(awk '/^## /{n++} n==1' CHANGELOG.md | tail -n +2)
-          gh release create "$GITHUB_REF_NAME" "$APK_NAME" "$APK_NAME.sha256" \
-            --title "Questwave ${GITHUB_REF_NAME#v}" --notes "$notes"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            # The release was created in the web interface together with the tag:
+            # add the files to it and keep its title and text.
+            gh release upload "$GITHUB_REF_NAME" "$APK_NAME" "$APK_NAME.sha256" --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" "$APK_NAME" "$APK_NAME.sha256" \
+              --title "Questwave ${GITHUB_REF_NAME#v}" --notes "$notes"
+          fi
