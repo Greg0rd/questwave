@@ -1,20 +1,51 @@
+<div align="center">
+
+<img src="docs/img/icon.png" width="128" alt="Questwave icon">
+
 # Questwave
 
-Questwave is a **private, local-only** Android client for interactive text
-games in the QSP format. It is a rebranded build of
-[Questopia 3.19.4](https://github.com/Pixel-Narrative-Punks/Questopia) with the
-native QSP engine replaced by **QSP 5.9.5**.
+**A modern player for interactive text quests in the QSP format, for Android.**
 
-* Version: **1.0.0**
-* Package / application ID: `com.questwave.player`
-* App name: Questwave
-* Engine: QSP 5.9.5 (vendored, pinned) + Oniguruma
-* Base: Questopia 3.19.4, engine integration based on the Questopia JNI bridge
-* ABIs: armeabi-v7a, arm64-v8a, x86, x86_64
+Version 1.0.0 · QSP 5.9.5 engine · Material 3 Expressive · Android 8.0+
 
-Questwave is not published anywhere and is not a Questopia/QuestPlayer/
-Quest Soft Player release. It installs next to those apps and has its own
-preferences, save pickers and FileProvider authority.
+English · [Русский](README.ru.md)
+
+</div>
+
+Questwave plays text quests made for [QSP](https://qsp.org/) (Quest Soft Player), the
+engine behind a large library of interactive fiction. It is built on
+[Questopia](https://github.com/Pixel-Narrative-Punks/Questopia) 3.19.4 and runs the games
+on the **QSP 5.9.5** engine, with a completely redesigned interface.
+
+## Highlights
+
+* **Fresh look.** Material 3 Expressive: light, dark and system themes, optional dynamic
+  colours on Android 12+, rounded cards, a menu that opens from one big "+" button, a
+  themed adaptive launcher icon.
+* **Tidy settings.** Grouped into Appearance, Game, Text, Images, Debug and About, with the
+  current values shown right in the rows and dependent options dimmed when they do not
+  apply.
+* **Your library.** Add a single game or point the app at a folder of games; search
+  appears as soon as there is something to search.
+* **Games look as their authors intended.** Game pages, colours, fonts, images, sound and
+  video are drawn exactly as the game defines them, in every time of day the game uses.
+* **Sensible saves.** Incompatible or damaged saves show a clear message instead of a
+  technical dialog or a crash.
+* **Easy bug reports.** The log is off in the release build and one switch away in
+  Settings → Debug; the version and engine details can be copied in one tap from
+  Settings → About.
+* **Private and local.** No ads, no news, no update checks, no accounts. The app only
+  reads the games you give it and works without a network.
+
+## Under the hood
+
+* Package / application ID: `com.questwave.player`; installs next to Questopia,
+  QuestPlayer and Quest Soft Player with its own preferences and save pickers.
+* Engine: QSP 5.9.5 and Oniguruma, vendored at pinned revisions and built with CMake for
+  armeabi-v7a, arm64-v8a, x86 and x86_64 (16 KB ELF page alignment).
+* A thin C adapter keeps the Questopia JNI surface and the rendering, media and
+  file-picking architecture intact.
+* The plugin system of Questopia is not supported.
 
 ## Documentation
 
@@ -26,30 +57,8 @@ preferences, save pickers and FileProvider authority.
 | [`docs/build.md`](docs/build.md) | requirements, Gradle, Android Studio, GitHub Actions, verification |
 | [`docs/qsp-5.9.5-api-mapping.md`](docs/qsp-5.9.5-api-mapping.md) | old JNI surface → QSP 5.9.5 API/callbacks mapping |
 | [`docs/renamed-places.md`](docs/renamed-places.md) | every package ID/action/authority rename |
-| [`docs/game-compatibility.md`](docs/game-compatibility.md) | expected behavior, known incompatible saves, manual checklist |
+| [`docs/game-compatibility.md`](docs/game-compatibility.md) | expected behaviour, known incompatible saves, manual checklist |
 | [`app/src/main/jni/qsp-5.9.5/README.md`](app/src/main/jni/qsp-5.9.5/README.md) | pinned engine/Oniguruma revisions and licenses |
-
-## What changed
-
-* Version 1.0.0: interface redesigned in Material 3 Expressive (light, dark and
-  system themes, optional dynamic colours, grouped settings, new adaptive icon with a
-  monochrome layer). The game screen and dialogs are unchanged. Details in
-  [`CHANGELOG.md`](CHANGELOG.md).
-* Full package/application ID rename to `com.questwave.player`, including JNI
-  symbol names and `System.loadLibrary("ndkqsp")` (library name kept).
-* New launcher icon and splash; Questopia news/banners, external chats,
-  donations, update checks and JitPack dependencies removed.
-* Own FileProvider authority and preferences; coexists with Questopia.
-* QSP 5.7.0 sources deleted; QSP 5.9.5 and Oniguruma vendored at pinned
-  revisions and built with CMake for all four ABIs, with 16 KB ELF page
-  alignment (`-Wl,-z,max-page-size=16384`).
-* Thin C adapter keeps `NativeMethods` and `LibQpCallbacks` unchanged where
-  possible, so the rendering/media/file-picking architecture stayed intact.
-* Friendly, localized error for incompatible/corrupted saves instead of a
-  technical QSP dialog or a crash.
-
-Plugins are not supported: the plugin system of Questopia was removed. See
-[`docs/game-compatibility.md`](docs/game-compatibility.md).
 
 ## Build
 
@@ -61,8 +70,8 @@ $env:ANDROID_HOME = 'C:\Users\<you>\AppData\Local\Android\Sdk'
 
 Output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-CI: `.github/workflows/questwave-debug.yml` (manual dispatch, pull requests and pushes to
-`feature/questwave-qsp-5.9.5` or `claude/**`) runs lint, unit tests and the release check, and uploads the debug APK. No secrets are required.
+CI (`.github/workflows/questwave-debug.yml`) runs lint, unit tests and the release check on
+pushes and pull requests, and uploads the debug APK. See [`docs/build.md`](docs/build.md).
 
 ## Credits
 
