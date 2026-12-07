@@ -1,0 +1,117 @@
+name: Questwave release
+
+# Builds the signed release APK. Run it by hand (Actions -> Questwave release -> Run workflow)
+# or push a tag such as v1.0.0: the tag also publishes a GitHub Release with the APK.
+#
+# Secrets (Settings -> Secrets and variables -> Actions):
+#   KEYSTORE_BASE64    the .jks file as one line of base64
+#   KEYSTORE_PASSWORD  password of the keystore and of the key
+#   KEY_ALIAS          key alias (questwave)
+on:
+  workflow_dispatch:
+  push:
+    tags: [ 'v*' ]
+
+permissions:
+  contents: write   # only to create the GitHub Release for a tag
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Signed release APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Check out sources
+        uses: actions/checkout@v4
+
+      - name: Check that the signing secrets exist
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          for v in KEYSTORE_BASE64 KEYSTORE_PASSWORD KEY_ALIAS; do
+            if [ -z "${!v}" ]; then echo "::error::Secret $v is not set"; exit 1; fi
+          done
+
+      - name: Validate Gradle wrapper
+        uses: gradle/actions/wrapper-validation@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+        with:
+          packages: 'platform-tools'
+
+      - name: Install NDK 27.3, CMake 3.22.1 and build-tools 35
+        run: sdkmanager "ndk;27.3.13750724" "cmake;3.22.1" "build-tools;35.0.0"
+
+      - name: Run unit tests
+        run: |
+          chmod +x gradlew
+          ./gradlew :app:testDebugUnitTest --no-daemon --console=plain
+
+      - name: Build release APK (R8 enabled)
+        run: ./gradlew :app:assembleRelease --no-daemon --console=plain
+
+      - name: Check ABIs and 16 KB alignment of native libraries
+        run: .github/scripts/verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk
+
+      - name: Sign the APK
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+        run: |
+          set -euo pipefail
+          bt="$ANDROID_HOME/build-tools/35.0.0"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          "$bt/zipalign" -c -P 16 4 app/build/outputs/apk/release/app-release-unsigned.apk
+          "$bt/apksigner" sign \
+            --ks "$RUNNER_TEMP/release.jks" --ks-key-alias "$KEY_ALIAS" \
+            --ks-pass env:KEYSTORE_PASSWORD --key-pass env:KEYSTORE_PASSWORD \
+            --out Questwave-release.apk app/build/outputs/apk/release/app-release-unsigned.apk
+          rm -f "$RUNNER_TEMP/release.jks"
+          "$bt/apksigner" verify --verbose --print-certs Questwave-release.apk | head -n 12
+          sha256sum Questwave-release.apk | tee Questwave-release.apk.sha256
+
+      - name: Name the APK by version
+        run: |
+          v=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
+          mv Questwave-release.apk "Questwave-$v.apk"
+          sha256sum "Questwave-$v.apk" > "Questwave-$v.apk.sha256"
+          echo "APK_NAME=Questwave-$v.apk" >> "$GITHUB_ENV"
+
+      - name: Upload the signed APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: questwave-release-apk
+          path: |
+            ${{ env.APK_NAME }}
+            ${{ env.APK_NAME }}.sha256
+          if-no-files-found: error
+
+      - name: Upload the R8 mapping
+        uses: actions/upload-artifact@v4
+        with:
+          name: questwave-release-mapping
+          path: app/build/outputs/mapping/release/mapping.txt
+          if-no-files-found: warn
+
+      - name: Publish a GitHub Release (tags only)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          notes=$(awk '/^## /{n++} n==1' CHANGELOG.md | tail -n +2)
+          gh release create "$GITHUB_REF_NAME" "$APK_NAME" "$APK_NAME.sha256" \
+            --title "Questwave ${GITHUB_REF_NAME#v}" --notes "$notes"

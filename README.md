@@ -54,6 +54,7 @@ on the **QSP 5.9.5** engine, with a completely redesigned interface.
 | [`CHANGELOG.md`](CHANGELOG.md) | what is new in 1.0.0 |
 | [`docs/redesign.md`](docs/redesign.md) | how the Material 3 Expressive interface is built |
 | [`docs/logging.md`](docs/logging.md) | the log: where it goes, what it contains, how to switch it |
+| [`docs/release.md`](docs/release.md) | signed release build and publishing |
 | [`docs/build.md`](docs/build.md) | requirements, Gradle, Android Studio, GitHub Actions, verification |
 | [`docs/qsp-5.9.5-api-mapping.md`](docs/qsp-5.9.5-api-mapping.md) | old JNI surface → QSP 5.9.5 API/callbacks mapping |
 | [`docs/renamed-places.md`](docs/renamed-places.md) | every package ID/action/authority rename |

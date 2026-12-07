@@ -48,3 +48,8 @@ app/src/main/libs/
 
 # Local build logs
 build-*.log
+
+# signing keys never go to the repository
+*.jks
+*.keystore
+keystore.b64
