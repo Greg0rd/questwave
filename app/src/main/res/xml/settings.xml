@@ -62,9 +62,10 @@
             </PreferenceCategory>
         </PreferenceScreen>
         <PreferenceScreen android:icon="@drawable/baseline_info_24" android:key="screenAbout" android:title="@string/extraCatTitle" android:widgetLayout="@layout/preference_widget_chevron">
+            <com.questwave.player.ui.settings.pref.AboutHeroPreference android:key="aboutHero" android:layout="@layout/preference_about_hero" android:selectable="false"/>
             <PreferenceCategory android:layout="@layout/preference_category_qp" android:title="@string/catAboutBuild">
-                <Preference android:icon="@drawable/baseline_info_24" android:key="showAbout" android:title="@string/aboutTitle" android:widgetLayout="@layout/preference_widget_chevron"/>
-                <Preference android:icon="@drawable/baseline_code_24" android:key="showVersion"/>
+                <Preference android:icon="@drawable/baseline_info_24" android:key="showAbout" android:title="@string/aboutTitle" android:summary="@string/aboutSum" android:widgetLayout="@layout/preference_widget_chevron"/>
+                <Preference android:icon="@drawable/baseline_code_24" android:key="showVersion" android:widgetLayout="@layout/preference_widget_copy"/>
             </PreferenceCategory>
         </PreferenceScreen>
     </PreferenceCategory>

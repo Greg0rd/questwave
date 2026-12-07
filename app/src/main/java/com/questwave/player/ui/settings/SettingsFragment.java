@@ -24,10 +24,12 @@ import com.jaredrummler.android.colorpicker.ColorPanelView;
 import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.BuildDateUtil;
 import com.questwave.player.helpers.utils.ThemeUtil;
 import com.questwave.player.helpers.utils.WindowInsetsUtil;
 import com.questwave.player.helpers.utils.ViewUtil;
 import com.questwave.player.ui.dialogs.SettingsDialogFrag;
+import com.questwave.player.ui.settings.pref.AboutHeroPreference;
 
 import java.util.Objects;
 
@@ -64,21 +66,15 @@ public class SettingsFragment extends PreferenceFragmentCompat
         var versionPref = findPreference("showVersion");
         if (versionPref != null) {
             versionPref.setTitle(getString(R.string.aboutAppVersion, BuildConfig.VERSION_NAME));
-            versionPref.setSummaryProvider(preference -> {
-                var application = (QuestwaveApplication) requireActivity().getApplication();
-                var libQspProxy = application.getLibQspProxy();
-                try {
-                    var compileDateTime = libQspProxy.getCompiledDateTime();
-                    var versionQSP = libQspProxy.getVersionQSP();
-                    return getString(R.string.aboutEngineInfo, versionQSP, compileDateTime);
-                } catch (NullPointerException ex) {
-                    return null;
-                }
-            });
+            versionPref.setSummaryProvider(preference -> engineInfo());
         }
 
         Preference.OnPreferenceClickListener listener = preference -> {
             switch (preference.getKey()) {
+                case "showVersion" -> {
+                    copyVersionInfo();
+                    return true;
+                }
                 case "showAbout" -> {
                     var linearLayout = new LinearLayout(getContext());
                     linearLayout.setOrientation(LinearLayout.VERTICAL);
@@ -113,6 +109,35 @@ public class SettingsFragment extends PreferenceFragmentCompat
         var aboutPref = findPreference("showAbout");
         if (aboutPref != null)
             aboutPref.setOnPreferenceClickListener(listener);
+        if (versionPref != null)
+            versionPref.setOnPreferenceClickListener(listener);
+    }
+
+    /** Engine version and build date for the version row; the date is shown in the local style. */
+    private String engineInfo() {
+        var application = (QuestwaveApplication) requireActivity().getApplication();
+        var libQspProxy = application.getLibQspProxy();
+        try {
+            var compileDateTime = BuildDateUtil.localize(
+                    libQspProxy.getCompiledDateTime(), java.util.Locale.getDefault());
+            return getString(R.string.aboutEngineInfo, libQspProxy.getVersionQSP(), compileDateTime);
+        } catch (NullPointerException ex) {
+            return null;
+        }
+    }
+
+    /** Puts the app and engine versions on the clipboard, e.g. to paste into a bug report. */
+    private void copyVersionInfo() {
+        var context = requireContext();
+        var text = "Questwave " + BuildConfig.VERSION_NAME + " (" + BuildConfig.VERSION_CODE + ")";
+        var info = engineInfo();
+        if (info != null) text += "\n" + info;
+        var clipboard = (android.content.ClipboardManager)
+                context.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        if (clipboard == null) return;
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                getString(R.string.aboutTitle), text));
+        ViewUtil.showSnackBar(getView(), getString(R.string.aboutVersionCopied));
     }
 
 
@@ -168,7 +193,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
                 int position = list.getChildAdapterPosition(child);
                 if (position < 0 || position >= flat.size()) return;
                 var pref = flat.get(position);
-                if (pref instanceof PreferenceCategory) return;
+                if (pref instanceof PreferenceCategory || pref instanceof AboutHeroPreference) return;
                 var prev = position > 0 ? flat.get(position - 1) : null;
                 var next = position + 1 < flat.size() ? flat.get(position + 1) : null;
                 boolean first = prev == null || prev.getParent() != pref.getParent();
@@ -266,7 +291,10 @@ public class SettingsFragment extends PreferenceFragmentCompat
     }
 
     private static void setColorPreviewAlpha(View view, float alpha) {
-        if (view instanceof ColorPanelView) {
+        if (view instanceof ColorPanelView panel) {
+            // A thin outline keeps a swatch visible when it is close to the card colour.
+            panel.setBorderColor(MaterialColors.getColor(view ,
+                    com.google.android.material.R.attr.colorOutline));
             view.setAlpha(alpha);
         } else if (view instanceof ViewGroup group) {
             for (int i = 0; i < group.getChildCount(); i++) {
@@ -287,7 +315,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
             int position = list.getChildAdapterPosition(child);
             if (position < 0 || position >= flat.size()) continue;
             Preference pref = flat.get(position);
-            if (pref instanceof PreferenceCategory) continue;
+            if (pref instanceof PreferenceCategory || pref instanceof AboutHeroPreference) continue;
             Preference prev = position > 0 ? flat.get(position - 1) : null;
             Preference next = position + 1 < flat.size() ? flat.get(position + 1) : null;
             boolean first = prev == null || prev.getParent() != pref.getParent();

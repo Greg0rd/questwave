@@ -203,6 +203,10 @@
         <string name="aboutAppVersion">App version %1$s</string>
         <string name="aboutEngineInfo">QSP engine version: %1$s\nEngine build date: %2$s</string>
         <!-- Extra section -->
+        <string name="aboutHeroDesc">A player for text quests on the QSP engine</string>
+        <string name="aboutSum">Open-source licenses and credits</string>
+        <string name="aboutVersionCopied">Version info copied</string>
+        <string name="aboutVersionBadge">v%1$s</string>
         <string name="extraCatTitle">About</string>
         <string name="aboutTitle">About Questwave</string>
     <!-- Menu save and load -->
