@@ -215,7 +215,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
 
         // Keep row dimensions consistent for one-line and two-line preferences.
         int horizontalPadding = Math.round(16 * d);
-        int verticalPadding = Math.round(12 * d);
+        // The row layout already has 16 dp above and below the text.
+        int verticalPadding = 0;
         view.setPadding(horizontalPadding, verticalPadding, horizontalPadding, verticalPadding);
         view.setMinimumHeight(Math.round(68 * d));
 

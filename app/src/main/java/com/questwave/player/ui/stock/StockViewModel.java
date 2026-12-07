@@ -85,7 +85,8 @@ public class StockViewModel extends AndroidViewModel {
             new ObservableField<>();
 
     public ObservableBoolean isHideFAB = new ObservableBoolean();
-    public ObservableBoolean isHideFABMenu = new ObservableBoolean();
+    /** The small buttons of the + menu are hidden until the + is pressed. */
+    public ObservableBoolean isHideFABMenu = new ObservableBoolean(true);
     public ObservableBoolean isSelectFolder = new ObservableBoolean();
 
     private final LocalGame localGame = new LocalGame();

@@ -27,6 +27,27 @@ public final class TopBar {
             actionBar.setDisplayShowTitleEnabled(false);
         }
         setTitle(activity , activity.getTitle());
+        centreTitle(activity.findViewById(R.id.barTitle));
+    }
+
+    /**
+     * Puts the optical middle of the title letters on the middle line of the round buttons.
+     * A text view centres its line box, but letters sit above the middle of that box (room for
+     * the descenders), so the title looked higher than the buttons. The shift is worked out
+     * from the metrics of the font in use, so it fits any system font.
+     */
+    private static void centreTitle(@Nullable TextView view) {
+        if (view == null) return;
+        var paint = view.getPaint();
+        var metrics = paint.getFontMetrics();
+        var bounds = new android.graphics.Rect();
+        paint.getTextBounds("Н" , 0 , 1 , bounds);
+        float capHeight = bounds.height();
+        paint.getTextBounds("н" , 0 , 1 , bounds);
+        float xHeight = bounds.height();
+        float letters = (capHeight + xHeight) / 2f;
+        // Distance from the middle of the line box to the middle of the letters, going down.
+        view.setTranslationY((metrics.ascent + metrics.descent) / 2f + letters / 2f);
     }
 
     public static void setTitle(AppCompatActivity activity , @Nullable CharSequence title) {

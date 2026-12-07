@@ -583,7 +583,7 @@ public class StockActivity extends AppCompatActivity implements
                 isEnable = false;
                 selectList.clear();
                 refreshSelectionView();
-                stockViewModel.isHideFABMenu.set(false);
+                stockViewModel.isHideFABMenu.set(true);
                 mFAB.show();
             }
         };
