@@ -5,6 +5,7 @@ games in the QSP format. It is a rebranded build of
 [Questopia 3.19.4](https://github.com/Pixel-Narrative-Punks/Questopia) with the
 native QSP engine replaced by **QSP 5.9.5**.
 
+* Version: **1.0.0**
 * Package / application ID: `com.questwave.player`
 * App name: Questwave
 * Engine: QSP 5.9.5 (vendored, pinned) + Oniguruma
@@ -19,6 +20,9 @@ preferences, save pickers and FileProvider authority.
 
 | Document | Content |
 | --- | --- |
+| [`CHANGELOG.md`](CHANGELOG.md) | what is new in 1.0.0 |
+| [`docs/redesign.md`](docs/redesign.md) | how the Material 3 Expressive interface is built |
+| [`docs/logging.md`](docs/logging.md) | the log: where it goes, what it contains, how to switch it |
 | [`docs/build.md`](docs/build.md) | requirements, Gradle, Android Studio, GitHub Actions, verification |
 | [`docs/qsp-5.9.5-api-mapping.md`](docs/qsp-5.9.5-api-mapping.md) | old JNI surface → QSP 5.9.5 API/callbacks mapping |
 | [`docs/renamed-places.md`](docs/renamed-places.md) | every package ID/action/authority rename |
@@ -27,6 +31,10 @@ preferences, save pickers and FileProvider authority.
 
 ## What changed
 
+* Version 1.0.0: interface redesigned in Material 3 Expressive (light, dark and
+  system themes, optional dynamic colours, grouped settings, new adaptive icon with a
+  monochrome layer). The game screen and dialogs are unchanged. Details in
+  [`CHANGELOG.md`](CHANGELOG.md).
 * Full package/application ID rename to `com.questwave.player`, including JNI
   symbol names and `System.loadLibrary("ndkqsp")` (library name kept).
 * New launcher icon and splash; Questopia news/banners, external chats,
@@ -53,8 +61,8 @@ $env:ANDROID_HOME = 'C:\Users\<you>\AppData\Local\Android\Sdk'
 
 Output: `app/build/outputs/apk/debug/app-debug.apk`.
 
-CI: `.github/workflows/questwave-debug.yml` (manual dispatch or push to
-`feature/questwave-qsp-5.9.5`) uploads the debug APK. No secrets are required.
+CI: `.github/workflows/questwave-debug.yml` (manual dispatch, pull requests and pushes to
+`feature/questwave-qsp-5.9.5` or `claude/**`) runs lint, unit tests and the release check, and uploads the debug APK. No secrets are required.
 
 ## Credits
 
