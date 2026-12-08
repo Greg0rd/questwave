@@ -70,7 +70,7 @@ and builds all four ABIs. Do not add `qsp/` to the include path: it contains a
   present for all four ABIs and aligned to 16 KB.
 
 Trigger it with **Run workflow**, a pull request or a push to
-`feature/questwave-qsp-5.9.5` or `claude/**`. No secrets or release keystore are
+`main` or `claude/**`. No secrets or release keystore are
 needed; Questwave has no release signing configuration, so a signed release needs
 your own keystore (never commit it).
 

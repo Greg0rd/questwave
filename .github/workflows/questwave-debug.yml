@@ -3,9 +3,9 @@ name: Questwave CI
 on:
   workflow_dispatch:
   pull_request:
-    branches: [ feature/questwave-qsp-5.9.5 ]
+    branches: [ main ]
   push:
-    branches: [ feature/questwave-qsp-5.9.5, 'claude/**' ]
+    branches: [ main, 'claude/**' ]
 
 # Read-only token; no secrets are used anywhere in this workflow.
 permissions:
