@@ -162,7 +162,9 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                     imageBinding.imageBox.setOnClickListener(v -> dismiss());
                     builder.setView(imageBinding.getRoot());
                 }
-                return builder.create();
+                var mediaDialog = builder.create();
+                makeFrameless(mediaDialog);
+                return mediaDialog;
             }
             case LOAD_DIALOG -> {
                 builder.setMessage(requireContext().getString(R.string.loadGamePopup));
@@ -280,6 +282,19 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 new FrameLayout.LayoutParams(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    /**
+     * Shows only the picture: no rounded dialog background and no shadow. A video is drawn on
+     * its own surface, which ignores the rounded corners of the dialog, so its square frame
+     * stuck out over the rounded background.
+     */
+    private static void makeFrameless(@NonNull Dialog dialog) {
+        var window = dialog.getWindow();
+        if (window != null) {
+            window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
+                    android.graphics.Color.TRANSPARENT));
+        }
     }
 
     private VideoView createVideoView(String path) {
