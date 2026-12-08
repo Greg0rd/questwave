@@ -17,7 +17,7 @@ engine behind a large library of interactive fiction. It is built on
 [Questopia](https://github.com/Pixel-Narrative-Punks/Questopia) 3.19.4 and runs the games
 on the **QSP 5.9.5** engine, with a completely redesigned interface.
 
-> **Requirements:** developed and tested on Android 16. The app is built to install from
+> **Requirements:** developed and tested on Android 16 and 17. The app is built to install from
 > Android 8.0 (API 26), but older versions are not tested.
 
 ## Highlights
