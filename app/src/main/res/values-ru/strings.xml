@@ -72,7 +72,7 @@
 <![CDATA[
 <h2><center>О Questwave</center></h2>
 <h4 style="margin-left:5px;">Questwave — Android-клиент для интерактивных текстовых игр в формате <b>QSP</b>. Он основан на открытом проекте <b>Questopia</b>, который продолжает Android-порт <b>QuestPlayer</b> от seedhartha. Используется движок <b>QSP 5.9.5</b> от QSP Foundation.</h4>
-<h4 style="margin-left:5px;">Это приватная сборка для локального использования. Приложение не связано с Questopia, QuestPlayer, QSP Foundation или Quest Soft Player и не одобрено ими. Файлы игр и их содержимое принадлежат их авторам.</h4>
+<h4 style="margin-left:5px;">Questwave — бесплатное программное обеспечение с открытым кодом по лицензии Apache 2.0. Приложение не связано с Questopia, QuestPlayer, QSP Foundation или Quest Soft Player и не одобрено ими. Файлы игр и их содержимое принадлежат их авторам.</h4>
 ]]>
     </string>
     <string name="appCredits">
@@ -91,12 +91,12 @@
 <li>Jsoup — MIT License</li>
 <li>Picasso — Apache License 2.0</li>
 <li>ColorPicker — Apache License 2.0</li>
-<li>Simple XML — BSD License</li>
+<li>Simple XML — Apache License 2.0</li>
 <li>Anggrayudi Storage — Apache License 2.0</li>
 </ul>
 <center><h3>Лицензии</h3></center>
-<p>Движок QSP распространяется по Mozilla Public License 2.0. Oniguruma — по BSD 2-Clause License. Тексты лицензий включены в исходный код (папка licenses/).</p>
-<p>В Questopia 3.19.4 нет файла лицензии. Эта локальная сборка не публикуется; все права на исходный код Questopia и QuestPlayer принадлежат их авторам.</p>
+<p>Questwave распространяется по лицензии Apache 2.0. Движок QSP — по Mozilla Public License 2.0, Oniguruma — по BSD 2-Clause License. Тексты лицензий и список происхождения кода есть в репозитории (LICENSE, NOTICE, licenses/).</p>
+<p>Questwave основан на Questopia (опубликована по лицензии Apache 2.0), продолжающей QuestPlayer Android от seedhartha. У репозитория QuestPlayer нет файла лицензии, поэтому права на код, восходящий к нему, остаются у его авторов.</p>
 ]]>
     </string>
     <!-- Use in activity/fragment -->

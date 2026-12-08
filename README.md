@@ -34,7 +34,7 @@ on the **QSP 5.9.5** engine, with a completely redesigned interface.
 * **Easy bug reports.** The log is off in the release build and one switch away in
   Settings → Debug; the version and engine details can be copied in one tap from
   Settings → About.
-* **Private and local.** No ads, no news, no update checks, no accounts. The app only
+* **Private by design.** No ads, no news, no update checks, no accounts. The app only
   reads the games you give it and works without a network.
 
 ## Under the hood
@@ -80,8 +80,17 @@ Questwave would not exist without the work of others:
 
 * **QuestPlayer / QuestPlayer Android** — seedhartha and contributors
   (original Android port).
-* **Questopia 3.19.4** — Pixel Narrative Punks and contributors (the base of
-  this build).
+* **Questopia 3.19.4** — l3ger0j (WhoYouAndM3), Pixel Narrative Punks and contributors
+  (the base of this build).
 * **QSP 5.9.5** — QSP Foundation / Val Argunov, licensed under MPL-2.0.
 * **Oniguruma** — K. Kosako and contributors, BSD-2-Clause.
 * **Quest Soft Player** — the original QSP player.
+
+## License
+
+Questwave is released under the [Apache License 2.0](LICENSE), copyright 2026 Greg0rd.
+It is built on other open-source work and keeps the rights and licenses of its authors:
+QSP (MPL-2.0), Oniguruma (BSD-2-Clause) and Questopia (Apache-2.0). The repository of
+QuestPlayer, from which Questopia was forked, has no license file; the rights to the code
+that originates from it remain with its authors. Details are in [`NOTICE`](NOTICE) and
+[`licenses/`](licenses/).

@@ -72,7 +72,7 @@
 <![CDATA[
 <h2><center>About Questwave</center></h2>
 <h4 style="margin-left:5px;">Questwave is an Android client for interactive text games in the <b>QSP</b> format. It is built on the open-source <b>Questopia</b> project, which continues the <b>QuestPlayer Android</b> port by seedhartha. The QSP engine is <b>QSP 5.9.5</b> from the QSP Foundation.</h4>
-<h4 style="margin-left:5px;">This is a private, locally built application. It is not affiliated with, sponsored by or endorsed by Questopia, QuestPlayer, the QSP Foundation or Quest Soft Player. Game files and their content belong to their authors.</h4>
+<h4 style="margin-left:5px;">Questwave is free and open source software under the Apache License 2.0. It is not affiliated with, sponsored by or endorsed by Questopia, QuestPlayer, the QSP Foundation or Quest Soft Player. Game files and their content belong to their authors.</h4>
 ]]>
     </string>
     <string name="appCredits">
@@ -91,12 +91,12 @@
 <li>Jsoup — MIT License</li>
 <li>Picasso — Apache License 2.0</li>
 <li>ColorPicker — Apache License 2.0</li>
-<li>Simple XML — BSD License</li>
+<li>Simple XML — Apache License 2.0</li>
 <li>Anggrayudi Storage — Apache License 2.0</li>
 </ul>
 <center><h3>Licenses</h3></center>
-<p>The QSP engine is distributed under the Mozilla Public License 2.0. Oniguruma is distributed under the BSD 2-Clause License. The corresponding license texts are included in the source distribution (licenses/).</p>
-<p>Questopia 3.19.4 does not include a license file. This local build is not published; all rights to the original Questopia and QuestPlayer code remain with their authors.</p>
+<p>Questwave is distributed under the Apache License 2.0. The QSP engine is distributed under the Mozilla Public License 2.0. Oniguruma is distributed under the BSD 2-Clause License. The license texts and the list of origins are in the source repository (LICENSE, NOTICE, licenses/).</p>
+<p>Questwave is based on Questopia (published under the Apache License 2.0), which continues QuestPlayer Android by seedhartha. The QuestPlayer repository has no license file, so the rights to the code that originates from it remain with its authors.</p>
 ]]>
     </string>
     <!-- Use in activity/fragment -->

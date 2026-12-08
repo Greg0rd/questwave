@@ -58,7 +58,16 @@ Questwave не появился бы без работы других людей
 
 * **QuestPlayer / QuestPlayer Android**: seedhartha и участники проекта (исходный порт
   для Android).
-* **Questopia 3.19.4**: Pixel Narrative Punks и участники проекта (основа этой сборки).
+* **Questopia 3.19.4**: l3ger0j (WhoYouAndM3), Pixel Narrative Punks и участники проекта (основа этой сборки).
 * **QSP 5.9.5**: QSP Foundation / Val Argunov, лицензия MPL-2.0.
 * **Oniguruma**: K. Kosako и участники проекта, BSD-2-Clause.
 * **Quest Soft Player**: оригинальный плеер QSP.
+
+## Лицензия
+
+Questwave распространяется по [лицензии Apache 2.0](LICENSE), copyright 2026 Greg0rd.
+Проект основан на чужой открытой работе и сохраняет права и лицензии её авторов:
+QSP (MPL-2.0), Oniguruma (BSD-2-Clause) и Questopia (Apache-2.0). У репозитория
+QuestPlayer, от которого произошла Questopia, файла лицензии нет; права на код, который
+происходит от него, остаются у его авторов. Подробности в [`NOTICE`](NOTICE) и
+[`licenses/`](licenses/).

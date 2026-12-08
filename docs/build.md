@@ -1,7 +1,7 @@
 # Building and verifying Questwave
 
-Questwave is a private local build. The debug APK is signed with the local
-Android debug key, so it can be installed next to Questopia/QuestPlayer (the
+Questwave is open source (Apache License 2.0, see `LICENSE` and `NOTICE`). The debug APK is
+signed with the local Android debug key, so it can be installed next to Questopia/QuestPlayer (the
 application ID is `com.questwave.player`).
 
 ## Requirements

@@ -6,7 +6,10 @@
 | `Oniguruma-BSD-2-Clause.txt` | Oniguruma (`app/src/main/jni/qsp-5.9.5/oniguruma`) | BSD 2-Clause | https://github.com/kkos/oniguruma |
 
 The complete upstream license files are kept inside the vendored source
-directories as well. Questopia 3.19.4 does not include a license file; this
-folder does not grant any rights to Questopia or QuestPlayer code.
+directories as well. Questopia 3.19.4 does not include a license file (its repository now shows the Apache
+License 2.0); this folder does not grant any rights to Questopia or QuestPlayer code.
 
-Questwave is a private, non-published build.
+Questwave itself is licensed under the Apache License 2.0 (`LICENSE` and `NOTICE` in the
+repository root). The origin of the code and the rights of the earlier authors are listed in
+`NOTICE`. The repository of QuestPlayer, the project Questopia was forked from, has no
+license file.

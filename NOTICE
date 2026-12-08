@@ -1,0 +1,24 @@
+Questwave
+Copyright 2026 Greg0rd
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+Questwave is derived from other open-source work. Each part keeps the rights and the
+license of its own authors:
+
+* QuestPlayer Android - seedhartha and contributors. The repository
+  https://github.com/seedhartha/QuestPlayer has no license file, so its authors keep all
+  rights to the code that originates from it.
+* Questopia 3.19.4 - l3ger0j (WhoYouAndM3) and contributors, https://github.com/l3ger0j/Questopia
+  (published with the Apache License 2.0 in its repository). Questwave is based on this code
+  and has changed it: new interface, QSP 5.9.5 engine adapter, renamed package and resources.
+* QSP 5.9.5 - QSP Foundation / Val Argunov, Mozilla Public License 2.0
+  (app/src/main/jni/qsp-5.9.5/qsp, licenses/QSP-MPL-2.0.txt).
+* Oniguruma - K. Kosako and contributors, BSD 2-Clause License
+  (app/src/main/jni/qsp-5.9.5/oniguruma, licenses/Oniguruma-BSD-2-Clause.txt).
+* AndroidX, Material Components, Picasso, ColorPicker, Anggrayudi Storage, Simple XML -
+  Apache License 2.0; jsoup - MIT License.
+
+"QSP", "Quest Soft Player", "Questopia" and "QuestPlayer" are names of other projects.
+Questwave is not affiliated with, sponsored by or endorsed by them. Games played in
+Questwave belong to their authors.
