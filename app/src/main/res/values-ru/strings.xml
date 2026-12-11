@@ -205,6 +205,7 @@
         <!-- Extra section -->
         <string name="aboutHeroDesc">Плеер текстовых квестов на движке QSP</string>
         <string name="aboutSum">Лицензии открытого ПО и авторы</string>
+        <string name="errorCopied">Текст ошибки скопирован</string>
         <string name="aboutVersionCopied">Информация о версии скопирована</string>
         <string name="aboutVersionBadge">v%1$s</string>
         <string name="extraCatTitle">О приложении</string>

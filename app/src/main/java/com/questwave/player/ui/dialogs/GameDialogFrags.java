@@ -127,7 +127,20 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 builder.setMessage(message);
                 builder.setPositiveButton(android.R.string.ok ,
                         (dialog , which) -> {});
-                return builder.create();
+                // The error text is needed for bug reports: it can be copied with the button
+                // and selected by a long press.
+                builder.setNeutralButton(R.string.crashReportCopy , null);
+                var errorDialog = builder.create();
+                errorDialog.setOnShowListener(shown -> {
+                    var messageView = errorDialog.findViewById(android.R.id.message);
+                    if (messageView instanceof android.widget.TextView text) {
+                        text.setTextIsSelectable(true);
+                    }
+                    // Set here, not in the builder: the dialog must stay open after a copy.
+                    errorDialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener(
+                            v -> copyErrorText());
+                });
+                return errorDialog;
             }
             case CLOSE_DIALOG -> {
                 builder.setMessage(requireContext().getString(R.string.promptCloseGame));
@@ -294,6 +307,20 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         if (window != null) {
             window.setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
                     android.graphics.Color.TRANSPARENT));
+        }
+    }
+
+    private void copyErrorText() {
+        var context = requireContext();
+        var clipboard = (android.content.ClipboardManager)
+                context.getSystemService(android.content.Context.CLIPBOARD_SERVICE);
+        if (clipboard == null || message == null) return;
+        clipboard.setPrimaryClip(android.content.ClipData.newPlainText(
+                context.getString(R.string.error), message));
+        // Android 13+ shows its own "copied" confirmation.
+        if (android.os.Build.VERSION.SDK_INT < 33) {
+            android.widget.Toast.makeText(context , R.string.errorCopied ,
+                    android.widget.Toast.LENGTH_SHORT).show();
         }
     }
 

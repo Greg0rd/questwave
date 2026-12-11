@@ -205,6 +205,7 @@
         <!-- Extra section -->
         <string name="aboutHeroDesc">A player for text quests on the QSP engine</string>
         <string name="aboutSum">Open-source licenses and credits</string>
+        <string name="errorCopied">Error text copied</string>
         <string name="aboutVersionCopied">Version info copied</string>
         <string name="aboutVersionBadge">v%1$s</string>
         <string name="extraCatTitle">About</string>
