@@ -8,9 +8,15 @@ import com.questwave.player.ui.game.GameInterface;
 
 public interface LibQpProxy {
     /**
-     * Starts the library thread.
+     * Starts the library thread and initialises the given engine. Main thread only.
      */
-    void start();
+    void start(QspEngine engine);
+
+    /**
+     * @return the engine of the current session (the one given to {@link #start}), or the
+     * default engine when no game is running.
+     */
+    QspEngine getEngine();
 
     /**
      * Stops the library thread.
@@ -18,7 +24,7 @@ public interface LibQpProxy {
     void stop();
 
     /**
-     * @return <code>true</code> between {@link #start()} and {@link #stop()}.
+     * @return <code>true</code> between {@link #start(QspEngine)} and {@link #stop()}.
      * Main thread only. It is <code>false</code> again after the process is recreated.
      */
     boolean isStarted();

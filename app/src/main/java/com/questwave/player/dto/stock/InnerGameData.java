@@ -42,6 +42,9 @@ public class InnerGameData implements Serializable {
     public String pubDate = "";
     @Element(name = "mod_date", data = true, required = false)
     public String modDate = "";
+    /** The QSP engine this game is played on ("qsp-5.9.5" or "qsp-5.7.0"); empty is the default. */
+    @Element(name = "questwave_engine", data = true, required = false)
+    public String engine = "";
 
     public DocumentFile gameDir;
     public List<DocumentFile> gameFiles;
@@ -64,6 +67,7 @@ public class InnerGameData implements Serializable {
         descUrl = other.descUrl;
         pubDate = other.pubDate;
         modDate = other.modDate;
+        engine = other.engine;
         gameDir = other.gameDir;
         gameFiles = other.gameFiles;
     }
@@ -104,12 +108,13 @@ public class InnerGameData implements Serializable {
                 && Objects.equals(fileExt, that.fileExt)
                 && Objects.equals(descUrl, that.descUrl)
                 && Objects.equals(pubDate, that.pubDate)
-                && Objects.equals(modDate, that.modDate);
+                && Objects.equals(modDate, that.modDate)
+                && Objects.equals(engine, that.engine);
     }
 
     @Override
     public int hashCode() {
-        return Objects.hash(id , author , portedBy , version , title , lang , player , icon , fileUrl , fileSize , fileExt , descUrl , pubDate , modDate);
+        return Objects.hash(id , author , portedBy , version , title , lang , player , icon , fileUrl , fileSize , fileExt , descUrl , pubDate , modDate , engine);
     }
 
     @NonNull
@@ -130,6 +135,7 @@ public class InnerGameData implements Serializable {
                 ", descUrl='" + descUrl + '\'' +
                 ", pubDate='" + pubDate + '\'' +
                 ", modDate='" + modDate + '\'' +
+                ", engine='" + engine + '\'' +
                 ", gameDir=" + gameDir +
                 ", gameFiles=" + gameFiles +
                 '}';

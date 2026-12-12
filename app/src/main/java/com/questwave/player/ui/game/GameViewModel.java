@@ -439,9 +439,9 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         audioPlayer = null;
     }
 
-    public void startLibQsp () {
+    public void startLibQsp (com.questwave.player.model.libQP.QspEngine engine) {
         libQpProxy = questwaveApplication.getLibQspProxy();
-        libQpProxy.start();
+        libQpProxy.start(engine);
     }
 
     public void stopLibQsp () {

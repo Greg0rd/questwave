@@ -5,7 +5,7 @@ import java.util.Objects;
 /**
  * The methods of this class are defined in <code>androidqspwrapper.c</code>.
  */
-public class NativeMethods {
+public class NativeMethods implements QspNative {
     private final LibQpCallbacks callbacks;
 
     static {

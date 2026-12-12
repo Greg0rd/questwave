@@ -36,7 +36,7 @@
         <string name="fabRootFolderDescription">Choose the root folder with games</string>
         <string name="saveFailed">The game was not saved: the file could not be written.</string>
         <string name="loadSaveFailed">The save file could not be read.</string>
-        <string name="incompatibleSave">This save file is incompatible with QSP 5.9.5 or corrupted. It was not loaded.</string>
+        <string name="incompatibleSave">This save file is incompatible with the engine of this game or corrupted. It was not loaded.</string>
         <string name="interFolderError">Error reading the internal folder of the application</string>
         <string name="deleteGameFailed">Could not delete everything from the folder of -GAMENAME-. Some files may remain.</string>
         <string name="gamesFolderError">Error reading and/or creating a folder with games</string>
@@ -81,7 +81,8 @@
 <ul>
 <li><b>QuestPlayer Android</b> — seedhartha and contributors (original Android port).</li>
 <li><b>Questopia</b> — l3ger0j, WhoYouAndM3 and contributors (base of this client).</li>
-<li><b>QSP engine 5.9.5</b> — Val Argunov (byte) and the QSP Foundation.</li>
+<li><b>QSP engine 5.9.5</b> — Val Argunov (byte) and the QSP Foundation (MPL-2.0).</li>
+<li><b>QSP engine 5.7.0</b> — the same authors (LGPL-2.1 or later); for older games.</li>
 <li><b>Quest Soft Player</b> — Val Argunov, the original QSP player.</li>
 <li><b>Oniguruma</b> — K.Kosako and contributors.</li>
 </ul>
@@ -236,4 +237,11 @@
         <string name="permissionDeniedStorage">Without access to files, games cannot be added or opened.</string>
         <string name="permissionDeniedNotifications">Notifications are off. You can turn them on in the system settings.</string>
         <string name="closeMenuDescription">Close the menu</string>
+    <string name="gameEngine">QSP engine</string>
+    <string name="engineNewName" translatable="false">QSP 5.9.5</string>
+    <string name="engineOldName" translatable="false">QSP 5.7.0</string>
+    <string name="gameEngineHint">QSP 5.9.5 is the current engine. Choose 5.7.0 for older games that do not run correctly on it. Saves of the two engines are not compatible, so change it before you start a new playthrough.</string>
+    <string name="saveOtherEngine">This save was made with QSP %1$s, but this game runs on QSP %2$s. Change the engine in "Edit game" to load it.</string>
+    <string name="autosave">Autosave</string>
+    <string name="autosaveRestored">The game was restored from the autosave</string>
 </resources>

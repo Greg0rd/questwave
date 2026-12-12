@@ -79,6 +79,12 @@ public class GameActivity extends AppCompatActivity implements
     private final String TAG = this.getClass().getSimpleName();
 
     private static final int MAX_SAVE_SLOTS = 6;
+    /**
+     * The autosave lives next to the slots, in the same "saves" folder, but under a name no
+     * slot uses, so other players and the game itself never mistake it for slot 7.
+     */
+    private static final String AUTOSAVE_FILENAME = "autosave.sav";
+    private static final String STATE_AUTOSAVE = "savedAutosave";
     public static final int TAB_MAIN_DESC_AND_ACTIONS = 0;
     public static final int TAB_OBJECTS = 1;
     public static final int TAB_VARS_DESC = 2;
@@ -127,9 +133,13 @@ public class GameActivity extends AppCompatActivity implements
         gameViewModel.gameActivityObservableField.set(this);
         settingsController = gameViewModel.getSettingsController();
 
-        // A restored activity without a running engine means the process was killed:
-        // there is no game to show, so go back to the list.
-        if (savedInstanceState != null && !gameViewModel.getLibQspProxy().isStarted()) {
+        // A restored activity without a running engine means the process was killed. The
+        // game is brought back from the autosave, which was requested when the screen
+        // stopped; without one there is nothing to show, so go back to the list.
+        final var processRestored = savedInstanceState != null
+                && !gameViewModel.getLibQspProxy().isStarted();
+        if (processRestored && !savedInstanceState.getBoolean(STATE_AUTOSAVE, false)) {
+            QuestLog.event("Autosave", "The process was recreated, no autosave was requested");
             Toast.makeText(this, R.string.gameClosedBySystem, Toast.LENGTH_LONG).show();
             finish();
             return;
@@ -233,8 +243,15 @@ public class GameActivity extends AppCompatActivity implements
         });
 
         if (savedInstanceState != null) {
-            restartServices();
-            initControls();
+            if (processRestored) {
+                // A new process: the engine starts again and the autosave is loaded on top.
+                initServices();
+                initControls();
+                initGame(true);
+            } else {
+                restartServices();
+                initControls();
+            }
             slotAction = savedInstanceState.getInt("savedSlotAction", LOAD);
             gameViewModel.setCounterInterval(
                     savedInstanceState.getInt("savedCounterInterval", gameViewModel.getCounterInterval()));
@@ -245,7 +262,7 @@ public class GameActivity extends AppCompatActivity implements
         } else {
             initServices();
             initControls();
-            initGame();
+            initGame(false);
         }
 
         Log.i(TAG, "Game created");
@@ -259,6 +276,49 @@ public class GameActivity extends AppCompatActivity implements
         outState.putInt("savedSlotAction" , slotAction);
         outState.putInt("savedCounterInterval" , gameViewModel.getCounterInterval());
         outState.putBoolean("savedShowActions" , gameViewModel.isActionsShown());
+        // Being saved means the screen is about to stop, and it will write the autosave.
+        outState.putBoolean(STATE_AUTOSAVE , libQpProxy != null && !isFinishing()
+                && libQpProxy.getGameState().gameRunning);
+    }
+
+    @Override
+    protected void onStop() {
+        super.onStop();
+        autosave();
+    }
+
+    /**
+     * Writes the autosave when the screen leaves the foreground: the system may end the
+     * process at any time after that, and the game is then brought back from this file.
+     * Nothing is written when the game is being closed or the screen is only rotated.
+     */
+    private void autosave() {
+        if (libQpProxy == null || isFinishing() || isChangingConfigurations()) return;
+        if (!libQpProxy.getGameState().gameRunning) return;
+        final var proxy = libQpProxy;
+        final var gameDir = proxy.getGameState().savesParent();
+        if (gameDir == null) return;
+        Io.FILES.execute(() -> {
+            try {
+                var dir = createFindDFolder(gameDir , "saves");
+                var file = dir == null ? null
+                        : createFindDFile(dir , MimeType.TEXT , AUTOSAVE_FILENAME);
+                if (file == null) {
+                    QuestLog.error("Autosave" , "Cannot create the autosave file" , null);
+                    return;
+                }
+                // The proxy outlives the screen, so the request stays valid if it is gone.
+                new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                    if (proxy.isStarted()) {
+                        QuestLog.event("Autosave" , "Writing the autosave");
+                        proxy.saveGameState(file.getUri());
+                    }
+                });
+            } catch (RuntimeException ex) {
+                Log.e(TAG , "Cannot write the autosave" , ex);
+                QuestLog.error("Autosave" , "Cannot write the autosave" , ex);
+            }
+        });
     }
 
     @Override
@@ -364,7 +424,8 @@ public class GameActivity extends AppCompatActivity implements
     private void initServices() {
         gameViewModel.startAudio();
         gameViewModel.attachAudioListener();
-        gameViewModel.startLibQsp();
+        gameViewModel.startLibQsp(com.questwave.player.model.libQP.QspEngine
+                .fromId(getIntent().getStringExtra("gameEngine")));
         htmlProcessor = gameViewModel.getHtmlProcessor();
         audioPlayer = gameViewModel.getAudioPlayer();
         libQpProxy = gameViewModel.getLibQspProxy();
@@ -378,7 +439,12 @@ public class GameActivity extends AppCompatActivity implements
         libQpProxy = gameViewModel.getLibQspProxy();
     }
 
-    private void initGame() {
+    /**
+     * Starts the game. With {@code restore} the autosave is loaded right after the start:
+     * the game starts as usual and the saved state replaces it, which is the same as loading
+     * the save by hand.
+     */
+    private void initGame(boolean restore) {
         var intent = getIntent();
         var gameId = intent.getStringExtra("gameId");
         var gameTitle = intent.getStringExtra("gameTitle");
@@ -404,7 +470,36 @@ public class GameActivity extends AppCompatActivity implements
                     + ", dir=" + gameDirUri + " (found: " + (gameDir != null) + ")"
                     + ", file=" + gameFileUri + " (found: " + (gameFile != null) + ")"
                     + ", lookup " + (android.os.SystemClock.uptimeMillis() - started) + " ms");
-            runOnUiThread(() -> proxy.runGame(gameId, gameTitle, gameDir, gameFile));
+            DocumentFile autosaveFile = null;
+            if (restore && gameDir != null) {
+                try {
+                    var saves = createFindDFolder(gameDir , "saves");
+                    autosaveFile = saves == null ? null : saves.findFile(AUTOSAVE_FILENAME);
+                } catch (RuntimeException ex) {
+                    Log.e(TAG , "Cannot look for the autosave" , ex);
+                    QuestLog.error("Autosave" , "Cannot look for the autosave" , ex);
+                }
+            }
+            final var autosave = autosaveFile;
+            runOnUiThread(() -> {
+                if (restore && autosave == null) {
+                    // Nothing to return to: the same outcome as before autosaves existed.
+                    QuestLog.event("Autosave" , "The process was recreated, but the autosave is missing");
+                    Toast.makeText(context , R.string.gameClosedBySystem , Toast.LENGTH_LONG).show();
+                    // The engine was started for this screen: stop it, or the next game
+                    // would find it still running.
+                    gameViewModel.stopAudio();
+                    gameViewModel.stopLibQsp();
+                    finish();
+                    return;
+                }
+                proxy.runGame(gameId, gameTitle, gameDir, gameFile);
+                if (autosave != null) {
+                    QuestLog.event("Autosave" , "Restoring the game from the autosave");
+                    Toast.makeText(context , R.string.autosaveRestored , Toast.LENGTH_LONG).show();
+                    gameViewModel.doWithCounterDisabled(() -> proxy.loadGameState(autosave.getUri()));
+                }
+            });
         });
     }
 
@@ -860,6 +955,21 @@ public class GameActivity extends AppCompatActivity implements
                 }
                 return true;
             });
+        }
+
+        // The autosave is the seventh entry of the load list; it is never a place to save to.
+        if (action == LOAD) {
+            final var autosave = slots.files().get(AUTOSAVE_FILENAME);
+            if (autosave != null) {
+                var lastMod = DateFormat.format("yyyy-MM-dd HH:mm:ss" , autosave.modified());
+                item = subMenu.add(getString(R.string.autosave) + " (" + lastMod + ")");
+                item.setOnMenuItemClickListener(menuItem -> {
+                    QuestLog.event("Load" , "The autosave was chosen");
+                    gameViewModel.doWithCounterDisabled(() ->
+                            proxy.loadGameState(autosave.file().getUri()));
+                    return true;
+                });
+            }
         }
 
         switch (action) {

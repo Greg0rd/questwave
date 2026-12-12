@@ -51,7 +51,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     private final ReentrantLock libQspLock = new ReentrantLock();
     private final GameState gameState = new GameState();
-    private final NativeMethods nativeMethods = new NativeMethods(this);
+    // QSP 5.9.5 is always available; QSP 5.7.0 is loaded only when a game asks for it.
+    // The engine in use is switched on the engine thread (see start), so commands queued by
+    // the previous session still run on the engine they were meant for.
+    private final NativeMethods defaultNative = new NativeMethods(this);
+    private NativeMethodsLegacy legacyNative;
+    private volatile QspNative nativeMethods = defaultNative;
+    private volatile QspEngine engine = QspEngine.DEFAULT;
 
     // QSP keeps global state, so one thread owns the engine for the whole process.
     // Init, game commands and teardown of successive sessions are queued on it in
@@ -352,15 +358,49 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     // region LibQpProxy
 
     @Override
-    public void start() {
+    public void start(final QspEngine requested) {
         throwIfNotMainThread();
         if (isStarted) return;
         isStarted = true;
+        var selected = requested == null ? QspEngine.DEFAULT : requested;
+        final QspNative selectedNative;
+        if (selected == QspEngine.QSP_5_7_0) {
+            selectedNative = legacyEngine();
+            if (selectedNative == null) selected = QspEngine.DEFAULT;
+        } else {
+            selectedNative = null;
+        }
+        final var useNative = selectedNative != null ? selectedNative : defaultNative;
+        final var useEngine = selected;
+        QuestLog.event("Engine" , "QSP engine for this game: " + useEngine.version());
         // The proxy is created before QuestLog starts, so the thread is reported here.
         QuestLog.event("Engine" , "Engine thread '" + libQspThread.getName() + "' (id "
                 + libQspThread.getId() + ") with a stack of "
                 + (ENGINE_STACK_BYTES / 1024 / 1024) + " MB");
-        postToQspThread(nativeMethods::QSPInit);
+        // The switch happens here, after everything queued before it has run.
+        postToQspThread(() -> {
+            nativeMethods = useNative;
+            engine = useEngine;
+            useNative.QSPInit();
+        });
+    }
+
+    @Override
+    public QspEngine getEngine() {
+        return engine;
+    }
+
+    /** Loads the QSP 5.7.0 library on first use; null if it cannot be loaded. */
+    @Nullable
+    private NativeMethodsLegacy legacyEngine() {
+        if (legacyNative != null) return legacyNative;
+        try {
+            legacyNative = new NativeMethodsLegacy(this);
+        } catch (UnsatisfiedLinkError | ExceptionInInitializerError ex) {
+            Log.e(TAG , "The QSP 5.7.0 library cannot be loaded" , ex);
+            QuestLog.error("Engine" , "The QSP 5.7.0 library cannot be loaded; QSP 5.9.5 is used" , ex);
+        }
+        return legacyNative;
     }
 
     @Override
@@ -375,8 +415,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     + "; shutting down waits until it finishes");
         }
         // Queued after any pending command, so e.g. a just-requested save still runs.
+        final var stopping = nativeMethods;
         postToQspThread(() -> {
-            nativeMethods.QSPDeInit();
+            stopping.QSPDeInit();
             gameState.reset();
         });
     }
@@ -392,12 +433,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     }
 
     // Both are static strings in the library: no initialised engine is required.
+    // They describe the default engine, which "About" shows.
     public String getVersionQSP () {
-        return nativeMethods.QSPGetVersion();
+        return defaultNative.QSPGetVersion();
     }
 
     public String getCompiledDateTime () {
-        return nativeMethods.QSPGetCompiledDateTime();
+        return defaultNative.QSPGetCompiledDateTime();
     }
 
     @Override
@@ -478,8 +520,20 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             showError(R.string.loadSaveFailed);
             return;
         }
+        // The engines do not load each other's saves. The engine version is written into the
+        // save itself, so a save of the other engine is recognised before it is tried.
+        var saveEngine = SaveHeader.engineOf(gameData);
+        if (saveEngine != null && saveEngine != engine) {
+            QuestLog.error("Load", "The save " + uri + " was made with QSP " + saveEngine.version()
+                    + ", the game runs on QSP " + engine.version() + "; it was not loaded", null);
+            if (gameInterface != null) {
+                gameInterface.showError(context.getString(R.string.saveOtherEngine,
+                        saveEngine.version(), engine.version()));
+            }
+            return;
+        }
         if (!nativeMethods.QSPOpenSavedGameFromData(gameData, gameData.length, true)) {
-            // QSP 5.9.5 rejects saves made by other engines. Keep the technical
+            // The engine rejects saves it cannot read (another engine, or a damaged file). Keep the technical
             // details in logcat, but show the player a clear message.
             var errorData = (ErrorData) nativeMethods.QSPGetLastErrorData();
             if (errorData != null) {

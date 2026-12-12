@@ -36,7 +36,7 @@
         <string name="fabRootFolderDescription">Выбрать корневую папку с играми</string>
         <string name="saveFailed">Игра не сохранена: не удалось записать файл.</string>
         <string name="loadSaveFailed">Не удалось прочитать файл сохранения.</string>
-        <string name="incompatibleSave">Файл сохранения несовместим с движком QSP 5.9.5 или повреждён. Загрузка отменена.</string>
+        <string name="incompatibleSave">Файл сохранения несовместим с движком этой игры или повреждён. Загрузка отменена.</string>
         <string name="interFolderError">Ошибка чтения внутренней папки приложения</string>
         <string name="deleteGameFailed">Не удалось полностью удалить папку игры -GAMENAME-. Часть файлов могла остаться.</string>
         <string name="gamesFolderError">Ошибка чтения и/или создания папки с играми</string>
@@ -81,7 +81,8 @@
 <ul>
 <li><b>QuestPlayer Android</b> — seedhartha и участники (исходный Android-порт).</li>
 <li><b>Questopia</b> — l3ger0j, WhoYouAndM3 и участники (основа этого клиента).</li>
-<li><b>Движок QSP 5.9.5</b> — Валерий Аргунов (byte) и QSP Foundation.</li>
+<li><b>Движок QSP 5.9.5</b> — Валерий Аргунов (byte) и QSP Foundation (MPL-2.0).</li>
+<li><b>Движок QSP 5.7.0</b> — те же авторы (LGPL-2.1 или новее); для старых игр.</li>
 <li><b>Quest Soft Player</b> — Валерий Аргунов, оригинальный QSP-плеер.</li>
 <li><b>Oniguruma</b> — K.Kosako и участники.</li>
 </ul>
@@ -236,4 +237,9 @@
         <string name="permissionDeniedStorage">Без доступа к файлам игры нельзя добавлять и открывать.</string>
         <string name="permissionDeniedNotifications">Уведомления выключены. Их можно включить в настройках системы.</string>
         <string name="closeMenuDescription">Закрыть меню</string>
+    <string name="gameEngine">Движок QSP</string>
+    <string name="gameEngineHint">QSP 5.9.5 — текущий движок. QSP 5.7.0 выбирай для старых игр, которые на нём работают неправильно. Сохранения двух движков несовместимы, поэтому меняй движок до начала новой партии.</string>
+    <string name="saveOtherEngine">Это сохранение сделано в QSP %1$s, а игра запущена на QSP %2$s. Чтобы загрузить его, смени движок в «Изменить игру».</string>
+    <string name="autosave">Автосохранение</string>
+    <string name="autosaveRestored">Игра восстановлена из автосохранения</string>
 </resources>

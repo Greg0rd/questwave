@@ -51,8 +51,8 @@ before installing another Questwave debug build; `-r` replaces it.
 3. Make sure SDK Platform 34 and NDK 27.3.13750724 are installed.
 4. Build → Build Bundle(s)/APK(s) → Build APK(s).
 
-The native build is CMake-based (`app/src/main/jni/qsp-5.9.5/CMakeLists.txt`)
-and builds all four ABIs. Do not add `qsp/` to the include path: it contains a
+The native build is CMake-based (`app/src/main/jni/CMakeLists.txt`, which adds
+`qsp-5.9.5/` and `qsp-5.7.0/`) and builds both engines for all four ABIs. Do not add `qsp/` to the include path: it contains a
 `time.h`, which would shadow the system header.
 
 ## GitHub Actions
@@ -66,7 +66,8 @@ and builds all four ABIs. Do not add `qsp/` to the include path: it contains a
 * `:app:lintDebug` (uploads `questwave-lint-report`, prints a summary; lint errors fail the build);
 * `:app:assembleRelease` (R8, unsigned) as a check only: the APK is not uploaded and
   cannot be installed;
-* `.github/scripts/verify-apk.sh` and `zipalign -c -P 16` check that `libndkqsp.so` is
+* `.github/scripts/verify-apk.sh` and `zipalign -c -P 16` check that `libndkqsp.so` and
+  `libndkqsplegacy.so` are
   present for all four ABIs and aligned to 16 KB.
 
 Trigger it with **Run workflow**, a pull request or a push to
@@ -76,8 +77,10 @@ your own keystore (never commit it).
 
 ## What the build produces
 
-* `libndkqsp.so` per ABI (`armeabi-v7a`, `arm64-v8a`, `x86`, `x86_64`).
-* QSP version reported by `QSPGetVersion()`: `5.9.5`.
+* `libndkqsp.so` (QSP 5.9.5) and `libndkqsplegacy.so` (QSP 5.7.0) per ABI (`armeabi-v7a`,
+  `arm64-v8a`, `x86`, `x86_64`).
+* QSP version reported by `QSPGetVersion()`: `5.9.5` (default engine); the old engine
+  reports `5.7.0`.
 * Package `com.questwave.player`, label `Questwave`.
 
 Quick checks:

@@ -3,6 +3,7 @@
 | File | Component | License | Upstream |
 | --- | --- | --- | --- |
 | `QSP-MPL-2.0.txt` | QSP 5.9.5 (`app/src/main/jni/qsp-5.9.5/qsp`) | Mozilla Public License 2.0 | https://github.com/QSPFoundation/qsp |
+| `QSP-legacy-LGPL-2.1.txt` | QSP 5.7.0, "qsp-legacy" (`app/src/main/jni/qsp-5.7.0/qsp`) | GNU Lesser General Public License 2.1 or later | https://github.com/QSPFoundation/qsp-legacy |
 | `Oniguruma-BSD-2-Clause.txt` | Oniguruma (`app/src/main/jni/qsp-5.9.5/oniguruma`) | BSD 2-Clause | https://github.com/kkos/oniguruma |
 
 The complete upstream license files are kept inside the vendored source

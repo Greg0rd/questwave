@@ -14,6 +14,11 @@ license of its own authors:
   and has changed it: new interface, QSP 5.9.5 engine adapter, renamed package and resources.
 * QSP 5.9.5 - QSP Foundation / Val Argunov, Mozilla Public License 2.0
   (app/src/main/jni/qsp-5.9.5/qsp, licenses/QSP-MPL-2.0.txt).
+* QSP 5.7.0 ("qsp-legacy") - QSP Foundation / Val Argunov, GNU Lesser General Public License
+  version 2.1 or later (app/src/main/jni/qsp-5.7.0/qsp, licenses/QSP-legacy-LGPL-2.1.txt).
+  It is built as its own shared library, libndkqsplegacy.so, and is used only for games
+  that the user switches to the old engine. The engine sources are included unchanged; the
+  complete corresponding source of the library is in this repository.
 * Oniguruma - K. Kosako and contributors, BSD 2-Clause License
   (app/src/main/jni/qsp-5.9.5/oniguruma, licenses/Oniguruma-BSD-2-Clause.txt).
 * AndroidX, Material Components, Picasso, ColorPicker, Anggrayudi Storage, Simple XML -

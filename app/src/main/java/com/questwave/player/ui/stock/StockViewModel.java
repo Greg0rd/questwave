@@ -47,6 +47,7 @@ import org.jetbrains.annotations.NotNull;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.databinding.DialogEditBinding;
+import com.questwave.player.model.libQP.QspEngine;
 import com.questwave.player.databinding.DialogInstallBinding;
 import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.dto.stock.InnerGameData;
@@ -439,6 +440,10 @@ public class StockViewModel extends AndroidViewModel {
                 }
             }
             if (tempImageFile != null) tempInnerGameData.icon = tempImageFile.getUri().toString();
+            // Only a non-default engine is stored, so other players' info files stay as they were.
+            tempInnerGameData.engine =
+                    editBinding.engineToggle.getCheckedButtonId() == editBinding.engineOld.getId()
+                            ? QspEngine.QSP_5_7_0.id() : "";
             // The changes are written at once. Calculating the size of a big game can take
             // minutes, so when it is missing it is added with a second write afterwards.
             // Copies of the dialog state are used because the fields may be replaced if
@@ -505,6 +510,7 @@ public class StockViewModel extends AndroidViewModel {
         var intent = new Intent(getStockActivity() , GameActivity.class);
         intent.putExtra("gameId" , tempInnerGameData.id);
         intent.putExtra("gameTitle" , tempInnerGameData.title);
+        intent.putExtra("gameEngine" , QspEngine.fromId(tempInnerGameData.engine).id());
         var tempDir = documentWrap(tempInnerGameData.gameDir);
         intent.putExtra("gameDirUri" , tempDir.getAbsolutePath(getStockActivity()));
         var gameFileCount = tempInnerGameData.gameFiles.size();
@@ -590,6 +596,11 @@ public class StockViewModel extends AndroidViewModel {
                     .fit()
                     .into(editBinding.imageView);
         }
+
+        // The game's engine; a missing value means the default one.
+        var engine = QspEngine.fromId(tempInnerGameData.engine);
+        editBinding.engineToggle.check(engine == QspEngine.QSP_5_7_0
+                ? editBinding.engineOld.getId() : editBinding.engineNew.getId());
 
         editBinding.buttonSelectPath.setOnClickListener(this::sendIntent);
         editBinding.buttonSelectMod.setOnClickListener(this::sendIntent);

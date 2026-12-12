@@ -1,5 +1,21 @@
 # Changelog
 
+## Unreleased
+
+### Engines and saves
+
+* Second engine, **QSP 5.7.0**, for older games that do not run correctly on QSP 5.9.5.
+  The engine is chosen per game in "Edit game"; the default stays QSP 5.9.5. The old engine
+  is a separate library (`libndkqsplegacy.so`, LGPL-2.1-or-later), see
+  `app/src/main/jni/qsp-5.7.0/README.md`.
+* Saves keep the standard QSP format and slots. A QSP save carries the version of the
+  engine that wrote it; a save of the other engine is recognised before loading and
+  Questwave says which engine it belongs to instead of reporting a damaged file.
+* **Autosave**: when the game screen leaves the foreground, the game is written to
+  `saves/autosave.sav`. It appears in the Load menu as "Autosave" (it is never a target for
+  Save). If Android ends the app in the background, the game starts again from the
+  autosave when you return to it.
+
 ## 1.0.0
 
 The first numbered release of Questwave: QSP 5.9.5 engine and a redesigned interface in
