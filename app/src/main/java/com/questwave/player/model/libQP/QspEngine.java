@@ -5,7 +5,7 @@ import androidx.annotation.Nullable;
 
 /**
  * The QSP engines Questwave can run a game on. A game is played on one of them; the
- * choice is stored with the game ("Edit game") and defaults to {@link #QSP_5_9_5}.
+ * choice is stored with the game (on the game page) and defaults to {@link #QSP_5_9_5}.
  */
 public enum QspEngine {
     /** The current engine; plays every game that is written for QSP 5.x. */

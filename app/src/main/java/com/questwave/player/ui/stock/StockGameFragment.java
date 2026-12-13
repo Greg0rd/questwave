@@ -13,6 +13,7 @@ import androidx.navigation.fragment.NavHostFragment;
 
 import com.questwave.player.R;
 import com.questwave.player.databinding.FragmentStockGameBinding;
+import com.questwave.player.model.libQP.QspEngine;
 
 public class StockGameFragment extends StockPatternFragment {
 
@@ -50,6 +51,14 @@ public class StockGameFragment extends StockPatternFragment {
         }
         fragmentStockGameBinding.editButton.setOnClickListener(view1 -> listener.onClickEditButton());
         fragmentStockGameBinding.playButton.setOnClickListener(view2 -> listener.onClickPlayButton());
+        var engineToggle = fragmentStockGameBinding.engineToggle;
+        engineToggle.check(stockViewModel.getGameEngine() == QspEngine.QSP_5_7_0
+                ? R.id.engineOld : R.id.engineNew);
+        engineToggle.addOnButtonCheckedListener((group , checkedId , isChecked) -> {
+            if (!isChecked) return;
+            stockViewModel.setGameEngine(checkedId == R.id.engineOld
+                    ? QspEngine.QSP_5_7_0 : QspEngine.QSP_5_9_5);
+        });
         fragmentStockGameBinding.downloadButton.setOnClickListener(view3 -> listener.onClickDownloadButton());
     }
 }

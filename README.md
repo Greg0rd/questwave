@@ -46,7 +46,7 @@ on the **QSP 5.9.5** engine, with a completely redesigned interface.
   QuestPlayer and Quest Soft Player with its own preferences and save pickers.
 * Engines: QSP 5.9.5 (default) and QSP 5.7.0 for older games, plus Oniguruma, vendored at
   pinned revisions and built with CMake for armeabi-v7a, arm64-v8a, x86 and x86_64
-  (16 KB ELF page alignment). The engine is chosen per game in "Edit game".
+  (16 KB ELF page alignment). The engine is chosen per game on the game page, below the buttons.
 * Saves stay in the standard QSP format (`saves/1.sav` … `6.sav`). A save carries the
   version of the engine that wrote it, so a save of the other engine is recognised and
   refused with a clear message.

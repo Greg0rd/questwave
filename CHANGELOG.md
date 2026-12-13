@@ -5,7 +5,7 @@
 ### Engines and saves
 
 * Second engine, **QSP 5.7.0**, for older games that do not run correctly on QSP 5.9.5.
-  The engine is chosen per game in "Edit game"; the default stays QSP 5.9.5. The old engine
+  The engine is chosen per game on the game page, below the Edit and Play buttons; the default stays QSP 5.9.5. The old engine
   is a separate library (`libndkqsplegacy.so`, LGPL-2.1-or-later), see
   `app/src/main/jni/qsp-5.7.0/README.md`.
 * Saves keep the standard QSP format and slots. A QSP save carries the version of the

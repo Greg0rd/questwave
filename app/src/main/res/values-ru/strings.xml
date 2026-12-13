@@ -239,7 +239,7 @@
         <string name="closeMenuDescription">Закрыть меню</string>
     <string name="gameEngine">Движок QSP</string>
     <string name="gameEngineHint">QSP 5.9.5 — текущий движок. QSP 5.7.0 выбирай для старых игр, которые на нём работают неправильно. Сохранения двух движков несовместимы, поэтому меняй движок до начала новой партии.</string>
-    <string name="saveOtherEngine">Это сохранение сделано в QSP %1$s, а игра запущена на QSP %2$s. Чтобы загрузить его, смени движок в «Изменить игру».</string>
+    <string name="saveOtherEngine">Это сохранение сделано в QSP %1$s, а игра запущена на QSP %2$s. Чтобы загрузить его, смени движок на странице игры.</string>
     <string name="autosave">Автосохранение</string>
     <string name="autosaveRestored">Игра восстановлена из автосохранения</string>
 </resources>

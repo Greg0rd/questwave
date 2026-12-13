@@ -440,10 +440,6 @@ public class StockViewModel extends AndroidViewModel {
                 }
             }
             if (tempImageFile != null) tempInnerGameData.icon = tempImageFile.getUri().toString();
-            // Only a non-default engine is stored, so other players' info files stay as they were.
-            tempInnerGameData.engine =
-                    editBinding.engineToggle.getCheckedButtonId() == editBinding.engineOld.getId()
-                            ? QspEngine.QSP_5_7_0.id() : "";
             // The changes are written at once. Calculating the size of a big game can take
             // minutes, so when it is missing it is added with a second write afterwards.
             // Copies of the dialog state are used because the fields may be replaced if
@@ -504,6 +500,35 @@ public class StockViewModel extends AndroidViewModel {
             var message = getStockActivity().getString(R.string.error)+": "+ex;
             getStockActivity().showErrorDialog(message);
         }
+    }
+
+    /** The engine the selected game runs on; a missing value means the default one. */
+    @NonNull
+    public QspEngine getGameEngine() {
+        return tempInnerGameData == null
+                ? QspEngine.DEFAULT : QspEngine.fromId(tempInnerGameData.engine);
+    }
+
+    /**
+     * Stores the engine choice of the selected game in its info file at once. Only a
+     * non-default engine is written, so other players' info files stay as they were.
+     */
+    public void setGameEngine(@NonNull QspEngine engine) {
+        var data = tempInnerGameData;
+        if (data == null || data.gameDir == null) return;
+        var value = engine == QspEngine.DEFAULT ? "" : engine.id();
+        if (value.equals(data.engine == null ? "" : data.engine)) return;
+        data.engine = value;
+        try {
+            writeGameInfo(data , data.gameDir);
+        } catch (RuntimeException ex) {
+            Log.e(TAG , "Saving the game engine failed" , ex);
+            getStockActivity().showErrorDialog(
+                    getStockActivity().getString(R.string.error) + ": " + ex);
+            return;
+        }
+        QuestLog.event("Engine" , "Engine of '" + data.title + "' set to " + engine.version());
+        refreshIntGamesDirectory();
     }
 
     public void playGame() {
@@ -596,11 +621,6 @@ public class StockViewModel extends AndroidViewModel {
                     .fit()
                     .into(editBinding.imageView);
         }
-
-        // The game's engine; a missing value means the default one.
-        var engine = QspEngine.fromId(tempInnerGameData.engine);
-        editBinding.engineToggle.check(engine == QspEngine.QSP_5_7_0
-                ? editBinding.engineOld.getId() : editBinding.engineNew.getId());
 
         editBinding.buttonSelectPath.setOnClickListener(this::sendIntent);
         editBinding.buttonSelectMod.setOnClickListener(this::sendIntent);

@@ -1,7 +1,7 @@
 # Native QSP 5.7.0 ("qsp-legacy") for Questwave
 
 The old QSP engine, kept for older games that do not run correctly on QSP 5.9.5. A game
-is switched to it in "Edit game". Nothing here is fetched at configure time, so CI works
+is switched to it on the game page. Nothing here is fetched at configure time, so CI works
 offline and builds are repeatable.
 
 ## Source
