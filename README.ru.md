@@ -6,7 +6,7 @@
 
 **Современный плеер текстовых квестов в формате QSP для Android.**
 
-Версия 1.0.0 · движки QSP 5.9.5 и 5.7.0 · Material 3 Expressive · Android 16+
+Версия 1.1.0 · движки QSP 5.9.5 и 5.7.0 · Material 3 Expressive · Android 16+
 
 [English](README.md) · Русский
 
