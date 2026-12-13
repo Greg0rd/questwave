@@ -120,7 +120,8 @@ public class SettingsFragment extends PreferenceFragmentCompat
         try {
             var compileDateTime = BuildDateUtil.localize(
                     libQspProxy.getCompiledDateTime(), java.util.Locale.getDefault());
-            return getString(R.string.aboutEngineInfo, libQspProxy.getVersionQSP(), compileDateTime);
+            return getString(R.string.aboutEngineInfo, libQspProxy.getVersionQSP() + " / "
+                    + com.questwave.player.model.libQP.QspEngine.QSP_5_7_0.version(), compileDateTime);
         } catch (NullPointerException ex) {
             return null;
         }

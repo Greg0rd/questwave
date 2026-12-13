@@ -1000,8 +1000,9 @@ public class GameActivity extends AppCompatActivity implements
         if (action == LOAD) {
             final var autosave = slots.files().get(AUTOSAVE_FILENAME);
             if (autosave != null) {
-                var lastMod = DateFormat.format("yyyy-MM-dd HH:mm:ss" , autosave.modified());
-                item = subMenu.add(getString(R.string.autosave) + " (" + lastMod + ")");
+                // Without the year and seconds: the menu cuts a longer line with "...".
+                var lastMod = DateFormat.format("MM-dd HH:mm" , autosave.modified());
+                item = subMenu.add(getString(R.string.autosave) + " - " + lastMod);
                 item.setOnMenuItemClickListener(menuItem -> {
                     QuestLog.event("Load" , "The autosave was chosen");
                     gameViewModel.doWithCounterDisabled(() ->
