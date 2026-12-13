@@ -1096,7 +1096,7 @@ public class GameActivity extends AppCompatActivity implements
         // The destructive choice is marked by colour, the other one stays as it is.
         dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setTextColor(
                 com.google.android.material.color.MaterialColors.getColor(
-                        this , com.google.android.material.R.attr.colorError , android.graphics.Color.RED));
+                        this , androidx.appcompat.R.attr.colorError , android.graphics.Color.RED));
     }
 
     private void deleteSave(@NonNull DocumentFile file , @NonNull String doneMessage) {
