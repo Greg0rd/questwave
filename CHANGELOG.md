@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.1
 
 * **Delete a save from the game.** The game menu has "Delete save…" next to Load and
   Save. It lists only the saves that exist (and the autosave), asks once, and tells the
@@ -8,6 +8,8 @@
 * The Simple XML library (no longer maintained) is replaced by the platform XML parser
   for the `gameStockInfo` file; files written by earlier versions are read as before.
   The app is one dependency lighter.
+* The README files, the About text and the compatibility notes describe both engines,
+  the autosave and the engine choice on the game page.
 
 ## 1.1.0
 

@@ -6,7 +6,7 @@
 
 **A modern player for interactive text quests in the QSP format, for Android.**
 
-Version 1.1.0 · QSP 5.9.5 and 5.7.0 engines · Material 3 Expressive · Android 16+
+Version 1.1.1 · QSP 5.9.5 and 5.7.0 engines · Material 3 Expressive · Android 16+
 
 English · [Русский](README.ru.md)
 
@@ -67,7 +67,7 @@ redesigned interface.
 
 | Document | Content |
 | --- | --- |
-| [`CHANGELOG.md`](CHANGELOG.md) | what is new in 1.1.0 |
+| [`CHANGELOG.md`](CHANGELOG.md) | what is new in 1.1.1 |
 | [`docs/redesign.md`](docs/redesign.md) | how the Material 3 Expressive interface is built |
 | [`docs/logging.md`](docs/logging.md) | the log: where it goes, what it contains, how to switch it |
 | [`docs/release.md`](docs/release.md) | signed release build and publishing |
