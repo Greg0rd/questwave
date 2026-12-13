@@ -71,7 +71,7 @@
     <string name="appDescription">
 <![CDATA[
 <h2><center>О Questwave</center></h2>
-<h4 style="margin-left:5px;">Questwave — Android-клиент для интерактивных текстовых игр в формате <b>QSP</b>. Он основан на открытом проекте <b>Questopia</b>, который продолжает Android-порт <b>QuestPlayer</b> от seedhartha. Используется движок <b>QSP 5.9.5</b> от QSP Foundation.</h4>
+<h4 style="margin-left:5px;">Questwave — Android-клиент для интерактивных текстовых игр в формате <b>QSP</b>. Он основан на открытом проекте <b>Questopia</b>, который продолжает Android-порт <b>QuestPlayer</b> от seedhartha. Используются движки <b>QSP 5.9.5</b> и, для старых игр, <b>QSP 5.7.0</b> от QSP Foundation.</h4>
 <h4 style="margin-left:5px;">Questwave — бесплатное программное обеспечение с открытым кодом по лицензии Apache 2.0. Приложение не связано с Questopia, QuestPlayer, QSP Foundation или Quest Soft Player и не одобрено ими. Файлы игр и их содержимое принадлежат их авторам.</h4>
 ]]>
     </string>

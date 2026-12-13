@@ -1,9 +1,31 @@
-# Known game-compatibility notes (QSP 5.9.5)
+# Known game-compatibility notes (QSP 5.9.5 and 5.7.0)
 
 This document describes what is expected to work, what is known to fail, and
 what still has to be checked on a real device. Questwave keeps Questopia's
 rendering, media and file-picking code; only the engine and its JNI adapter
 changed.
+
+## Two engines
+
+Questwave has two QSP engines. QSP 5.9.5 is the default; QSP 5.7.0 is for older games
+that do not run correctly on it. The engine is chosen per game, on the game page below the
+Edit and Play buttons, and is stored in the game's `gameStockInfo` file
+(`questwave_engine`; a missing value means 5.9.5). The notes below were written for 5.9.5;
+a game on 5.7.0 behaves as in Questopia 3.19.4.
+
+* A game written for 5.9.5 fails on 5.7.0, usually at once (for example error 119,
+  "Unknown action!", in the start location), and the other way round. Switch the engine
+  back; nothing is damaged.
+* The two engines do not read each other's saves. The save header carries the version of
+  the engine that wrote it; Questwave reads it and says which engine the save belongs to.
+  Change the engine before a new playthrough, not in the middle of one.
+* The version written into a game file (the "header version" in the log) is the version of
+  the tool that built the game (`4.0.0 beta 1`, `QGen 4.3.0-b1`, a converter's name), not
+  the engine the game needs, so Questwave cannot choose the engine by itself.
+* If a game does not open on 5.9.5, the error dialog offers "Try on QSP 5.7.0".
+* Autosave: `saves/autosave.sav` is written when the game screen leaves the foreground
+  (not when the game is closed, and not on rotation) and is offered in the Load menu. If
+  Android ended the app in the background, the game starts again from it.
 
 ## What should work unchanged
 
@@ -28,7 +50,7 @@ changed.
    Questopia 3.19.4 has an older game-version marker and is rejected by
    5.9.5. Questwave catches the failure, writes the technical reason to
    logcat, and shows a localized "incompatible or corrupted save" dialog
-   instead of crashing. Creating new saves works.
+   instead of crashing. Creating new saves works. On QSP 5.7.0 such old saves load.
 2. **Foreign/corrupted saves** fail the same way: a clear dialog, no crash.
 3. **Plugins are not supported.** The plugin system of Questopia (the AIDL
    interfaces, the plugin screen and the plugin discovery action) was removed
@@ -97,6 +119,12 @@ Install the debug APK (it can coexist with Questopia) and test at least:
       "Load save" (file picker).
 - [ ] Old `.sav` from Questopia: expect the clear dialog, no crash.
 - [ ] Old `.sav` that actually uses the 5.9.5 format: loads.
+- [ ] A game switched to QSP 5.7.0: starts, a save of that engine loads, a 5.9.5 save gives
+      the clear message naming the engine.
+- [ ] A game that does not open on 5.9.5: "Try on QSP 5.7.0" restarts it and the choice
+      stays on the game page.
+- [ ] Autosave: leave the game with the Home button, check "Autosave" in the Load menu;
+      end the app from the recent apps list after a while and return.
 - [ ] Rotate/resume during a long action.
 - [ ] Start a game, close it and start another at once (repeat several times).
 - [ ] Close the game while a message or menu is open, then start another.

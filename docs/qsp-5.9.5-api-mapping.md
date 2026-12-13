@@ -1,5 +1,9 @@
 # QSP 5.9.5 adapter (Questwave)
 
+This describes the 5.9.5 adapter (`NativeMethods`, `libndkqsp.so`). The old QSP 5.7.0
+engine has its own adapter, `androidqspwrapper_legacy.c` (`NativeMethodsLegacy`,
+`libndkqsplegacy.so`); see `app/src/main/jni/qsp-5.7.0/README.md`.
+
 Questwave keeps Questopia's Java bridge (`NativeMethods`, `LibQpCallbacks`) and its
 render/media architecture, but replaces the bundled QSP 5.7.0 engine with QSP 5.9.5.
 

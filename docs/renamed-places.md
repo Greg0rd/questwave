@@ -44,7 +44,8 @@ Generated data-binding/view-binding packages follow `namespace`.
 | JNI symbol prefix | `Java_org_qp_android_model_libQP_NativeMethods_*` | `Java_com_questwave_player_model_libQP_NativeMethods_*` |
 | Shared library | `libndkqsp.so` | `libndkqsp.so` (same name, new implementation) |
 | Engine sources | `app/src/main/jni/qsp-5.7/` | `app/src/main/jni/qsp-5.9.5/` |
-| Build system | `ndk-build` (`Android.mk`) | CMake 3.22.1 (`CMakeLists.txt`) |
+| Second engine (1.1.0) | - | `libndkqsplegacy.so`, QSP 5.7.0 from `app/src/main/jni/qsp-5.7.0/`, JNI class `NativeMethodsLegacy`; both classes implement `QspNative` |
+| Build system | `ndk-build` (`Android.mk`) | CMake 3.22.1 (`app/src/main/jni/CMakeLists.txt` adds both engines) |
 | ABIs | armeabi-v7a, arm64-v8a, x86, x86_64 | same four ABIs |
 
 `NativeMethods` and `LibQpCallbacks` keep their class names, method names and

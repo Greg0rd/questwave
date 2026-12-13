@@ -15,7 +15,8 @@ English · [Русский](README.ru.md)
 Questwave plays text quests made for [QSP](https://qsp.org/) (Quest Soft Player), the
 engine behind a large library of interactive fiction. It is built on
 [Questopia](https://github.com/Pixel-Narrative-Punks/Questopia) 3.19.4 and runs the games
-on the **QSP 5.9.5** engine, with a completely redesigned interface.
+on the **QSP 5.9.5** engine, or on **QSP 5.7.0** for older games, with a completely
+redesigned interface.
 
 > **Requirements:** developed and tested on Android 16 and 17. The app is built to install from
 > Android 8.0 (API 26), but older versions are not tested.
@@ -32,7 +33,12 @@ on the **QSP 5.9.5** engine, with a completely redesigned interface.
   appears as soon as there is something to search.
 * **Games look as their authors intended.** Game pages, colours, fonts, images, sound and
   video are drawn exactly as the game defines them, in every time of day the game uses.
-* **Sensible saves.** Incompatible or damaged saves show a clear message instead of a
+* **Two QSP engines.** QSP 5.9.5 is the default; a game that does not run correctly on it
+  can be switched to QSP 5.7.0 on its page, and a game that does not open gets a "Try on
+  QSP 5.7.0" button in the error dialog. The choice is remembered per game.
+* **Sensible saves.** Standard QSP slots, plus an autosave that is written when the game
+  leaves the foreground and brings the game back if Android ended the app. Saves made by
+  the other engine, incompatible or damaged saves show a clear message instead of a
   technical dialog or a crash.
 * **Easy bug reports.** The log is off in the release build and one switch away in
   Settings → Debug; the version and engine details can be copied in one tap from
