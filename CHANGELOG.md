@@ -1,5 +1,14 @@
 # Changelog
 
+## Unreleased
+
+* **Delete a save from the game.** The game menu has "Delete save…" next to Load and
+  Save. It lists only the saves that exist (and the autosave), asks once, and tells the
+  result. It is absent when there is nothing to delete.
+* The Simple XML library (no longer maintained) is replaced by the platform XML parser
+  for the `gameStockInfo` file; files written by earlier versions are read as before.
+  The app is one dependency lighter.
+
 ## 1.1.0
 
 ### Safety and libraries

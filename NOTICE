@@ -21,7 +21,7 @@ license of its own authors:
   complete corresponding source of the library is in this repository.
 * Oniguruma - K. Kosako and contributors, BSD 2-Clause License
   (app/src/main/jni/qsp-5.9.5/oniguruma, licenses/Oniguruma-BSD-2-Clause.txt).
-* AndroidX, Material Components, Picasso, ColorPicker, Anggrayudi Storage, Simple XML -
+* AndroidX, Material Components, Picasso, ColorPicker, Anggrayudi Storage -
   Apache License 2.0; jsoup - MIT License.
 
 "QSP", "Quest Soft Player", "Questopia" and "QuestPlayer" are names of other projects.

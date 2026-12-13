@@ -124,7 +124,12 @@ Install the debug APK (it can coexist with Questopia) and test at least:
 - [ ] A game that does not open on 5.9.5: "Try on QSP 5.7.0" restarts it and the choice
       stays on the game page.
 - [ ] Autosave: leave the game with the Home button, check "Autosave" in the Load menu;
-      end the app from the recent apps list after a while and return.
+      then set the developer option "Background process limit" to "No background
+      processes", leave the game, return, and check that the game is restored (log:
+      `Autosave: Restoring the game from the autosave`). Swiping the app away from the
+      recent apps list removes the task and does not restore anything.
+- [ ] Delete a save from the game menu ("Delete save…"): a slot and the autosave; the
+      menu item is absent when there are no saves; Cancel and Back delete nothing.
 - [ ] Rotate/resume during a long action.
 - [ ] Start a game, close it and start another at once (repeat several times).
 - [ ] Close the game while a message or menu is open, then start another.

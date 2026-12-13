@@ -5,45 +5,26 @@ import static com.questwave.player.helpers.utils.StringUtil.isNotEmpty;
 import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
 
-import org.simpleframework.xml.Element;
-import org.simpleframework.xml.Root;
-
 import java.io.Serializable;
 import java.util.List;
 import java.util.Objects;
 
-@Root(name = "game", strict = false)
 public class InnerGameData implements Serializable {
-    @Element(name = "id", data = true)
     public String id = "";
-    @Element(name = "author", data = true, required = false)
     public String author = "";
-    @Element(name = "ported_by", data = true, required = false)
     public String portedBy = "";
-    @Element(name = "version", data = true, required = false)
     public String version = "";
-    @Element(name = "title", data = true, required = false)
     public String title = "";
-    @Element(name = "lang", data = true, required = false)
     public String lang = "";
-    @Element(name = "player", data = true, required = false)
     public String player = "";
-    @Element(name = "icon", data = true, required = false)
     public String icon = "";
-    @Element(name = "file_url", data = true, required = false)
     public String fileUrl = "";
-    @Element(name = "file_size", data = true, required = false)
     public String fileSize;
-    @Element(name = "file_ext", data = true, required = false)
     public String fileExt = "";
-    @Element(name = "desc_url", data = true, required = false)
     public String descUrl = "";
-    @Element(name = "pub_date", data = true, required = false)
     public String pubDate = "";
-    @Element(name = "mod_date", data = true, required = false)
     public String modDate = "";
     /** The QSP engine this game is played on ("qsp-5.9.5" or "qsp-5.7.0"); empty is the default. */
-    @Element(name = "questwave_engine", data = true, required = false)
     public String engine = "";
 
     public DocumentFile gameDir;

@@ -92,7 +92,6 @@
 <li>Jsoup — MIT License</li>
 <li>Picasso — Apache License 2.0</li>
 <li>ColorPicker — Apache License 2.0</li>
-<li>Simple XML — Apache License 2.0</li>
 <li>Anggrayudi Storage — Apache License 2.0</li>
 </ul>
 <center><h3>Лицензии</h3></center>
@@ -242,6 +241,15 @@
     <string name="saveOtherEngine">Это сохранение сделано в QSP %1$s, а игра запущена на QSP %2$s. Чтобы загрузить его, смени движок на странице игры.</string>
     <string name="autosave">Автосохранение</string>
     <string name="autosaveRestored">Игра восстановлена из автосохранения</string>
+    <string name="deleteSaveTitle">Удалить сохранение…</string>
+    <string name="deleteSaveHeader">Удалить сохранение</string>
+    <string name="deleteSlotQuestion">Удалить слот %d?</string>
+    <string name="deleteAutosaveQuestion">Удалить автосохранение?</string>
+    <string name="deleteSaveNote">%1$s. Это нельзя отменить.</string>
+    <string name="deleteSaveAction">Удалить</string>
+    <string name="slotDeleted">Слот %d удалён</string>
+    <string name="autosaveDeleted">Автосохранение удалено</string>
+    <string name="saveDeleteFailed">Не удалось удалить сохранение</string>
     <string name="tryOldEngine">Попробовать на QSP 5.7.0</string>
     <string name="engineOfferHint">Возможно, игра написана для старого движка. Можно попробовать запустить её на QSP 5.7.0, выбор запомнится для этой игры.</string>
 </resources>

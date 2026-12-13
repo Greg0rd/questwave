@@ -15,7 +15,7 @@ import static com.questwave.player.helpers.utils.FileUtil.isWritableDirectory;
 import static com.questwave.player.helpers.utils.FileUtil.isWritableFile;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeFolderName;
 import static com.questwave.player.helpers.utils.PathUtil.removeExtension;
-import static com.questwave.player.helpers.utils.XmlUtil.objectToXml;
+import static com.questwave.player.helpers.utils.XmlUtil.gameInfoToXml;
 
 import android.annotation.SuppressLint;
 import android.app.Application;
@@ -820,8 +820,8 @@ public class StockViewModel extends AndroidViewModel {
         // "wt" truncates the file; plain "w" may leave the tail of a longer old content.
         try (var out = getStockActivity().getContentResolver()
                 .openOutputStream(infoFile.getUri() , "wt");
-             var writer = new OutputStreamWriter(out)) {
-            writer.write(objectToXml(innerGameData));
+             var writer = new OutputStreamWriter(out , java.nio.charset.StandardCharsets.UTF_8)) {
+            writer.write(gameInfoToXml(innerGameData));
         } catch (Exception ex) {
             Log.d(TAG , "ERROR: " , ex);
             var message = getStockActivity().getString(R.string.infoFileWriteError);

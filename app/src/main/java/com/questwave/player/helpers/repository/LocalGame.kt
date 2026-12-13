@@ -97,7 +97,7 @@ class LocalGame {
 
     private fun parseGameInfo(xml: String): InnerGameData? {
         return try {
-            XmlUtil.xmlToObject(xml, InnerGameData::class.java)
+            XmlUtil.xmlToGameInfo(xml)
         } catch (ex: Exception) {
             Log.e(TAG, "Failed to parse game info file", ex)
             null

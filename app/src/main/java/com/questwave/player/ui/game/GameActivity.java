@@ -866,6 +866,15 @@ public class GameActivity extends AppCompatActivity implements
                 var saveItem = menu.findItem(R.id.menu_saveGame);
                 addSaveSlotsSubMenu(saveItem, SAVE, slots);
             }
+            // Only offered when there is something to delete.
+            var deleteItem = menu.findItem(R.id.menu_deleteSave);
+            if (deleteItem != null) {
+                if (slots != null && hasAnySave(slots)) {
+                    addDeleteSaveSubMenu(deleteItem, slots);
+                } else {
+                    deleteItem.setVisible(false);
+                }
+            }
         }
         return true;
     }
@@ -1030,6 +1039,88 @@ public class GameActivity extends AppCompatActivity implements
         }
     }
 
+    private boolean hasAnySave(@NonNull SaveSlots slots) {
+        for (int i = 0; i < MAX_SAVE_SLOTS; i++) {
+            if (slots.files().containsKey(getSaveSlotFilename(i))) return true;
+        }
+        return slots.files().containsKey(AUTOSAVE_FILENAME);
+    }
+
+    /** Lists the saves that exist (empty slots are left out); a tap asks before deleting. */
+    private void addDeleteSaveSubMenu(@NonNull MenuItem parent, @NonNull SaveSlots slots) {
+        var id = parent.getItemId();
+        var title = parent.getTitle();
+        mainMenu.removeItem(id);
+        // Order 3 puts it after "Save" (added just before) and before the game list.
+        var subMenu = mainMenu.addSubMenu(R.id.menuGroup_running , id , 3 , title);
+        subMenu.setHeaderTitle(getString(R.string.deleteSaveHeader));
+
+        for (int i = 0; i < MAX_SAVE_SLOTS; i++) {
+            final var slot = slots.files().get(getSaveSlotFilename(i));
+            if (slot == null) continue;
+            final var slotNumber = i + 1;
+            final var label = getString(R.string.slotPresent , slotNumber ,
+                    DateFormat.format("yyyy-MM-dd HH:mm:ss" , slot.modified()).toString());
+            subMenu.add(label).setOnMenuItemClickListener(menuItem -> {
+                confirmDeleteSave(slot.file() ,
+                        getString(R.string.deleteSlotQuestion , slotNumber) , label ,
+                        getString(R.string.slotDeleted , slotNumber));
+                return true;
+            });
+        }
+
+        final var autosave = slots.files().get(AUTOSAVE_FILENAME);
+        if (autosave != null) {
+            final var label = getString(R.string.autosave) + " - "
+                    + DateFormat.format("MM-dd HH:mm" , autosave.modified());
+            subMenu.add(label).setOnMenuItemClickListener(menuItem -> {
+                confirmDeleteSave(autosave.file() ,
+                        getString(R.string.deleteAutosaveQuestion) , label ,
+                        getString(R.string.autosaveDeleted));
+                return true;
+            });
+        }
+    }
+
+    private void confirmDeleteSave(@NonNull DocumentFile file , @NonNull String question ,
+                                   @NonNull String label , @NonNull String doneMessage) {
+        QuestLog.event("Save" , "Delete asked for " + file.getName());
+        var dialog = new com.google.android.material.dialog.MaterialAlertDialogBuilder(this)
+                .setTitle(question)
+                .setMessage(getString(R.string.deleteSaveNote , label))
+                .setNegativeButton(android.R.string.cancel , null)
+                .setPositiveButton(R.string.deleteSaveAction ,
+                        (d , which) -> deleteSave(file , doneMessage))
+                .create();
+        dialog.show();
+        // The destructive choice is marked by colour, the other one stays as it is.
+        dialog.getButton(android.content.DialogInterface.BUTTON_POSITIVE).setTextColor(
+                com.google.android.material.color.MaterialColors.getColor(
+                        this , com.google.android.material.R.attr.colorError , android.graphics.Color.RED));
+    }
+
+    private void deleteSave(@NonNull DocumentFile file , @NonNull String doneMessage) {
+        final var appContext = getApplicationContext();
+        final var name = file.getName();
+        Io.FILES.execute(() -> {
+            var deleted = false;
+            try {
+                deleted = file.delete();
+            } catch (RuntimeException ex) {
+                Log.e(TAG , "Cannot delete the save" , ex);
+                QuestLog.error("Save" , "Cannot delete the save " + name , ex);
+            }
+            final var ok = deleted;
+            QuestLog.event("Save" , "Deleted " + name + ": " + ok);
+            runOnUiThread(() -> {
+                Toast.makeText(appContext , ok ? doneMessage : getString(R.string.saveDeleteFailed) ,
+                        Toast.LENGTH_SHORT).show();
+                // Also after a failure: the folder may have changed.
+                if (!isDestroyed()) refreshSaveSlots();
+            });
+        });
+    }
+
     private void startReadOrWriteSave (int slotAction) {
         Intent mIntent;
         switch (slotAction) {
@@ -1086,7 +1177,8 @@ public class GameActivity extends AppCompatActivity implements
                 return true;
             }
             default -> {
-                return itemId == R.id.menu_loadGame || itemId == R.id.menu_saveGame;
+                return itemId == R.id.menu_loadGame || itemId == R.id.menu_saveGame
+                        || itemId == R.id.menu_deleteSave;
             }
         }
     }

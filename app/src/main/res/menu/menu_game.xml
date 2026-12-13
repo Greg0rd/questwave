@@ -22,6 +22,10 @@
             android:id="@+id/menu_saveGame"
             android:orderInCategory="2"
             android:title="@string/saveTitle" />
+        <item
+            android:id="@+id/menu_deleteSave"
+            android:orderInCategory="3"
+            android:title="@string/deleteSaveTitle" />
     </group>
 
     <item

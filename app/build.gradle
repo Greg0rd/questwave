@@ -73,10 +73,11 @@ dependencies {
     implementation 'com.jaredrummler:colorpicker:1.1.0'
     implementation 'org.jsoup:jsoup:1.24.1'
     implementation 'com.anggrayudi:storage:1.5.6'
-    implementation 'org.simpleframework:simple-xml:2.7.1'
     implementation 'com.squareup.picasso:picasso:2.71828'
 
     testImplementation 'junit:junit:4.13.2'
+    // The platform XML parser is only a stub in local unit tests; this is the same parser.
+    testImplementation 'net.sf.kxml:kxml2:2.3.0'
     androidTestImplementation 'androidx.test:core:1.5.0'
     androidTestImplementation 'androidx.test:runner:1.5.2'
     androidTestImplementation 'androidx.test.ext:junit:1.1.5'
