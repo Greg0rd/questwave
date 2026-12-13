@@ -9,6 +9,12 @@ public interface GameInterface {
     void showError(String message);
 
     /**
+     * The game could not be opened on the current engine: show the error and offer to try
+     * the game on the old QSP 5.7.0 engine.
+     */
+    void showErrorWithEngineOffer(String message);
+
+    /**
      * A game has started or failed to start; menus depending on it must be rebuilt.
      */
     void onGameStateChanged();

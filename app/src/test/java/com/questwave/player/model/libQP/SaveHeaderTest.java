@@ -56,4 +56,13 @@ public class SaveHeaderTest {
         // The version line is cut short: it is read as it is and matches no engine.
         assertNull(SaveHeader.engineOf(data));
     }
+
+    @Test
+    public void readsTheVersionOfAGameFile() {
+        assertEquals("5.7.0" ,
+                SaveHeader.gameVersionOf(utf16("QSPGAME\r\n5.7.0\r\npassword")));
+        assertNull(SaveHeader.gameVersionOf(utf16("QSPSAVEDGAME\r\n5.7.0\r\n")));
+        assertNull(SaveHeader.versionOf(utf16("QSPGAME\r\n5.7.0\r\n")));
+        assertNull(SaveHeader.gameVersionOf(new byte[]{1, 2, 3, 4, 5}));
+    }
 }

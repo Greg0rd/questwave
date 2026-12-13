@@ -51,9 +51,15 @@ public class GameDialogFrags extends GamePatternDialogFrags {
     private boolean videoFailed;
     private String processedMsg;
     private String message;
+    private boolean offerOldEngine;
     private String template;
 
     public ObservableField<String> pathToImage = new ObservableField<>();
+
+    /** Adds the "Try on QSP 5.7.0" button to an error dialog. */
+    public void setOfferOldEngine(boolean offerOldEngine) {
+        this.offerOldEngine = offerOldEngine;
+    }
 
     public void setDialogType(GameDialogType dialogType) {
         this.dialogType = dialogType;
@@ -97,6 +103,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             if (savedInstanceState.containsKey("message")) {
                 message = savedInstanceState.getString("message");
             }
+            offerOldEngine = savedInstanceState.getBoolean("offerOldEngine" , false);
             if (savedInstanceState.containsKey("pathToImage")) {
                 pathToImage.set(savedInstanceState.getString("pathToImage"));
             }
@@ -124,9 +131,15 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             }
             case ERROR_DIALOG -> {
                 builder.setTitle(R.string.error);
-                builder.setMessage(message);
+                builder.setMessage(offerOldEngine
+                        ? message + "\n\n" + requireContext().getString(R.string.engineOfferHint)
+                        : message);
                 builder.setPositiveButton(android.R.string.ok ,
                         (dialog , which) -> {});
+                if (offerOldEngine) {
+                    builder.setNegativeButton(R.string.tryOldEngine ,
+                            (dialog , which) -> listener.onDialogNegativeClick(this));
+                }
                 // The error text is needed for bug reports: it can be copied with the button
                 // and selected by a long press.
                 builder.setNeutralButton(R.string.crashReportCopy , null);
@@ -406,6 +419,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         if (message != null) {
             outState.putString("message" , message);
         }
+        outState.putBoolean("offerOldEngine" , offerOldEngine);
         if (pathToImage != null) {
             outState.putString("pathToImage" , pathToImage.get());
         }

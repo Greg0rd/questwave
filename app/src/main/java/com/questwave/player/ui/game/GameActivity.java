@@ -681,6 +681,45 @@ public class GameActivity extends AppCompatActivity implements
         }
     }
 
+    /** An error dialog with a button that retries the game on the old QSP 5.7.0 engine. */
+    public void showEngineOfferDialog(@NonNull String message) {
+        if (!isMainThread()) {
+            runOnUiThread(() -> showEngineOfferDialog(message));
+            return;
+        }
+        var manager = getFragManager();
+        if (manager == null) return;
+        var dialogFragment = new GameDialogFrags();
+        dialogFragment.setDialogType(GameDialogType.ERROR_DIALOG);
+        dialogFragment.setMessage(message);
+        dialogFragment.setOfferOldEngine(true);
+        var shown = manager.findFragmentByTag("errorDialogFragment");
+        if (shown != null) {
+            manager.beginTransaction().remove(shown).commitAllowingStateLoss();
+        }
+        showAllowingStateLoss(manager , dialogFragment , "errorDialogFragment");
+    }
+
+    /**
+     * Closes this game screen and opens the same game again on QSP 5.7.0. The choice is
+     * reported back to the game list, which stores it with the game.
+     */
+    private void retryOnOldEngine() {
+        var oldEngine = com.questwave.player.model.libQP.QspEngine.QSP_5_7_0;
+        QuestLog.event("Engine" , "The game did not open; trying it on QSP " + oldEngine.version());
+        var retry = new Intent(getIntent());
+        retry.putExtra("gameEngine" , oldEngine.id());
+        var result = new Intent();
+        result.putExtra("gameId" , getIntent().getStringExtra("gameId"));
+        result.putExtra("gameEngine" , oldEngine.id());
+        gameViewModel.stopAudio();
+        gameViewModel.stopLibQsp();
+        gameViewModel.removeCallback();
+        setResult(RESULT_OK , result);
+        startActivity(retry);
+        finish();
+    }
+
     public void showMessageDialog (@Nullable String inputString ,
                                    @NonNull CountDownLatch latch) {
         if (!isMainThread()) {
@@ -1090,6 +1129,7 @@ public class GameActivity extends AppCompatActivity implements
                         gameViewModel.outputIntObserver.setValue(-1);
                 case "inputDialogFragment" , "executorDialogFragment" ->
                         storageHelper.openFilePicker("text/plain");
+                case "errorDialogFragment" -> retryOnOldEngine();
             }
         }
     }

@@ -14,6 +14,7 @@ import androidx.annotation.Nullable;
  */
 public final class SaveHeader {
     private static final String MAGIC = "QSPSAVEDGAME";
+    private static final String GAME_MAGIC = "QSPGAME";
     // The two lines are far shorter than this; more is never read.
     private static final int MAX_HEADER_BYTES = 128;
 
@@ -26,12 +27,27 @@ public final class SaveHeader {
      */
     @Nullable
     public static String versionOf(@Nullable byte[] data) {
+        return versionAfter(data , MAGIC);
+    }
+
+    /**
+     * The version written into a game file (a {@code .qsp}): the second line after
+     * {@code QSPGAME}. It is the version of the tool that built the game, which says
+     * little about the engine a game needs, so it is only written to the log.
+     */
+    @Nullable
+    public static String gameVersionOf(@Nullable byte[] data) {
+        return versionAfter(data , GAME_MAGIC);
+    }
+
+    @Nullable
+    private static String versionAfter(@Nullable byte[] data , String magic) {
         if (data == null || data.length < 4) return null;
         var text = decodeHeader(data);
         if (text == null) return null;
 
         var lines = text.split("\r\n|\r|\n" , 3);
-        if (lines.length < 2 || !MAGIC.equals(lines[0])) return null;
+        if (lines.length < 2 || !magic.equals(lines[0])) return null;
         var version = lines[1].trim();
         return version.isEmpty() ? null : version;
     }

@@ -697,6 +697,11 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     @Override
+    public void showErrorWithEngineOffer(final String message) {
+        getGameActivity().showEngineOfferDialog(message);
+    }
+
+    @Override
     public void showPicture(final String pathToImg) {
         getGameActivity().showSimpleDialog(pathToImg , GameDialogType.IMAGE_DIALOG);
     }

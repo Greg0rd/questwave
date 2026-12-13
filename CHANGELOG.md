@@ -2,6 +2,17 @@
 
 ## Unreleased
 
+### Safety and libraries
+
+* If a game does not open on QSP 5.9.5, the error dialog has a button "Try on QSP 5.7.0":
+  the game is started again on the old engine and the choice is remembered for this game.
+  The header version of the game file is written to the log.
+* Info files of games (`gameStockInfo`) with a DOCTYPE or ENTITY declaration are refused
+  before they reach the XML library (it is not maintained and is known for XXE).
+* jsoup 1.16.1 → 1.24.1, Storage 1.5.5 → 1.5.6.
+* The library of the old engine is loaded on the engine thread, not on the main thread.
+* New workflow `Questwave CodeQL` (code scanning of the Java and Kotlin code).
+
 ### Engines and saves
 
 * Second engine, **QSP 5.7.0**, for older games that do not run correctly on QSP 5.9.5.

@@ -242,4 +242,6 @@
     <string name="saveOtherEngine">Это сохранение сделано в QSP %1$s, а игра запущена на QSP %2$s. Чтобы загрузить его, смени движок на странице игры.</string>
     <string name="autosave">Автосохранение</string>
     <string name="autosaveRestored">Игра восстановлена из автосохранения</string>
+    <string name="tryOldEngine">Попробовать на QSP 5.7.0</string>
+    <string name="engineOfferHint">Возможно, игра написана для старого движка. Можно попробовать запустить её на QSP 5.7.0, выбор запомнится для этой игры.</string>
 </resources>

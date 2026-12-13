@@ -70,7 +70,11 @@ The native build is CMake-based (`app/src/main/jni/CMakeLists.txt`, which adds
   `libndkqsplegacy.so` are
   present for all four ABIs and aligned to 16 KB.
 
-Trigger it with **Run workflow**, a pull request or a push to
+`.github/workflows/questwave-codeql.yml` (name "Questwave CodeQL") scans the Java and
+Kotlin code on every push to `main`, on pull requests and once a week. It only reports
+findings (Security → Code scanning) and does not fail the build.
+
+Trigger "Questwave CI" with **Run workflow**, a pull request or a push to
 `main` or `claude/**`. No secrets or release keystore are
 needed; Questwave has no release signing configuration, so a signed release needs
 your own keystore (never commit it).

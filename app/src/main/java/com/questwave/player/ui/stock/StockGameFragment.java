@@ -37,6 +37,19 @@ public class StockGameFragment extends StockPatternFragment {
     }
 
     @Override
+    public void onResume() {
+        super.onResume();
+        // The engine may have been changed while the game screen was open (retry on the
+        // old engine after an error).
+        if (fragmentStockGameBinding != null && stockViewModel != null
+                && stockViewModel.getTempGameData() != null) {
+            fragmentStockGameBinding.engineToggle.check(
+                    stockViewModel.getGameEngine() == QspEngine.QSP_5_7_0
+                            ? R.id.engineOld : R.id.engineNew);
+        }
+    }
+
+    @Override
     public void onViewCreated(@NonNull View view , @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view , savedInstanceState);
         if (stockViewModel.getTempGameData() == null) {

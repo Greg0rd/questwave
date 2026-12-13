@@ -244,4 +244,6 @@
     <string name="saveOtherEngine">This save was made with QSP %1$s, but this game runs on QSP %2$s. Change the engine on the game page to load it.</string>
     <string name="autosave">Autosave</string>
     <string name="autosaveRestored">The game was restored from the autosave</string>
+    <string name="tryOldEngine">Try on QSP 5.7.0</string>
+    <string name="engineOfferHint">This game may have been written for the older engine. You can try it on QSP 5.7.0; the choice is remembered for this game.</string>
 </resources>

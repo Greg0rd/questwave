@@ -29,6 +29,8 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.view.ActionMode;
 import androidx.core.app.ActivityCompat;
 import androidx.core.splashscreen.SplashScreen;
@@ -72,6 +74,18 @@ public class StockActivity extends AppCompatActivity implements
     private final String TAG = this.getClass().getSimpleName();
     public SettingsController settingsController;
     private StockViewModel stockViewModel;
+    // The game screen reports back when the player let it retry the game on another engine.
+    private final ActivityResultLauncher<Intent> gameLauncher = registerForActivityResult(
+            new ActivityResultContracts.StartActivityForResult() ,
+            result -> {
+                var data = result.getData();
+                if (result.getResultCode() != RESULT_OK || data == null) return;
+                var selected = stockViewModel == null ? null : stockViewModel.getTempGameData();
+                var gameId = data.getStringExtra("gameId");
+                if (selected == null || gameId == null || !gameId.equals(selected.id)) return;
+                stockViewModel.setGameEngine(com.questwave.player.model.libQP.QspEngine
+                        .fromId(data.getStringExtra("gameEngine")));
+            });
 
     private NavController navController;
 
@@ -421,7 +435,7 @@ public class StockActivity extends AppCompatActivity implements
             return;
         }
         lastGameStartedAt = now;
-        startActivity(intent);
+        gameLauncher.launch(intent);
     }
 
     @Override
