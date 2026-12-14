@@ -78,8 +78,15 @@ public class XmlUtilTest {
     }
 
     @Test
-    public void refusesAnotherRootAndBrokenXml() {
-        assertRefused("<other><id>a</id></other>");
+    public void theNameOfTheRootElementDoesNotMatter() throws Exception {
+        // The earlier library did not check it, and info files with other names exist.
+        var data = XmlUtil.xmlToGameInfo("<GameInfo><id>g8</id><title>Other root</title></GameInfo>");
+        assertEquals("g8" , data.id);
+        assertEquals("Other root" , data.title);
+    }
+
+    @Test
+    public void refusesBrokenXml() {
         assertRefused("<game><id>a</game>");
         assertRefused("");
     }

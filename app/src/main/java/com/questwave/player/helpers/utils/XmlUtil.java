@@ -75,9 +75,9 @@ public final class XmlUtil {
      * not trusted. The info file never needs a document type declaration, and one is the
      * way an XML document makes a parser read local files or fetch addresses (XXE), so a
      * document that has a DOCTYPE or an ENTITY declaration is refused before it reaches the
-     * parser, whatever parser the platform provides. Unknown elements are skipped.
+     * parser, whatever parser the platform provides. The name of the root element does not matter. Unknown elements are skipped.
      *
-     * @throws Exception if the text is not a {@code <game>} document or has no id
+     * @throws Exception if the text is not an XML document with an {@code <id>} element
      */
     @NonNull
     public static InnerGameData xmlToGameInfo(String xml) throws Exception {
@@ -98,9 +98,8 @@ public final class XmlUtil {
             }
             event = parser.next();
         }
-        if (!ROOT.equals(parser.getName())) {
-            throw new IllegalArgumentException("The root element is not <" + ROOT + ">");
-        }
+        // The name of the root element is not checked: the files that came with games from
+        // other catalogues use other names, and the earlier library did not look at it either.
         while (parser.next() != XmlPullParser.END_DOCUMENT) {
             if (parser.getEventType() == XmlPullParser.END_TAG && parser.getDepth() == 1) break;
             if (parser.getEventType() != XmlPullParser.START_TAG) continue;
