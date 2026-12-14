@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.2
+
+* Fixes a regression of 1.1.1: games whose `gameStockInfo` file starts with an element
+  other than `<game>` lost their title, author and engine choice. The name of the root
+  element is not checked again, as before 1.1.1.
+
 ## 1.1.1
 
 * **Delete a save from the game.** The game menu has "Delete save…" next to Load and

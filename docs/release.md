@@ -22,8 +22,8 @@ the app before installing a build signed with a new one.
 
 1. Raise `versionName` / `versionCode` in `app/build.gradle` and add a section to
    `CHANGELOG.md`.
-2. Either push a tag (`git tag v1.1.1 && git push origin v1.1.1`): the workflow builds,
-   signs, verifies and publishes a GitHub Release with `Questwave-1.1.1.apk`, its SHA-256 and
+2. Either push a tag (`git tag v1.1.2 && git push origin v1.1.2`): the workflow builds,
+   signs, verifies and publishes a GitHub Release with `Questwave-1.1.2.apk`, its SHA-256 and
    the changelog section as notes; or run the workflow by hand (Actions → Questwave
    release → Run workflow) to get the signed APK as a build artifact only.
 3. The R8 mapping file is uploaded as a separate artifact; keep it to decode crash traces.
