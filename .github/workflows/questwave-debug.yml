@@ -22,19 +22,19 @@ jobs:
     timeout-minutes: 60
     steps:
       - name: Check out sources
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
+        uses: gradle/actions/wrapper-validation@v6
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v6
         with:
           java-version: '17'
           distribution: 'temurin'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
         with:
           # The default package list asks for the obsolete 'tools' package,
           # which makes sdkmanager fail before the build starts.
@@ -54,7 +54,7 @@ jobs:
         run: ./gradlew :app:assembleDebug --no-daemon --console=plain
 
       - name: Upload debug APK
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: questwave-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
@@ -72,7 +72,7 @@ jobs:
 
       - name: Upload lint report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: questwave-lint-report
           path: |
