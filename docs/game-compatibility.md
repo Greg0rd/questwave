@@ -100,6 +100,15 @@ a game on 5.7.0 behaves as in Questopia 3.19.4.
 14. **File access.** The player needs "access to all files" because the engine and the
     game resources use plain paths. A move to the Storage Access Framework is not planned.
 
+15. **Game images are opened by the full path, on purpose.** `shouldInterceptRequest` in
+    `GameViewModel` finds a requested file with one lookup of its full path. Questopia 3.20
+    and later walk the path one folder at a time with `findFile()`; that lists the folder
+    through the content resolver at every level, and pages with many images show their
+    pictures noticeably late (a regression seen in players built on those versions). When
+    code is taken over from newer Questopia versions, keep this lookup as it is here. The
+    log of a full-log session (`WebRes` lines) shows the time of every image; here it is a
+    few milliseconds.
+
 ## Manual test checklist
 
 Install the debug APK (it can coexist with Questopia) and test at least:
@@ -130,6 +139,8 @@ Install the debug APK (it can coexist with Questopia) and test at least:
       recent apps list removes the task and does not restore anything.
 - [ ] Delete a save from the game menu ("Delete save…"): a slot and the autosave; the
       menu item is absent when there are no saves; Cancel and Back delete nothing.
+- [ ] A page with many images (a location with a character and icons): the pictures appear
+      together with the text; in a full log the `WebRes` lines show single-digit milliseconds.
 - [ ] Rotate/resume during a long action.
 - [ ] Start a game, close it and start another at once (repeat several times).
 - [ ] Close the game while a message or menu is open, then start another.
