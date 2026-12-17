@@ -1,5 +1,21 @@
 # Changelog
 
+## 1.1.3
+
+* **Loading big saved games is much faster.** The QSP engines (5.9.5 and 5.7.0)
+  grew their arrays and text buffers in small fixed steps and copied everything again at
+  every step. A save of 7.7 MB took 64 seconds to load on a Pixel 6a; it takes 0.3 seconds
+  now. Small saves are not affected.
+* The debug log has a summary line at the end of a session (saves, loads, long scripts,
+  errors, peak memory), shows the CPU use of the engine during long scripts and loads, cuts
+  more of the system's video-decoder noise, and tells the engine version in game errors.
+  The log is still off by default.
+* Unused code and resources are removed; the loading of pictures and the list of
+  inventory objects look up the game folder once, not for every file.
+* Known limit: a game folder with file names in a wrong encoding (for example names
+  unpacked from an old archive without UTF-8) may not be deletable on some phones; the
+  system refuses it, not the app.
+
 ## 1.1.2
 
 * Fixes a regression of 1.1.1: games whose `gameStockInfo` file starts with an element
