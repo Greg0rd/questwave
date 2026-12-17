@@ -13,6 +13,6 @@ public final class ColorUtil {
 
     @NonNull
     public static String getHexColor(int color) {
-        return String.format("#%06X", 0xFFFFFF & color);
+        return String.format(java.util.Locale.ROOT, "#%06X", 0xFFFFFF & color);
     }
 }

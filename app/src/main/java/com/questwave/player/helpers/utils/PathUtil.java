@@ -63,12 +63,6 @@ public final class PathUtil {
         return result.replace(".", "").isEmpty() ? "_" : result;
     }
 
-    @NonNull
-    public static String getFilename(@NonNull String path) {
-        var idx = path.lastIndexOf('/');
-        return idx == -1 ? path : path.substring(idx + 1);
-    }
-
     @Nullable
     public static String getExtension(@NonNull String path) {
         var idx = path.lastIndexOf('.');
@@ -79,11 +73,5 @@ public final class PathUtil {
     public static String removeExtension(@NonNull String path) {
         var idx = path.lastIndexOf('.');
         return idx != -1 ? path.substring(0, idx) : path;
-    }
-
-    @NonNull
-    public static String removeTrailingSlash(@NonNull String path) {
-        var idx = path.lastIndexOf('/');
-        return idx == -1 ? path : path.substring(0, idx);
     }
 }

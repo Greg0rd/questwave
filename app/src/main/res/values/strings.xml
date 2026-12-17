@@ -32,8 +32,6 @@
         <string name="crashReportClose">Close</string>
         <string name="outsideGameFolder">The game tried to open a file outside its folder. Access was denied:\n%1$s</string>
         <string name="fabMenuDescription">Add a game: show actions</string>
-        <string name="fabInstallDescription">Copy a game folder to the root folder</string>
-        <string name="fabRootFolderDescription">Choose the root folder with games</string>
         <string name="saveFailed">The game was not saved: the file could not be written.</string>
         <string name="loadSaveFailed">The save file could not be read.</string>
         <string name="incompatibleSave">This save file is incompatible with the engine of this game or corrupted. It was not loaded.</string>
@@ -106,9 +104,6 @@
         <string name="restartToApply">Restart the app to apply the change</string>
         <string name="closeToApply">Close settings to apply changes</string>
         <string name="settingsEffect">The setting will take effect the next time you unpack the game</string>
-        <string name="addFolder">Change the root directory</string>
-        <string name="addFolderSum0">Current root dir is internal directory of the application</string>
-        <string name="addFolderSum1">Current root dir is external directory of the device</string>
     <!-- FragmentImageBox -->
         <string name="image">Image</string>
     <string name="mediaLoading">Loading media…</string>
@@ -117,11 +112,8 @@
     <!-- Menu game -->
         <!-- Group running -->
         <string name="mainDescTitle">Description</string>
-        <string name="mainDescContDesc">Go to main description</string>
         <string name="varsDescTitle">Add. description</string>
-        <string name="varsDescContDesc">Go to additional description</string>
         <string name="inventoryTitle">Inventory</string>
-        <string name="inventoryContDesc">Go to inventory</string>
         <string name="userInputTitle">User input</string>
         <string name="restartGameTitle">Restart game</string>
         <string name="loadTitle">Load</string>
@@ -164,7 +156,6 @@
         <string name="useGameLinkColorSum">Use the link color settings from the game</string>
         <string name="linkColorTitle">Custom link color</string>
         <string name="textBackLinkColorSum">Default value -VALUE-</string>
-        <string name="extendedName">Questwave -VERSION-</string>
         <!-- Image section -->
         <string name="imageCatTitle">Images</string>
         <string name="autoWidthTitle">Image auto-width</string>
@@ -176,7 +167,6 @@
         <string name="fullScreenImageSum">Open a picture in a window when tapped</string>
         <string name="fullScreenImageTitle">Full-screen mode</string>
         <!-- Switch section -->
-        <string name="filePicker">File Picker Dialog (alpha)</string>
         <string name="immersiveModeTitle">Immersive mode</string>
         <string name="separatorTitle">Separator</string>
         <string name="autoscrollTitle">Autoscroll</string>
@@ -197,7 +187,6 @@
         <string name="debugLogSum">Saves a diagnostic log to Downloads/Questwave-logs. Needs an app restart.</string>
         <string name="emptyGamesTitle">No games yet</string>
         <string name="emptyGamesSum">Tap + to add a game</string>
-        <string name="emptyGamesButton">Add a game</string>
         <string name="fabAddGame">Add game</string>
         <string name="fabChooseGamesFolder">Choose games folder</string>
         <string name="aboutAppVersion">App version %1$s</string>

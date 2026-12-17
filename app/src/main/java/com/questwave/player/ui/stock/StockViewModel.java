@@ -206,10 +206,6 @@ public class StockViewModel extends AndroidViewModel {
         return tempInnerGameData;
     }
 
-    public HashMap<String, InnerGameData> getGamesMap() {
-        return gamesMap;
-    }
-
     public String getGameAuthor() {
         if (tempInnerGameData != null
                 && tempInnerGameData.author.length() > 0) {

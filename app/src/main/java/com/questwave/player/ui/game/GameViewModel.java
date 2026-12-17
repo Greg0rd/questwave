@@ -76,8 +76,12 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     private AudioPlayer audioPlayer;
     // Written by the engine thread / main thread, read by the WebView request threads.
     private volatile String fullPathGameDir;
+    /** The path of the game folder as the file lookup wants it; it is the same for every file of the game. */
+    private record RootPath(String gameDir , String path) {
+    }
 
-    private volatile boolean handlerIsDone = true;
+    private volatile RootPath rootPathCache;
+
     private final PendingAnswer pendingAnswer = new PendingAnswer();
 
     public ObservableField<GameActivity> gameActivityObservableField =
@@ -325,13 +329,10 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     public void setFullPathGameDir(String fullPathGameDir) {
         this.fullPathGameDir = fullPathGameDir;
+        rootPathCache = null;
     }
 
     // endregion Getter/Setter
-
-    public boolean isWaitTaskDone() {
-        return handlerIsDone;
-    }
 
     public void updatePageTemplate() {
         var pageHeadTemplate = PAGE_HEAD_TEMPLATE
@@ -607,12 +608,20 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                 return null;
             }
             var activity = getGameActivity();
-            var rootDir = DocumentFileCompat.fromFullPath(activity , fullPathGameDir);
-            if (rootDir == null) {
-                if (trace != null) trace.outcome = "GAME FOLDER NOT FOUND: " + fullPathGameDir;
-                return null;
+            final var gameDirPath = fullPathGameDir;
+            var cached = rootPathCache;
+            String rootPath;
+            if (cached != null && gameDirPath.equals(cached.gameDir())) {
+                rootPath = cached.path();
+            } else {
+                var rootDir = DocumentFileCompat.fromFullPath(activity , gameDirPath);
+                if (rootDir == null) {
+                    if (trace != null) trace.outcome = "GAME FOLDER NOT FOUND: " + gameDirPath;
+                    return null;
+                }
+                rootPath = documentWrap(rootDir).getAbsolutePath(activity);
+                rootPathCache = new RootPath(gameDirPath , rootPath);
             }
-            var rootPath = documentWrap(rootDir).getAbsolutePath(activity);
             relPath = stripRootPrefix(relPath , rootPath);
             if (trace != null) {
                 trace.relPath = relPath;

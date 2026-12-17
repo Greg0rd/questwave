@@ -341,12 +341,11 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     }
 
     /** The full path of an image which an object's name refers to as HTML. */
-    private String pathOfImageInName(String src) {
+    private String pathOfImageInName(String src , String gameDirPath) {
         var relPath = src.replace('\\', '/');
         while (relPath.startsWith("/")) {
             relPath = relPath.substring(1);
         }
-        var gameDirPath = documentWrap(gameState.gameDir).getAbsolutePath(context);
         return allowedImage(gameDirPath + "/" + relPath);
     }
 
@@ -354,6 +353,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private ArrayList<QpListItem> getObjects() {
         ArrayList<QpListItem> objects = new ArrayList<>();
         var count = nativeMethods.QSPGetObjectsCount();
+        // The path of the game folder is the same for all objects, and asking for it costs a lookup.
+        String gameDirPath = null;
         for (int i = 0; i < count; i++) {
             var objectResult = (ObjectData) nativeMethods.QSPGetObjectData(i);
             var object = new QpListItem();
@@ -361,7 +362,10 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     && htmlProcessor.hasHTMLTags(objectResult.name)
                     ? htmlProcessor.getSrcDir(objectResult.name) : null;
             if (isNotEmpty(imageInName)) {
-                object.pathToImage = pathOfImageInName(imageInName);
+                if (gameDirPath == null) {
+                    gameDirPath = documentWrap(gameState.gameDir).getAbsolutePath(context);
+                }
+                object.pathToImage = pathOfImageInName(imageInName , gameDirPath);
             } else {
                 object.pathToImage = allowedImage(objectResult.image);
                 object.text = gameState.interfaceConfig.useHtml ?

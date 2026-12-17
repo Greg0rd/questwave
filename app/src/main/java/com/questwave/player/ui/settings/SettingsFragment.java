@@ -25,6 +25,7 @@ import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.helpers.utils.BuildDateUtil;
+import com.questwave.player.helpers.utils.ColorUtil;
 import com.questwave.player.helpers.utils.ThemeUtil;
 import com.questwave.player.helpers.utils.WindowInsetsUtil;
 import com.questwave.player.helpers.utils.ViewUtil;
@@ -47,17 +48,17 @@ public class SettingsFragment extends PreferenceFragmentCompat
         var textColorPref = findPreference("textColor");
         if (textColorPref != null) {
             textColorPref.setSummary(getString(R.string.textBackLinkColorSum)
-                    .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_text_color))));
+                    .replace("-VALUE-", ColorUtil.getHexColor(ThemeUtil.themedColor(requireContext(), R.color.def_text_color))));
         }
         var backColorPref = findPreference("backColor");
         if (backColorPref != null) {
             backColorPref.setSummary(getString(R.string.textBackLinkColorSum)
-                    .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_back_color))));
+                    .replace("-VALUE-", ColorUtil.getHexColor(ThemeUtil.themedColor(requireContext(), R.color.def_back_color))));
         }
         var linkColorPref = findPreference("linkColor");
         if (linkColorPref != null) {
             linkColorPref.setSummary(getString(R.string.textBackLinkColorSum)
-                    .replace("-VALUE-", hex(ThemeUtil.themedColor(requireContext(), R.color.def_link_color))));
+                    .replace("-VALUE-", ColorUtil.getHexColor(ThemeUtil.themedColor(requireContext(), R.color.def_link_color))));
         }
         var dynamicPref = findPreference("dynamicColors");
         if (dynamicPref != null) {
@@ -323,10 +324,6 @@ public class SettingsFragment extends PreferenceFragmentCompat
             boolean last = next == null || next.getParent() != pref.getParent();
             styleRow(child, pref, first, last, position);
         }
-    }
-
-    private static String hex(int color) {
-        return String.format(java.util.Locale.ROOT , "#%06X" , color & 0xFFFFFF);
     }
 
     @Override

@@ -56,10 +56,6 @@ public final class ThemeUtil {
         }
     }
 
-    public static boolean isDynamicColorsEnabled(@NonNull Context context) {
-        return dynamicColorsEnabled;
-    }
-
     /** Whether the screen is dark now, with the chosen theme taken into account. */
     public static boolean isNight(@NonNull Context context) {
         return switch (AppCompatDelegate.getDefaultNightMode()) {

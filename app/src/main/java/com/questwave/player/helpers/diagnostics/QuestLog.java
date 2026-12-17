@@ -232,19 +232,6 @@ public final class QuestLog {
         }
     }
 
-    /** Dumps recent in-memory breadcrumbs into the log file (useful for manual bug reports). */
-    public static void dumpBreadcrumbs(@NonNull String reason) {
-        if (!started) return;
-        write('I', TAG, "=== Breadcrumb dump: " + reason + " ===");
-        synchronized (BREADCRUMBS) {
-            for (var crumb : BREADCRUMBS) {
-                enqueue("  " + crumb);
-            }
-        }
-        write('I', TAG, "=== End of breadcrumbs ===");
-        flushNow(1000);
-    }
-
     /** Writes where the engine thread is right now (for a script that runs too long). */
     public static void dumpEngineThread(@NonNull String reason) {
         if (!started) return;
