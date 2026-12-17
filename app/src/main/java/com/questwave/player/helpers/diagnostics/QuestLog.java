@@ -232,6 +232,54 @@ public final class QuestLog {
         }
     }
 
+    private static volatile int engineTid;
+
+    /** The engine thread tells its own thread id, so that its CPU use can be read later. */
+    public static void registerEngineThread(int tid) {
+        engineTid = tid;
+    }
+
+    private static String readSmall(String path) throws IOException {
+        try (var in = new java.io.FileInputStream(path)) {
+            var buffer = new byte[2048];
+            var length = in.read(buffer);
+            return length <= 0 ? "" : new String(buffer, 0, length, StandardCharsets.UTF_8).trim();
+        }
+    }
+
+    /**
+     * Writes how much the engine thread really works: the CPU time it has used since it was started,
+     * page faults and the core it runs on. It tells a script that computes (the CPU time grows as fast as the
+     * clock) from one that waits for something (it does not).
+     */
+    public static void logEngineCpu() {
+        if (!started) return;
+        var tid = engineTid;
+        if (tid == 0) return;
+        try {
+            var stat = readSmall("/proc/self/task/" + tid + "/stat");
+            var f = stat.substring(stat.lastIndexOf(')') + 2).split(" ");
+            if (f.length < 37) return;
+            // The numbers of the fields are the ones of proc(5), counted from 3.
+            var tick = android.system.Os.sysconf(android.system.OsConstants._SC_CLK_TCK);
+            if (tick <= 0) tick = 100;
+            var core = f[36];
+            var freq = "";
+            try {
+                var now = Long.parseLong(readSmall("/sys/devices/system/cpu/cpu" + core + "/cpufreq/scaling_cur_freq"));
+                var max = Long.parseLong(readSmall("/sys/devices/system/cpu/cpu" + core + "/cpufreq/cpuinfo_max_freq"));
+                freq = " (" + now / 1000 + " of " + max / 1000 + " MHz)";
+            } catch (IOException | RuntimeException ignored) {
+                // The system does not let an app read it on every phone.
+            }
+            write('I', "EngineCpu", "state " + f[0] + ", CPU time " + Long.parseLong(f[11]) * 1000 / tick
+                    + " ms user + " + Long.parseLong(f[12]) * 1000 / tick + " ms system, page faults "
+                    + f[7] + " minor / " + f[9] + " major, on core " + core + freq + ", nice " + f[16]);
+        } catch (IOException | RuntimeException e) {
+            write('W', "EngineCpu", "Cannot read the CPU use of the engine thread: " + e);
+        }
+    }
+
     /** Writes where the engine thread is right now (for a script that runs too long). */
     public static void dumpEngineThread(@NonNull String reason) {
         if (!started) return;

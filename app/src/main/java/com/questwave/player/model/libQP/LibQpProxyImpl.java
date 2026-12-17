@@ -106,6 +106,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         final var handlerRef = new AtomicReference<Handler>();
         final var ready = new CountDownLatch(1);
         libQspThread = new Thread(null , () -> {
+            QuestLog.registerEngineThread(android.os.Process.myTid());
             Looper.prepare();
             handlerRef.set(new Handler(Looper.myLooper()));
             ready.countDown();
@@ -152,7 +153,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                             + " ms (of that " + jobWaitedMs + " ms in WAIT or waiting for the player)"
                             + (currentCommand == null ? "" : ", command: [" + currentCommand + "]")
                             + "; the engine handles nothing else, closing the game waits for it");
-                    // The stack shows whether it sleeps in WAIT or spins in the engine.
+                    // The CPU time shows whether it works or waits; the stack, where it is.
+                    QuestLog.logEngineCpu();
                     if (reports <= 2) QuestLog.dumpEngineThread("long script");
                     if (reports < 12) watchdogHandler.postDelayed(this , LONG_SCRIPT_MS);
                 }
@@ -175,6 +177,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     QuestLog.event("Engine" , "The script finished after " + took + " ms (of that "
                             + jobWaitedMs + " ms in WAIT or waiting for the player)"
                             + (currentCommand == null ? "" : ", command: [" + currentCommand + "]"));
+                    QuestLog.logEngineCpu();
                 }
                 currentCommand = null;
                 libQspLock.unlock();
@@ -541,6 +544,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             showError(R.string.loadSaveFailed);
             return;
         }
+        QuestLog.event("Load", "Read " + gameData.length + " bytes in " + (SystemClock.uptimeMillis() - started)
+                + " ms; the engine starts to parse them");
+        QuestLog.logEngineCpu();
         // The engines do not load each other's saves. The engine version is written into the
         // save itself, so a save of the other engine is recognised before it is tried.
         var saveEngine = SaveHeader.engineOf(gameData);
