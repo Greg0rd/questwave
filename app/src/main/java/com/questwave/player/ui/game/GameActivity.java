@@ -310,6 +310,7 @@ public class GameActivity extends AppCompatActivity implements
                 // The proxy outlives the screen, so the request stays valid if it is gone.
                 new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
                     if (proxy.isStarted()) {
+                        QuestLog.count("autosaves");
                         QuestLog.event("Autosave" , "Writing the autosave");
                         proxy.saveGameState(file.getUri());
                     }
@@ -1111,6 +1112,7 @@ public class GameActivity extends AppCompatActivity implements
                 QuestLog.error("Save" , "Cannot delete the save " + name , ex);
             }
             final var ok = deleted;
+            if (ok) QuestLog.count("deleted");
             QuestLog.event("Save" , "Deleted " + name + ": " + ok);
             runOnUiThread(() -> {
                 Toast.makeText(appContext , ok ? doneMessage : getString(R.string.saveDeleteFailed) ,

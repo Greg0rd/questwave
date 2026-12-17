@@ -1,6 +1,8 @@
 package com.questwave.player.helpers;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import com.questwave.player.helpers.diagnostics.LogcatNoise;
@@ -47,5 +49,40 @@ public class LogcatNoiseTest {
         assertFalse(LogcatNoise.isNoise("--------- beginning of main", true));
         assertFalse(LogcatNoise.isNoise("\tat com.questwave.player.X.y(X.java:1)", true));
         assertFalse(LogcatNoise.isNoise("", true));
+    }
+
+    @Test
+    public void cutsVideoDecoderPlumbingButNotItsErrors() {
+        assertTrue(LogcatNoise.isNoise(line("W", "AtlasEventUploadUtils", "upload"), true));
+        assertTrue(LogcatNoise.isNoise(line("I", "CCodec", "allocate"), true));
+        assertTrue(LogcatNoise.isNoise(line("W", "cr_MediaCodecBridge", "x"), true));
+        assertFalse(LogcatNoise.isNoise(line("E", "CCodec", "failed to allocate"), true));
+        assertFalse(LogcatNoise.isNoise(line("E", "cr_MediaCodecBridge", "Failed to create MediaCodec"), true));
+    }
+
+    @Test
+    public void cutsOnlyKnownMessagesOfTagsThatAlsoCarryRealErrors() {
+        assertTrue(LogcatNoise.isNoise(line("W", "MediaCodec", "Media Quality Service not found"), true));
+        assertFalse(LogcatNoise.isNoise(line("E", "MediaCodec", "Codec reported err 0x80001001"), true));
+        assertTrue(LogcatNoise.isNoise(line("E", "BufferQueueProducer",
+                "[MediaCodec.release] disconnect: not connected (req=0)"), true));
+        assertFalse(LogcatNoise.isNoise(line("E", "BufferQueueProducer", "queueBuffer: abandoned"), true));
+        assertTrue(LogcatNoise.isNoise(line("W", "uestwave.player",
+                "Failed to query component interface for required system resources: 6"), true));
+        assertFalse(LogcatNoise.isNoise(line("W", "uestwave.player", "Something else"), true));
+    }
+
+    @Test
+    public void bracketSuffixAndContinuationLinesBelongToTheTag() {
+        assertTrue(LogcatNoise.isNoise(line("D", "DynamicFramerate [FRTCConfigManager]", "x"), true));
+        assertTrue(LogcatNoise.isNoise("12-05 17:58:39.959 19317 19494 D DynamicFramerate:", true));
+    }
+
+    @Test
+    public void saysWhichTagWasCut() {
+        assertEquals("HWUI", LogcatNoise.noiseTag(line("D", "HWUI", "createSurface"), true));
+        assertNull(LogcatNoise.noiseTag(line("E", "HWUI", "boom"), true));
+        assertNull(LogcatNoise.noiseTag(line("I", "GameActivity", "Game created"), true));
+        assertNull(LogcatNoise.noiseTag("garbage", true));
     }
 }

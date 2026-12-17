@@ -88,6 +88,14 @@ public final class QuestLog {
     private static final LinkedBlockingQueue<Object> QUEUE = new LinkedBlockingQueue<>(QUEUE_LIMIT);
     private static final ArrayDeque<String> BREADCRUMBS = new ArrayDeque<>(BREADCRUMB_LIMIT);
     private static final AtomicInteger DROPPED = new AtomicInteger();
+    /** Counters and maxima for the summary line at the end of a session. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
+            COUNTS = new java.util.concurrent.ConcurrentHashMap<>();
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
+            MAXES = new java.util.concurrent.ConcurrentHashMap<>();
+    /** System lines that were cut from the log, by tag. */
+    private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
+            CUT = new java.util.concurrent.ConcurrentHashMap<>();
     private static final AtomicInteger STARTED_ACTIVITIES = new AtomicInteger();
 
     /** Emergency memory reserve released on uncaught exceptions so OOM crashes can still be logged. */
@@ -160,8 +168,62 @@ public final class QuestLog {
         }
     }
 
+    /** Counts one thing for the summary ("saves", "loads", ...). Cheap, works without the log. */
+    public static void count(@NonNull String key) {
+        COUNTS.computeIfAbsent(key , k -> new java.util.concurrent.atomic.AtomicLong()).incrementAndGet();
+    }
+
+    /** Remembers the biggest value of something for the summary ("saveMs", ...). */
+    public static void max(@NonNull String key , long value) {
+        MAXES.computeIfAbsent(key , k -> new java.util.concurrent.atomic.AtomicLong())
+                .accumulateAndGet(value , Math::max);
+    }
+
+    private static long counted(String key) {
+        var value = COUNTS.get(key);
+        return value == null ? 0 : value.get();
+    }
+
+    private static long maximum(String key) {
+        var value = MAXES.get(key);
+        return value == null ? 0 : value.get();
+    }
+
+    /**
+     * One line that says how the session went, written when the app goes to the background
+     * (the last chance before the system may end the process). It is cumulative: the last
+     * "Summary" line of a file covers everything before it.
+     */
+    private static void writeSummary() {
+        if (!fullMode) return;
+        var cutTotal = 0L;
+        var cutTags = new java.util.ArrayList<java.util.Map.Entry<String, java.util.concurrent.atomic.AtomicLong>>(
+                CUT.entrySet());
+        for (var entry : cutTags) cutTotal += entry.getValue().get();
+        cutTags.sort((a , b) -> Long.compare(b.getValue().get() , a.getValue().get()));
+        var top = new StringBuilder();
+        for (var i = 0; i < Math.min(3 , cutTags.size()); i++) {
+            if (i > 0) top.append(", ");
+            top.append(cutTags.get(i).getKey()).append(' ').append(cutTags.get(i).getValue().get());
+        }
+        var runtime = Runtime.getRuntime();
+        write('I' , "Summary" , "saves " + counted("saves") + " (longest " + maximum("saveMs") + " ms)"
+                + ", loads " + counted("loads") + " (longest " + maximum("loadMs") + " ms)"
+                + ", autosaves " + counted("autosaves")
+                + ", deleted saves " + counted("deleted")
+                + ", long scripts " + counted("longScripts") + " (longest " + maximum("scriptMs") + " ms)"
+                + ", game errors " + counted("gameErrors")
+                + ", warnings " + counted("warnings") + ", errors " + counted("errors")
+                + ", peak heap " + maximum("heapMb") + " MB"
+                + ", dropped lines " + DROPPED.get()
+                + "; cut from the log: " + cutTotal + " system lines"
+                + (top.length() == 0 ? "" : " (" + top + ")")
+                + ", " + counted("vendorStrictMode") + " StrictMode reports of the phone maker's shell");
+    }
+
     /** An error that the code handled but that somebody should see. */
     public static void error(@NonNull String tag, @NonNull String message, @Nullable Throwable error) {
+        count("errors");
         var body = error == null ? message : message + "\n" + Log.getStackTraceString(error);
         var line = format('E', tag, body);
         recordBreadcrumb(line);
@@ -223,6 +285,7 @@ public final class QuestLog {
 
     private static void write(char level, String tag, String message) {
         if (!started) return;
+        if (level == 'W') count("warnings");
         var line = format(level, tag, message);
         recordBreadcrumb(line);
         enqueue(line);
@@ -525,7 +588,14 @@ public final class QuestLog {
         if (!trace.contains(APP_PACKAGE)) return false;
         // The leak probe forces a collection by itself.
         if (trace.contains("watchForLeak")) return false;
-        return !trace.contains("OplusUIFirstManager");
+        // The read of the disk is made by the shell of the phone maker (its theme check, for
+        // instance) and our code is only on the stack because it asked for a colour.
+        if (trace.contains("OplusUIFirstManager") || trace.contains("android.content.res.Oplus")
+                || trace.contains("oplus.android.")) {
+            count("vendorStrictMode");
+            return false;
+        }
+        return true;
     }
 
     /**
@@ -585,8 +655,9 @@ public final class QuestLog {
 
             @Override
             public void onActivityStopped(@NonNull Activity activity) {
-                STARTED_ACTIVITIES.decrementAndGet();
+                var left = STARTED_ACTIVITIES.decrementAndGet();
                 logLife(name(activity) + " stopped");
+                if (left <= 0) writeSummary();
             }
 
             @Override
@@ -656,7 +727,12 @@ public final class QuestLog {
                     String line;
                     final var strictModeListens = Build.VERSION.SDK_INT >= Build.VERSION_CODES.P;
                     while ((line = reader.readLine()) != null) {
-                        if (LogcatNoise.isNoise(line, strictModeListens)) continue;
+                        var cutTag = LogcatNoise.noiseTag(line , strictModeListens);
+                        if (cutTag != null) {
+                            CUT.computeIfAbsent(cutTag , k -> new java.util.concurrent.atomic.AtomicLong())
+                                    .incrementAndGet();
+                            continue;
+                        }
                         enqueue(line);
                     }
                 }
@@ -733,6 +809,7 @@ public final class QuestLog {
 
     private static void heartbeat() {
         var runtime = Runtime.getRuntime();
+        max("heapMb" , megabytes(runtime.totalMemory() - runtime.freeMemory()));
         write('I', "Heartbeat", "heap " + megabytes(runtime.totalMemory() - runtime.freeMemory())
                 + "/" + megabytes(runtime.maxMemory()) + " MB"
                 + ", native heap " + megabytes(Debug.getNativeHeapAllocatedSize()) + " MB"

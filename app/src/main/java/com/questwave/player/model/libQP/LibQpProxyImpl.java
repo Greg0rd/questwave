@@ -170,6 +170,8 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                 watchdogHandler.removeCallbacks(check);
                 var took = android.os.SystemClock.elapsedRealtime() - startedAt;
                 if (took >= LONG_SCRIPT_MS) {
+                    QuestLog.count("longScripts");
+                    QuestLog.max("scriptMs" , took);
                     QuestLog.event("Engine" , "The script finished after " + took + " ms (of that "
                             + jobWaitedMs + " ms in WAIT or waiting for the player)"
                             + (currentCommand == null ? "" : ", command: [" + currentCommand + "]"));
@@ -266,7 +268,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                 errorData.errorNum,
                 desc);
         Log.e(TAG,message);
-        QuestLog.error("Exec" , "Engine error: " + message.replace('\n' , ' ') , null);
+        QuestLog.count("gameErrors");
+        QuestLog.error("Exec" , "Engine error (QSP " + engine.version() + "): "
+                + message.replace('\n' , ' ') , null);
         if (gameInterface != null) {
             if (offerOldEngine) gameInterface.showErrorWithEngineOffer(message);
             else gameInterface.showError(message);
@@ -569,8 +573,10 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             }
             return;
         }
-        QuestLog.event("Load", "Loaded " + gameData.length + " bytes in "
-                + (SystemClock.uptimeMillis() - started) + " ms");
+        final var loadedMs = SystemClock.uptimeMillis() - started;
+        QuestLog.count("loads");
+        QuestLog.max("loadMs" , loadedMs);
+        QuestLog.event("Load", "Loaded " + gameData.length + " bytes in " + loadedMs + " ms");
     }
 
     @Override
@@ -591,8 +597,10 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         }
         try {
             writeSave(uri, gameData);
-            QuestLog.event("Save", "Saved " + gameData.length + " bytes in "
-                    + (SystemClock.uptimeMillis() - started) + " ms");
+            final var savedMs = SystemClock.uptimeMillis() - started;
+            QuestLog.count("saves");
+            QuestLog.max("saveMs" , savedMs);
+            QuestLog.event("Save", "Saved " + gameData.length + " bytes in " + savedMs + " ms");
             var inter = gameInterface;
             if (inter != null) inter.onSavesChanged();
         } catch (IOException | SecurityException ex) {
