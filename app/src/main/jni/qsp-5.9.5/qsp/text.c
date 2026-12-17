@@ -94,7 +94,9 @@ int qspSplitStr(QSPString str, QSPString delim, QSPString **res)
         newStr = qspCopyToNewText(qspStringFromPair(str.Str, delimPos));
         if (count >= bufSize)
         {
-            bufSize = count + 16;
+            /* Grow geometrically: with a fixed step the array was copied again and again,
+               which takes minutes for a big saved game. */
+            bufSize = count + (count >> 1) + 16;
             ret = (QSPString *)realloc(ret, bufSize * sizeof(QSPString));
         }
         ret[count++] = newStr;

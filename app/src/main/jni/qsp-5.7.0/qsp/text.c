@@ -57,7 +57,7 @@ int qspAddBufText(QSP_CHAR **dest, int *destBufSize, QSP_CHAR *val, int destLen,
 		ret = destLen + valLen;
 		if (ret + 1 > *destBufSize)
 		{
-			*destBufSize = ret + 2048;
+			*destBufSize = ret + (ret >> 1) + 2048; /* geometric growth */
 			*dest = (QSP_CHAR *)realloc(*dest, *destBufSize * sizeof(QSP_CHAR));
 		}
 		destPtr = *dest + destLen;
@@ -277,7 +277,7 @@ QSP_CHAR *qspJoinStrs(QSP_CHAR **s, int count, QSP_CHAR *delim)
 	{
 		if ((txtLen += qspStrLen(s[i])) >= bufSize)
 		{
-			bufSize = txtLen + 128;
+			bufSize = txtLen + (txtLen >> 1) + 128; /* geometric growth: a fixed step copies the text again and again */
 			txt = (QSP_CHAR *)realloc(txt, bufSize * sizeof(QSP_CHAR));
 		}
 		qspStrCopy(txt + txtRealLen, s[i]);
@@ -285,7 +285,7 @@ QSP_CHAR *qspJoinStrs(QSP_CHAR **s, int count, QSP_CHAR *delim)
 		txtRealLen = txtLen;
 		if ((txtLen += delimLen) >= bufSize)
 		{
-			bufSize = txtLen + 128;
+			bufSize = txtLen + (txtLen >> 1) + 128; /* geometric growth: a fixed step copies the text again and again */
 			txt = (QSP_CHAR *)realloc(txt, bufSize * sizeof(QSP_CHAR));
 		}
 		qspStrCopy(txt + txtRealLen, delim);
@@ -307,7 +307,7 @@ int qspSplitStr(QSP_CHAR *str, QSP_CHAR *delim, QSP_CHAR ***res)
 		newStr[allocChars] = 0;
         if (++count >= bufSize)
 		{
-            bufSize = count + 16;
+            bufSize = count + (count >> 1) + 16; /* geometric growth, see above */
 			ret = (QSP_CHAR **)realloc(ret, bufSize * sizeof(QSP_CHAR *));
 		}
 		ret[count - 1] = newStr;
@@ -470,7 +470,7 @@ QSP_CHAR *qspReplaceText(QSP_CHAR *txt, QSP_CHAR *searchTxt, QSP_CHAR *repTxt)
 		len = (int)(pos - txt);
 		if ((txtLen += len + repLen) >= bufSize)
 		{
-			bufSize = txtLen + 128;
+			bufSize = txtLen + (txtLen >> 1) + 128; /* geometric growth: a fixed step copies the text again and again */
 			newTxt = (QSP_CHAR *)realloc(newTxt, bufSize * sizeof(QSP_CHAR));
 		}
 		qspStrNCopy(newTxt + oldTxtLen, txt, len);
@@ -511,7 +511,7 @@ QSP_CHAR *qspFormatText(QSP_CHAR *txt, QSP_BOOL canReturnSelf)
 		len = (int)(lPos - txt);
 		if ((txtLen += len) >= bufSize)
 		{
-			bufSize = txtLen + 128;
+			bufSize = txtLen + (txtLen >> 1) + 128; /* geometric growth: a fixed step copies the text again and again */
 			newTxt = (QSP_CHAR *)realloc(newTxt, bufSize * sizeof(QSP_CHAR));
 		}
 		qspStrNCopy(newTxt + oldTxtLen, txt, len);
@@ -535,7 +535,7 @@ QSP_CHAR *qspFormatText(QSP_CHAR *txt, QSP_BOOL canReturnSelf)
 		qspConvertVariantTo(&val, QSP_TRUE);
 		if ((txtLen += qspStrLen(QSP_STR(val))) >= bufSize)
 		{
-			bufSize = txtLen + 128;
+			bufSize = txtLen + (txtLen >> 1) + 128; /* geometric growth: a fixed step copies the text again and again */
 			newTxt = (QSP_CHAR *)realloc(newTxt, bufSize * sizeof(QSP_CHAR));
 		}
 		qspStrCopy(newTxt + oldTxtLen, QSP_STR(val));

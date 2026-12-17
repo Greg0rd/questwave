@@ -353,6 +353,19 @@
         if (buf->Str) free(buf->Str);
     }
 
+    /* A big buffer grows by half of its size, not by a fixed step: with a fixed step every
+       append copies the whole buffer, and a saved game of several MB takes minutes to load */
+    INLINE int qspGrownBufCapacity(int capacity, int needed, int increment)
+    {
+        int newCapacity = needed + increment;
+        if (capacity >= 16384 && capacity < 0x20000000)
+        {
+            int grown = capacity + (capacity >> 1);
+            if (newCapacity < grown) newCapacity = grown;
+        }
+        return newCapacity;
+    }
+
     INLINE QSP_BOOL qspAddBufText(QSPBufString *dest, QSPString val)
     {
         int valLen = qspStrLen(val);
@@ -362,7 +375,7 @@
             {
                 if (dest->Len + valLen > dest->Capacity)
                 {
-                    dest->Capacity = dest->Len + valLen + dest->CapacityIncrement;
+                    dest->Capacity = qspGrownBufCapacity(dest->Capacity, dest->Len + valLen, dest->CapacityIncrement);
                     dest->Str = (QSP_CHAR *)realloc(dest->Str, dest->Capacity * sizeof(QSP_CHAR));
                 }
                 memcpy(dest->Str + dest->Len, val.Str, valLen * sizeof(QSP_CHAR));
@@ -386,7 +399,7 @@
         {
             if (dest->Len + QSP_CHAR_LEN > dest->Capacity)
             {
-                dest->Capacity = dest->Len + QSP_CHAR_LEN + dest->CapacityIncrement;
+                dest->Capacity = qspGrownBufCapacity(dest->Capacity, dest->Len + QSP_CHAR_LEN, dest->CapacityIncrement);
                 dest->Str = (QSP_CHAR *)realloc(dest->Str, dest->Capacity * sizeof(QSP_CHAR));
             }
             dest->Str[dest->Len] = ch;

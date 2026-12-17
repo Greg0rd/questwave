@@ -44,3 +44,13 @@ oniguruma/              Oniguruma sources (BSD-2-Clause)
 The adapter is Questwave's own file and is not distributed as part of QSP. See
 `docs/qsp-5.9.5-api-mapping.md` for the mapping between the historical Questopia
 JNI surface and the QSP 5.9.5 API.
+
+## Changes to the upstream sources
+
+The engine sources are upstream's, with this one change (MPL-2.0 files, so it is listed here):
+
+* `qsp/text.c` (`qspSplitStr`) and `qsp/text.h` (`qspAddBufText`, `qspAddBufChar`): arrays and
+  text buffers grow by half of their size instead of by a fixed step of 16 items or 128–512
+  characters. With the fixed step every append copied the whole buffer again, so loading a
+  saved game of 7.7 MB took 64 s on a Pixel 6a (a model of the loop: 6.4 s against 0.009 s
+  for 400 000 lines). The same change is made in `../qsp-5.7.0/qsp/text.c`.
