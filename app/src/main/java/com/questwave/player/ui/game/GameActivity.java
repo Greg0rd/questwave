@@ -1,6 +1,5 @@
 package com.questwave.player.ui.game;
 
-import static androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener;
 import static com.questwave.player.helpers.utils.FileUtil.createFindDFile;
 import static com.questwave.player.helpers.utils.FileUtil.createFindDFolder;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
@@ -65,6 +64,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import com.questwave.player.helpers.utils.Io;
+import com.questwave.player.helpers.utils.WindowInsetsUtil;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -158,7 +158,12 @@ public class GameActivity extends AppCompatActivity implements
             showSystemUI();
         }
 
+        // Targeting Android 15+ makes every window edge-to-edge, so the bars of this screen
+        // keep clear of the system bars by their own insets (the colours stay the same).
+        WindowInsetsUtil.enableEdgeToEdge(this);
         setContentView(activityGameBinding.getRoot());
+        WindowInsetsUtil.applyTopSystemBarInset(activityGameBinding.appBarLayout);
+        WindowInsetsUtil.applySideInsets(activityGameBinding.gameFragHost);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         var navFragment = (NavHostFragment) getSupportFragmentManager()
@@ -186,7 +191,7 @@ public class GameActivity extends AppCompatActivity implements
             }
             return true;
         });
-        setOnApplyWindowInsetsListener(navigationView , null);
+        WindowInsetsUtil.applyBottomBarInset(navigationView);
 
         saveResultLaunch = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),

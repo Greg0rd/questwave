@@ -55,6 +55,42 @@ public final class WindowInsetsUtil {
     }
 
     /**
+     * Adds the navigation-bar and display-cutout insets under a bar that has its own
+     * background (the bottom navigation of the game screen), so the bar fills the area behind
+     * the transparent navigation bar. The keyboard is not counted: the bar stays where it is.
+     */
+    public static void applyBottomBarInset(View view) {
+        final int left = view.getPaddingLeft();
+        final int top = view.getPaddingTop();
+        final int right = view.getPaddingRight();
+        final int bottom = view.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets safe = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(left + safe.left, top, right + safe.right, bottom + safe.bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(view);
+    }
+
+    /** Keeps the content between the bars clear of side bars and cutouts (landscape). */
+    public static void applySideInsets(View view) {
+        final int left = view.getPaddingLeft();
+        final int top = view.getPaddingTop();
+        final int right = view.getPaddingRight();
+        final int bottom = view.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets safe = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(left + safe.left, top, right + safe.right, bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(view);
+    }
+
+    /**
      * Adds navigation-bar, display-cutout and IME insets to a fragment root. The existing
      * RecyclerView padding (for cards/FAB clearance) is retained.
      */
