@@ -18,7 +18,7 @@ public final class AppLocaleUtil {
 
     public static void applyPreferredLanguage(@NonNull Context context,
                                               @Nullable String language) {
-        if (language == null || language.isBlank()) {
+        if (StringUtil.isBlank(language)) {
             return;
         }
 

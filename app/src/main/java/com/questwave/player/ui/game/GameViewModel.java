@@ -48,6 +48,7 @@ import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.diagnostics.WebDiagnostics;
 import com.questwave.player.helpers.utils.PendingAnswer;
+import com.questwave.player.helpers.utils.StringUtil;
 import com.questwave.player.model.libQP.GameState;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.libQP.RefreshInterfaceRequest;
@@ -346,7 +347,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     private void refreshMainDesc() {
         var mainDesc = getHtml(gameState().mainDesc);
-        if (!mainDesc.isBlank()) {
+        if (!StringUtil.isBlank(mainDesc)) {
             getGameActivity().warnUser(GameActivity.TAB_MAIN_DESC_AND_ACTIONS);
         }
         mainDescLiveData.postValue(pageTemplate.replace("REPLACETEXT", mainDesc));
@@ -354,7 +355,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     private void refreshVarsDesc() {
         var varsDesc = getHtml(gameState().varsDesc);
-        if (!varsDesc.isBlank()) {
+        if (!StringUtil.isBlank(varsDesc)) {
             getGameActivity().warnUser(GameActivity.TAB_VARS_DESC);
         }
         varsDescLiveData.postValue(pageTemplate.replace("REPLACETEXT", varsDesc));

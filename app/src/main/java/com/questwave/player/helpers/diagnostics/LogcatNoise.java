@@ -2,6 +2,9 @@ package com.questwave.player.helpers.diagnostics;
 
 import androidx.annotation.NonNull;
 
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Set;
 
 /**
@@ -15,7 +18,7 @@ import java.util.Set;
  */
 public final class LogcatNoise {
     /** Tags that are dropped at every level. */
-    private static final Set<String> ALWAYS = Set.of(
+    private static final Set<String> ALWAYS = setOf(
             "AutofillManager", "AutofillClientController", "ViewRootImplExtImpl",
             "IJankManager", "QualityInfo", "WindowOnBackDispatcher", "ImeTracker",
             "VelocityTracker", "ImeBackDispatcher", "SchedAssist", "MagnifierExtImpl",
@@ -28,7 +31,7 @@ public final class LogcatNoise {
             "AtlasEventUploadUtils", "hw-BpHwBinder");
 
     /** Tags whose messages are kept only at level E. */
-    private static final Set<String> ERRORS_ONLY = Set.of(
+    private static final Set<String> ERRORS_ONLY = setOf(
             "BufferQueueProducer", "BufferQueueConsumer", "BLASTBufferQueue", "SurfaceView",
             "SurfaceControl", "SurfaceUtils", "HWUI", "libEGL", "InsetsController",
             "WindowManager", "ActivityThread", "Activity", "ViewRootImpl",
@@ -36,6 +39,11 @@ public final class LogcatNoise {
             "BufferPoolAccessor2.0", "cr_MediaCodecBridge", "ColorUtils", "CCodec", "AString");
 
     private LogcatNoise() {
+    }
+
+    /** {@code Set.of} needs API 30; the app supports API 26. */
+    private static Set<String> setOf(String... tags) {
+        return Collections.unmodifiableSet(new HashSet<>(Arrays.asList(tags)));
     }
 
     /**
