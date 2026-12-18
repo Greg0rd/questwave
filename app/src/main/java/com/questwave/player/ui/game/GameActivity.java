@@ -162,7 +162,7 @@ public class GameActivity extends AppCompatActivity implements
         // keep clear of the system bars by their own insets (the colours stay the same).
         WindowInsetsUtil.enableEdgeToEdge(this);
         setContentView(activityGameBinding.getRoot());
-        WindowInsetsUtil.applyTopSystemBarInset(activityGameBinding.appBarLayout);
+        WindowInsetsUtil.applyTopBarInsetIgnoringCutout(activityGameBinding.appBarLayout);
         WindowInsetsUtil.applySideInsets(activityGameBinding.gameFragHost);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 

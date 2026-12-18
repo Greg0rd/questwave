@@ -55,6 +55,28 @@ public final class WindowInsetsUtil {
     }
 
     /**
+     * Like {@link #applyTopSystemBarInset}, but the top inset is only the status bar. A camera
+     * cutout does not push the bar down: the game screen is drawn behind it, and in the
+     * immersive mode (status bar hidden) the bar sits at the very top of the screen. Side
+     * cutouts and bars are still kept clear.
+     */
+    public static void applyTopBarInsetIgnoringCutout(View view) {
+        final int left = view.getPaddingLeft();
+        final int top = view.getPaddingTop();
+        final int right = view.getPaddingRight();
+        final int bottom = view.getPaddingBottom();
+
+        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
+            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
+            Insets safe = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
+            v.setPadding(left + safe.left, top + bars.top, right + safe.right, bottom);
+            return windowInsets;
+        });
+        ViewCompat.requestApplyInsets(view);
+    }
+
+    /**
      * Adds the navigation-bar and display-cutout insets under a bar that has its own
      * background (the bottom navigation of the game screen), so the bar fills the area behind
      * the transparent navigation bar. The keyboard is not counted: the bar stays where it is.
