@@ -162,8 +162,9 @@ public class GameActivity extends AppCompatActivity implements
         // keep clear of the system bars by their own insets (the colours stay the same).
         WindowInsetsUtil.enableEdgeToEdge(this);
         setContentView(activityGameBinding.getRoot());
-        WindowInsetsUtil.applyTopBarInsetIgnoringCutout(activityGameBinding.appBarLayout);
-        WindowInsetsUtil.applySideInsets(activityGameBinding.gameFragHost);
+        WindowInsetsUtil.applyGameScreenInsets(activityGameBinding.appBarLayout,
+                activityGameBinding.gameFragHost, activityGameBinding.bottomNavigationView,
+                () -> settingsController != null && settingsController.isUseImmersiveMode);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
 
         var navFragment = (NavHostFragment) getSupportFragmentManager()
@@ -191,7 +192,6 @@ public class GameActivity extends AppCompatActivity implements
             }
             return true;
         });
-        WindowInsetsUtil.applyBottomBarInset(navigationView);
 
         saveResultLaunch = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -362,6 +362,7 @@ public class GameActivity extends AppCompatActivity implements
                     WindowCompat.getInsetsController(getWindow() , activityGameBinding.getRoot());
             windowInsetsController.setSystemBarsBehavior(
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            windowInsetsController.hide(WindowInsetsCompat.Type.systemBars());
             mDecorView.setOnApplyWindowInsetsListener((view, windowInsets) -> {
                 if (windowInsets.isVisible(WindowInsetsCompat.Type.navigationBars())
                         || windowInsets.isVisible(WindowInsetsCompat.Type.statusBars())) {
@@ -386,6 +387,7 @@ public class GameActivity extends AppCompatActivity implements
                     WindowCompat.getInsetsController(getWindow() , activityGameBinding.getRoot());
             windowInsetsController.setSystemBarsBehavior(
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+            windowInsetsController.show(WindowInsetsCompat.Type.systemBars());
             mDecorView.setOnApplyWindowInsetsListener((view, windowInsets) -> {
                 if (!windowInsets.isVisible(WindowInsetsCompat.Type.navigationBars())
                         || !windowInsets.isVisible(WindowInsetsCompat.Type.statusBars())) {
@@ -595,6 +597,16 @@ public class GameActivity extends AppCompatActivity implements
         super.onResume();
         settingsController = gameViewModel.getSettingsController();
         applySettings();
+        // The immersive mode may have been switched in the settings meanwhile.
+        if (mDecorView != null) {
+            if (settingsController.isUseImmersiveMode) {
+                hideSystemUI();
+            } else {
+                showSystemUI();
+            }
+            WindowInsetsUtil.refreshGameScreenInsets(activityGameBinding.appBarLayout,
+                    activityGameBinding.gameFragHost, activityGameBinding.bottomNavigationView);
+        }
         // Set up audio even while the game is still loading, or it would stay muted.
         audioPlayer.setSoundEnabled(settingsController.isSoundEnabled);
         audioPlayer.resume();

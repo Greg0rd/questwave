@@ -12,6 +12,8 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowCompat;
 import androidx.core.view.WindowInsetsCompat;
 
+import java.util.function.BooleanSupplier;
+
 /**
  * Edge-to-edge helpers for the library and settings screens.
  *
@@ -55,58 +57,35 @@ public final class WindowInsetsUtil {
     }
 
     /**
-     * Like {@link #applyTopSystemBarInset}, but the top inset is only the status bar. A camera
-     * cutout does not push the bar down: the game screen is drawn behind it, and in the
-     * immersive mode (status bar hidden) the bar sits at the very top of the screen. Side
-     * cutouts and bars are still kept clear.
+     * Insets of the game screen. Not in the immersive mode: the top bar goes under the status
+     * bar, the bottom navigation under the navigation bar, the content between them keeps
+     * clear of side bars and cutouts. In the immersive mode the bars are hidden and the camera
+     * cutout is ignored on purpose, so the bars and the content take the whole screen.
+     * Call {@link #refreshGameScreenInsets} after the mode is switched.
      */
-    public static void applyTopBarInsetIgnoringCutout(View view) {
-        final int left = view.getPaddingLeft();
-        final int top = view.getPaddingTop();
-        final int right = view.getPaddingRight();
-        final int bottom = view.getPaddingBottom();
-
-        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
-            Insets bars = windowInsets.getInsets(WindowInsetsCompat.Type.systemBars());
-            Insets safe = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(left + safe.left, top + bars.top, right + safe.right, bottom);
-            return windowInsets;
-        });
-        ViewCompat.requestApplyInsets(view);
+    public static void applyGameScreenInsets(View topBar, View content, View bottomBar,
+                                             BooleanSupplier immersive) {
+        applyGameInset(topBar, immersive, true, false);
+        applyGameInset(content, immersive, false, false);
+        applyGameInset(bottomBar, immersive, false, true);
     }
 
-    /**
-     * Adds the navigation-bar and display-cutout insets under a bar that has its own
-     * background (the bottom navigation of the game screen), so the bar fills the area behind
-     * the transparent navigation bar. The keyboard is not counted: the bar stays where it is.
-     */
-    public static void applyBottomBarInset(View view) {
-        final int left = view.getPaddingLeft();
-        final int top = view.getPaddingTop();
-        final int right = view.getPaddingRight();
-        final int bottom = view.getPaddingBottom();
-
-        ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
-            Insets safe = windowInsets.getInsets(
-                    WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(left + safe.left, top, right + safe.right, bottom + safe.bottom);
-            return windowInsets;
-        });
-        ViewCompat.requestApplyInsets(view);
+    public static void refreshGameScreenInsets(View... views) {
+        for (View view : views) ViewCompat.requestApplyInsets(view);
     }
 
-    /** Keeps the content between the bars clear of side bars and cutouts (landscape). */
-    public static void applySideInsets(View view) {
+    private static void applyGameInset(View view, BooleanSupplier immersive,
+                                       boolean top, boolean bottom) {
         final int left = view.getPaddingLeft();
-        final int top = view.getPaddingTop();
+        final int topPad = view.getPaddingTop();
         final int right = view.getPaddingRight();
-        final int bottom = view.getPaddingBottom();
+        final int bottomPad = view.getPaddingBottom();
 
         ViewCompat.setOnApplyWindowInsetsListener(view, (v, windowInsets) -> {
-            Insets safe = windowInsets.getInsets(
+            Insets safe = immersive.getAsBoolean() ? Insets.NONE : windowInsets.getInsets(
                     WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
-            v.setPadding(left + safe.left, top, right + safe.right, bottom);
+            v.setPadding(left + safe.left, topPad + (top ? safe.top : 0),
+                    right + safe.right, bottomPad + (bottom ? safe.bottom : 0));
             return windowInsets;
         });
         ViewCompat.requestApplyInsets(view);
