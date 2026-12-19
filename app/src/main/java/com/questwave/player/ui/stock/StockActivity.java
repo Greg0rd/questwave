@@ -69,8 +69,8 @@ public class StockActivity extends AppCompatActivity implements
         StockPatternDialogFrags.StockPatternDialogList, StockPatternFragment.StockPatternFragmentList {
 
     private static final int READ_EXTERNAL_STORAGE_CODE = 200;
-    private static final int MANAGE_EXTERNAL_STORAGE_CODE = 201;
     private static final int POST_NOTIFICATION = 203;
+    private static final String KEY_ALL_FILES_ASKED = "all_files_access_asked";
     private final String TAG = this.getClass().getSimpleName();
     public SettingsController settingsController;
     private StockViewModel stockViewModel;
@@ -246,7 +246,13 @@ public class StockActivity extends AppCompatActivity implements
 
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            if (!Environment.isExternalStorageManager()) {
+            // The "all files access" screen is opened once. Opening it on every cold start
+            // bothers a user who chose not to grant it (games can still be added through
+            // the folder picker); the choice stays in the system settings.
+            var prefs = getSharedPreferences("startup" , MODE_PRIVATE);
+            if (!Environment.isExternalStorageManager()
+                    && !prefs.getBoolean(KEY_ALL_FILES_ASKED , false)) {
+                prefs.edit().putBoolean(KEY_ALL_FILES_ASKED , true).apply();
                 try {
                     Uri uri = Uri.parse("package:" + BuildConfig.APPLICATION_ID);
                     Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri);
@@ -277,14 +283,6 @@ public class StockActivity extends AppCompatActivity implements
         super.onRequestPermissionsResult(requestCode , permissions , grantResults);
         switch (requestCode) {
             case READ_EXTERNAL_STORAGE_CODE -> {
-                if (grantResults.length > 0
-                        && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    // Granted: nothing to tell.
-                } else {
-                    showPermissionMessage(R.string.permissionDeniedStorage);
-                }
-            }
-            case MANAGE_EXTERNAL_STORAGE_CODE -> {
                 if (grantResults.length > 0
                         && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
                     // Granted: nothing to tell.

@@ -1,0 +1,12 @@
+# Keeps the GitHub Actions used by the workflows up to date. The actions are pinned to a
+# commit SHA; Dependabot opens a pull request with the new SHA and the version comment.
+# Only Actions are covered here: app dependencies are updated by hand.
+version: 2
+updates:
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns: [ "*" ]

@@ -89,6 +89,7 @@ public class SettingsFragment extends PreferenceFragmentCompat
                             new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT,
                                     LinearLayout.LayoutParams.WRAP_CONTENT);
                     var webView = new WebView(requireContext());
+                    webView.getSettings().setBlockNetworkLoads(true);
                     webView.loadDataWithBaseURL(
                             "",
                             viewModel.formationAboutDesc(requireContext() , requireView()),

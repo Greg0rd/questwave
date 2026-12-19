@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+* **No network access at all.** The `INTERNET` permission is removed and the game pages are
+  not allowed to load anything from the network (a game with a picture from `https://`
+  shows no picture). Links in a game still open in your browser.
+* A long text with many angle brackets can no longer crash the app while it looks for
+  HTML tags in item names.
+* The "all files access" settings screen opens once, not on every start of the app.
+* Release build: the workflows use actions pinned to a commit, and the signing secrets
+  are only available to the build job, which cannot write to the repository.
+
 ## 1.1.3
 
 * **Loading big saved games is much faster.** The QSP engines (5.9.5 and 5.7.0)

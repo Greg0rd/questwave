@@ -212,6 +212,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         var webClientSettings = view.getSettings();
         webClientSettings.setAllowFileAccess(true);
         webClientSettings.setAllowContentAccess(false);
+        // game pages come from local files only; a page must not load anything from the network
+        webClientSettings.setBlockNetworkLoads(true);
         webClientSettings.setJavaScriptEnabled(true);
         webClientSettings.setUseWideViewPort(true);
         view.setOverScrollMode(View.OVER_SCROLL_NEVER);

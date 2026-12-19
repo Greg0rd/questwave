@@ -12,21 +12,25 @@ on:
   push:
     tags: [ 'v*' ]
 
+# Default for every job. The signing secrets are used only by the "build" job, which cannot
+# write to the repository; only the "publish" job gets write access and it never sees a secret.
 permissions:
-  contents: write   # only to create the GitHub Release for a tag
+  contents: read
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
-  release:
+  build:
     name: Signed release APK
     runs-on: ubuntu-latest
     timeout-minutes: 60
+    outputs:
+      apk_name: ${{ steps.name.outputs.apk_name }}
     steps:
       - name: Check out sources
-        uses: actions/checkout@v7
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Check that the signing secrets exist
         env:
@@ -39,16 +43,16 @@ jobs:
           done
 
       - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v6
+        uses: gradle/actions/wrapper-validation@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
 
       - name: Set up JDK 17
-        uses: actions/setup-java@v6
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
         with:
           java-version: '17'
           distribution: 'temurin'
 
       - name: Set up Android SDK
-        uses: android-actions/setup-android@v4
+        uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4
         with:
           packages: 'platform-tools'
 
@@ -85,14 +89,16 @@ jobs:
           sha256sum Questwave-release.apk | tee Questwave-release.apk.sha256
 
       - name: Name the APK by version
+        id: name
         run: |
           v=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
           mv Questwave-release.apk "Questwave-$v.apk"
           sha256sum "Questwave-$v.apk" > "Questwave-$v.apk.sha256"
           echo "APK_NAME=Questwave-$v.apk" >> "$GITHUB_ENV"
+          echo "apk_name=Questwave-$v.apk" >> "$GITHUB_OUTPUT"
 
       - name: Upload the signed APK
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: questwave-release-apk
           path: |
@@ -101,18 +107,39 @@ jobs:
           if-no-files-found: error
 
       - name: Upload the R8 mapping
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: questwave-release-mapping
           path: app/build/outputs/mapping/release/mapping.txt
           if-no-files-found: warn
 
-      - name: Publish a GitHub Release (tags only)
-        if: startsWith(github.ref, 'refs/tags/v')
+  publish:
+    name: Publish a GitHub Release
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write   # only to create the GitHub Release for a tag
+    steps:
+      - name: Check out sources (for CHANGELOG.md)
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Download the signed APK
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: questwave-release-apk
+          path: dist
+
+      - name: Publish the release
         env:
           GH_TOKEN: ${{ github.token }}
+          APK_NAME: ${{ needs.build.outputs.apk_name }}
         run: |
-          notes=$(awk '/^## /{n++} n==1' CHANGELOG.md | tail -n +2)
+          set -euo pipefail
+          cd dist
+          test -f "$APK_NAME" && test -f "$APK_NAME.sha256"
+          notes=$(awk '/^## /{n++} n==1' ../CHANGELOG.md | tail -n +2)
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             # The release was created in the web interface together with the tag:
             # add the files to it and keep its title and text.

@@ -101,4 +101,29 @@ public class HtmlProcessorTest {
             assertEquals(links[i] , expected[i] , commandOf(sut.convertQspHtmlToWebViewHtml(links[i])));
         }
     }
+
+    @Test
+    public void hasHTMLTags_detectsTags() {
+        org.junit.Assert.assertTrue(sut.hasHTMLTags("a <img src=\"x.png\"> b"));
+        org.junit.Assert.assertTrue(sut.hasHTMLTags("<b>"));
+        org.junit.Assert.assertTrue(sut.hasHTMLTags("<a title=\"1 > 0\">"));
+        org.junit.Assert.assertTrue(sut.hasHTMLTags("<\n>"));
+    }
+
+    @Test
+    public void hasHTMLTags_ignoresPlainText() {
+        org.junit.Assert.assertFalse(sut.hasHTMLTags(null));
+        org.junit.Assert.assertFalse(sut.hasHTMLTags(""));
+        org.junit.Assert.assertFalse(sut.hasHTMLTags("a < b"));
+        org.junit.Assert.assertFalse(sut.hasHTMLTags("b > a"));
+        org.junit.Assert.assertFalse(sut.hasHTMLTags("> <"));
+        org.junit.Assert.assertFalse(sut.hasHTMLTags("<a \"b>"));
+    }
+
+    @Test
+    public void hasHTMLTags_handlesVeryLongTextWithoutStackOverflow() {
+        var longText = "<" + "x".repeat(200_000) + ">";
+        org.junit.Assert.assertTrue(sut.hasHTMLTags(longText));
+        org.junit.Assert.assertFalse(sut.hasHTMLTags("<" + "x".repeat(200_000)));
+    }
 }

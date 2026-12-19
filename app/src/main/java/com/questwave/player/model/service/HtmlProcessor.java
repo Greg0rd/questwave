@@ -17,8 +17,6 @@ import java.util.regex.Pattern;
 
 public class HtmlProcessor {
     private final String TAG = this.getClass().getSimpleName();
-    private static final String HTML_PATTERN = "<(\"[^\"]*\"|'[^']*'|[^'\">])*>";
-    private final Pattern pattern = Pattern.compile(HTML_PATTERN);
     private SettingsController controller;
 
     public void setController(SettingsController controller) {
@@ -184,7 +182,31 @@ public class HtmlProcessor {
         return srcValue;
     }
 
-    public boolean hasHTMLTags(String text){
-        return pattern.matcher(text).find();
+    /**
+     * True if the text contains something that looks like a tag: {@code <}, then any
+     * characters (a quoted part may contain {@code >}), then {@code >}.
+     * Written as a loop: the former regular expression recursed once per character and
+     * overflowed the stack on long text.
+     */
+    public boolean hasHTMLTags(String text) {
+        if (text == null) return false;
+        int length = text.length();
+        int lastClose = text.lastIndexOf('>');
+        for (int start = text.indexOf('<'); start >= 0 && start < lastClose;
+             start = text.indexOf('<', start + 1)) {
+            int i = start + 1;
+            while (i < length) {
+                char c = text.charAt(i);
+                if (c == '>') return true;
+                if (c == '"' || c == '\'') {
+                    int close = text.indexOf(c, i + 1);
+                    if (close < 0) break;
+                    i = close + 1;
+                } else {
+                    i++;
+                }
+            }
+        }
+        return false;
     }
 }
