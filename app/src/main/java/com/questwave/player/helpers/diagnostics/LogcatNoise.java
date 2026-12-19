@@ -100,7 +100,11 @@ public final class LogcatNoise {
         if (ERRORS_ONLY.contains(tag) || tag.startsWith("VRI[")) return level != 'E';
         if (tag.equals("libc")) return message.startsWith("Access denied finding property");
         if (tag.equals("uestwave.player")) {
-            return message.startsWith("AssetManager2(")
+            // The OnePlus system code (scroll bar, window decor, task description, WebView
+            // assets) asks for resource 0 on many screens; a stack taken in the player showed
+            // that every one of these calls is inside the phone's framework.
+            return message.startsWith("Invalid resource ID 0x00000000")
+                    || message.startsWith("AssetManager2(")
                     || message.startsWith("Late-enabling -Xcheck:jni")
                     || message.startsWith("Using generational")
                     || message.startsWith("Unknown bits set in runtime_flags")

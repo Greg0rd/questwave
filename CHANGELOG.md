@@ -8,6 +8,8 @@
 * A long text with many angle brackets can no longer crash the app while it looks for
   HTML tags in item names.
 * The "all files access" settings screen opens once, not on every start of the app.
+* The log no longer shows the harmless "Invalid resource ID 0x00000000" line of OnePlus phones
+  (it comes from the phone's own system code, not from the player).
 * Release build: the workflows use actions pinned to a commit, and the signing secrets
   are only available to the build job, which cannot write to the repository.
 

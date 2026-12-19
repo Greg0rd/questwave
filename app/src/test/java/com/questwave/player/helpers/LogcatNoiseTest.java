@@ -85,4 +85,12 @@ public class LogcatNoiseTest {
         assertNull(LogcatNoise.noiseTag(line("I", "GameActivity", "Game created"), true));
         assertNull(LogcatNoise.noiseTag("garbage", true));
     }
+
+    @Test
+    public void vendorInvalidResourceIdIsCut() {
+        assertEquals("uestwave.player", LogcatNoise.noiseTag(
+                line("E", "uestwave.player", "Invalid resource ID 0x00000000."), true));
+        assertNull(LogcatNoise.noiseTag(
+                line("E", "uestwave.player", "Invalid resource ID 0x7f010001."), true));
+    }
 }

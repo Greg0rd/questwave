@@ -769,7 +769,6 @@ public final class QuestLog {
                             continue;
                         }
                         enqueue(line);
-                        sampleMainThreadForResourceId(line);
                     }
                 }
                 write('W', TAG, "The logcat stream ended");
@@ -784,25 +783,6 @@ public final class QuestLog {
                 return;
             }
         }
-    }
-
-    private static int resourceIdSamples;
-    private static long lastResourceIdSample;
-
-    /**
-     * Diagnostics: the system logs "Invalid resource ID 0x00000000" from the process on some
-     * phones (seen on OnePlus only) without any stack. When such a line of the main thread is
-     * read, the stack of the main thread is written once; it is taken a few milliseconds
-     * after the call, so it shows what the screen was doing around it, not always the exact
-     * caller. Few samples only.
-     */
-    private static void sampleMainThreadForResourceId(String line) {
-        if (resourceIdSamples >= 5 || !line.contains("Invalid resource ID 0x00000000")) return;
-        var now = SystemClock.uptimeMillis();
-        if (now - lastResourceIdSample < 1000) return;
-        lastResourceIdSample = now;
-        resourceIdSamples++;
-        dumpThread('I', "ResId", Looper.getMainLooper().getThread());
     }
 
     private static void watchdogLoop() {
