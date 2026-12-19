@@ -10,6 +10,10 @@
 * The "all files access" settings screen opens once, not on every start of the app.
 * The log no longer shows the harmless "Invalid resource ID 0x00000000" line of OnePlus phones
   (it comes from the phone's own system code, not from the player).
+* The QSP 5.9.5 library no longer exports the internals of the engine and Oniguruma
+  (like the 5.7.0 library), and CI checks it. The JNI layer of both engines checks the size
+  of the data it is given from Java, clears a failed JNI call (out of memory) instead of
+  going on, and reports a failed engine start in the log.
 * Release build: the workflows use actions pinned to a commit, and the signing secrets
   are only available to the build job, which cannot write to the repository.
 

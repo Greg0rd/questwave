@@ -50,7 +50,8 @@ JNI surface and the QSP 5.9.5 API.
 The engine sources are upstream's, with this one change (MPL-2.0 files, so it is listed here):
 
 * `qsp/text.c` (`qspSplitStr`) and `qsp/text.h` (`qspAddBufText`, `qspAddBufChar`): arrays and
-  text buffers grow by half of their size instead of by a fixed step of 16 items or 128–512
+  text buffers grow by half of their size (`qspGrownBufCapacity`, at most up to 2^29 items,
+  then the fixed step again) instead of by a fixed step of 16 items or 128–512
   characters. With the fixed step every append copied the whole buffer again, so loading a
   saved game of 7.7 MB took 64 s on a Pixel 6a (a model of the loop: 6.4 s against 0.009 s
   for 400 000 lines). The same change is made in `../qsp-5.7.0/qsp/text.c`.

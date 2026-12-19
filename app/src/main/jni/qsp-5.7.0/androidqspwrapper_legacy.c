@@ -33,6 +33,9 @@
 #include "qsp/game.h"
 #include "qsp/objects.h"
 
+/* QSP strings are passed to Java as jchar* without copying: both must be 16 bits. */
+_Static_assert(sizeof(QSP_CHAR) == sizeof(jchar), "QSP_CHAR must have the size of jchar");
+
 #define ADAPTER_TAG "QuestwaveQSP57"
 #define ADAPTER_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, ADAPTER_TAG, __VA_ARGS__)
 #define ADAPTER_LOGI(...) __android_log_print(ANDROID_LOG_INFO, ADAPTER_TAG, __VA_ARGS__)
@@ -155,6 +158,15 @@ static void adapterClearException(JNIEnv *env)
         }
         (*env)->DeleteLocalRef(env, error);
     }
+}
+
+/* True, with the exception cleared, if the last JNI call failed (out of memory, for
+ * example). JNI calls made while an exception is pending are undefined behaviour. */
+static int adapterJniFailed(JNIEnv *env)
+{
+    if (!(*env)->ExceptionCheck(env)) return 0;
+    (*env)->ExceptionClear(env);
+    return 1;
 }
 
 /* Builds a Java string from a QSP string. QSP_CHAR is a 16-bit code unit,
@@ -714,7 +726,7 @@ static int adapterCacheCallbacks(JNIEnv *env)
 /* JNI: lifecycle                                                            */
 /* ------------------------------------------------------------------------- */
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPInit(JNIEnv *env, jobject thiz)
 {
     jclass nativeClass = (*env)->GetObjectClass(env, thiz);
@@ -726,14 +738,14 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPInit(JNIEnv *env, j
     if (!callbacksField)
     {
         ADAPTER_LOGE("LibQpCallbacks field not found");
-        return;
+        return JNI_FALSE;
     }
 
     callbacks = (*env)->GetObjectField(env, thiz, callbacksField);
     if (!callbacks)
     {
         ADAPTER_LOGE("LibQpCallbacks instance is null");
-        return;
+        return JNI_FALSE;
     }
 
     if ((*env)->GetJavaVM(env, &g_vm) != JNI_OK) g_vm = NULL;
@@ -754,7 +766,7 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPInit(JNIEnv *env, j
         adapterDeleteGlobalRefs(env);
         (*env)->DeleteLocalRef(env, callbacks);
         (*env)->DeleteLocalRef(env, nativeClass);
-        return;
+        return JNI_FALSE;
     }
 
     (*env)->DeleteLocalRef(env, callbacks);
@@ -781,6 +793,7 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPInit(JNIEnv *env, j
     QSPSetCallBack(QSP_CALL_OPENGAME, (QSP_CALLBACK)adapterLoadGameFile);
 
     ADAPTER_LOGI("QSP 5.7.0 initialized");
+    return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL
@@ -929,6 +942,11 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPGetVarValues(JNIEnv
     if (success)
     {
         stringValue = adapterNewString(env, stringPtr);
+        if (adapterJniFailed(env))
+        {
+            (*env)->DeleteLocalRef(env, result);
+            return NULL;
+        }
         (*env)->SetObjectField(env, result, g_varsStringValue, stringValue);
         (*env)->DeleteLocalRef(env, stringValue);
         (*env)->SetIntField(env, result, g_varsIntValue, (jint)numValue);
@@ -993,6 +1011,13 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPGetActionData(JNIEn
 
     name = adapterNewString(env, items[ind].Name);
     image = adapterNewPathString(env, items[ind].Image, 0);
+    if (adapterJniFailed(env))
+    {
+        if (name) (*env)->DeleteLocalRef(env, name);
+        if (image) (*env)->DeleteLocalRef(env, image);
+        (*env)->DeleteLocalRef(env, result);
+        return NULL;
+    }
     (*env)->SetObjectField(env, result, g_actionName, name);
     (*env)->SetObjectField(env, result, g_actionImage, image);
     (*env)->DeleteLocalRef(env, name);
@@ -1063,10 +1088,20 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPGetObjectData(JNIEn
         {
             name = adapterNewString(env, items[ind].Name);
             image = adapterNewPathString(env, items[ind].Image, 0);
-            (*env)->SetObjectField(env, result, g_objectName, name);
-            (*env)->SetObjectField(env, result, g_objectImage, image);
-            (*env)->DeleteLocalRef(env, name);
-            (*env)->DeleteLocalRef(env, image);
+            if (adapterJniFailed(env))
+            {
+                if (name) (*env)->DeleteLocalRef(env, name);
+                if (image) (*env)->DeleteLocalRef(env, image);
+                (*env)->DeleteLocalRef(env, result);
+                result = NULL;
+            }
+            else
+            {
+                (*env)->SetObjectField(env, result, g_objectName, name);
+                (*env)->SetObjectField(env, result, g_objectImage, image);
+                (*env)->DeleteLocalRef(env, name);
+                (*env)->DeleteLocalRef(env, image);
+            }
         }
     }
     free(items);
@@ -1162,6 +1197,12 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPGetLastErrorData(JN
     if (!result) return NULL;
 
     location = adapterNewString(env, info.LocName);
+    if (adapterJniFailed(env))
+    {
+        if (location) (*env)->DeleteLocalRef(env, location);
+        (*env)->DeleteLocalRef(env, result);
+        return NULL;
+    }
     (*env)->SetObjectField(env, result, g_errorLocName, location);
     (*env)->DeleteLocalRef(env, location);
     (*env)->SetIntField(env, result, g_errorErrorNum, (jint)info.ErrorNum);
@@ -1191,10 +1232,17 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPLoadGameWorldFromDa
 
     (void)thiz;
     if (!env || !data || dataSize < 0) return JNI_FALSE;
+    /* dataSize comes from Java; never read more than the array holds */
+    if ((*env)->GetArrayLength(env, data) < dataSize) return JNI_FALSE;
 
     buffer = (jbyte *)malloc((size_t)dataSize + 1);
     if (!buffer) return JNI_FALSE;
     (*env)->GetByteArrayRegion(env, data, 0, dataSize, buffer);
+    if (adapterJniFailed(env))
+    {
+        free(buffer);
+        return JNI_FALSE;
+    }
 
     /* Remember the game location for INCLUDE / OPENQST requests. */
     if (g_gamePath) { free(g_gamePath); g_gamePath = NULL; }
@@ -1265,6 +1313,8 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPOpenSavedGameFromDa
 
     (void)thiz;
     if (!env || !data || dataSize <= 0) return JNI_FALSE;
+    /* dataSize comes from Java; never read more than the array holds */
+    if ((*env)->GetArrayLength(env, data) < dataSize) return JNI_FALSE;
     /* A 5.7.0 save is whole 16-bit characters; anything else is another format
      * (for example a save of the 5.9.5 engine) or a damaged file. The engine
      * reports it as an unreadable file. */
@@ -1278,6 +1328,11 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPOpenSavedGameFromDa
     buffer = (QSP_CHAR *)malloc((units + 1) * sizeof(QSP_CHAR));
     if (!buffer) return JNI_FALSE;
     (*env)->GetByteArrayRegion(env, data, 0, dataSize, (jbyte *)buffer);
+    if (adapterJniFailed(env))
+    {
+        free(buffer);
+        return JNI_FALSE;
+    }
     buffer[units] = 0;
 
     result = QSPOpenSavedGameFromData(buffer, isRefresh == JNI_TRUE ? QSP_TRUE : QSP_FALSE)

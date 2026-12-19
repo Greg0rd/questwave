@@ -84,6 +84,10 @@ add_library(ndkqsp SHARED ${QSP_SOURCES})
 set_target_properties(ndkqsp PROPERTIES
     C_STANDARD 11
     C_STANDARD_REQUIRED ON
+    # Only the JNI functions (JNIEXPORT) and the QSP API (QSP_EXTERN) are exported, like in
+    # the 5.7.0 library. Without this the engine internals, Oniguruma and memwatch symbols
+    # were exported from the library too.
+    C_VISIBILITY_PRESET hidden
 )
 
 # QSP_CHAR is wchar_t. A 2-byte wchar_t makes QSP_CHAR identical to Java's
@@ -119,6 +123,7 @@ target_link_libraries(ndkqsp PRIVATE onig log)
 # 16 KB page size support (Android 15+). NDK r27 lld accepts the flag.
 target_link_options(ndkqsp PRIVATE
     -Wl,--gc-sections
+    -Wl,--exclude-libs,ALL
     -Wl,-z,max-page-size=16384
 )
 

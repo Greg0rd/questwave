@@ -16,7 +16,7 @@ public class NativeMethodsLegacy implements QspNative {
         this.callbacks = Objects.requireNonNull(callbacks, "callbacks");
     }
 
-    public native void QSPInit();
+    public native boolean QSPInit();
     public native void QSPDeInit();
     public native boolean QSPIsInCallBack();
     public native void QSPEnableDebugMode(boolean isDebug);

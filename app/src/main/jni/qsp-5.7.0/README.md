@@ -13,7 +13,8 @@ offline and builds are repeatable.
 Upstream: <https://github.com/QSPFoundation/qsp-legacy>.
 
 The engine core (`qsp/*.c`, `qsp/*.h`) and the host-neutral binding
-(`qsp/bindings/default`) are included **without changes**. The Java binding and the
+(`qsp/bindings/default`) are included as upstream has them, except `qsp/text.c` (see
+"Changes to the upstream sources"). The Java binding and the
 platform bindings of the upstream repository are not used. The source headers state
 "GNU Lesser General Public License, version 2.1 or (at your option) any later version";
 the upstream repository has no licence file, so the text of the LGPL-2.1 is kept here as
@@ -21,6 +22,13 @@ the upstream repository has no licence file, so the text of the LGPL-2.1 is kept
 
 Oniguruma is not duplicated: the library links the static `onig` target built in
 `../qsp-5.9.5/`.
+
+## Changes to the upstream sources
+
+* `qsp/text.c`: text buffers and the arrays of `qspSplitStr` grow by half of their size
+  (`qspGrowGeometric`) instead of by a fixed step, so loading a big saved game takes
+  seconds, not minutes. Above 2^29 items the growth falls back to the fixed extra, so the
+  size cannot overflow `int`. The same change is made in `../qsp-5.9.5/qsp/text.c`.
 
 ## Layout
 

@@ -404,7 +404,12 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             QuestLog.event("Engine" , "QSP engine for this game: " + useEngine.version());
             nativeMethods = useNative;
             engine = useEngine;
-            useNative.QSPInit();
+            if (!useNative.QSPInit()) {
+                // The calls that follow would find no callbacks; say why they fail.
+                Log.e(TAG , "QSP " + useEngine.version() + " could not be initialised");
+                QuestLog.error("Engine" , "QSP " + useEngine.version()
+                        + " could not be initialised; see the QuestwaveQSP lines of the system log" , null);
+            }
         });
     }
 

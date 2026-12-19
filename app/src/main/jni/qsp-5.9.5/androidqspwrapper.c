@@ -26,6 +26,10 @@
 #include "qsp/objects.h"
 #include "qsp/text.h"
 
+/* QSP strings are passed to Java as jchar* without copying: both must be 16 bits. This holds
+ * only with -fshort-wchar (see CMakeLists.txt). */
+_Static_assert(sizeof(QSP_CHAR) == sizeof(jchar), "QSP_CHAR must have the size of jchar");
+
 #define ADAPTER_TAG "QuestwaveQSP"
 #define ADAPTER_LOGE(...) __android_log_print(ANDROID_LOG_ERROR, ADAPTER_TAG, __VA_ARGS__)
 #define ADAPTER_LOGI(...) __android_log_print(ANDROID_LOG_INFO, ADAPTER_TAG, __VA_ARGS__)
@@ -144,6 +148,15 @@ static void adapterClearException(JNIEnv *env)
         }
         (*env)->DeleteLocalRef(env, error);
     }
+}
+
+/* True, with the exception cleared, if the last JNI call failed (out of memory, for
+ * example). JNI calls made while an exception is pending are undefined behaviour. */
+static int adapterJniFailed(JNIEnv *env)
+{
+    if (!(*env)->ExceptionCheck(env)) return 0;
+    (*env)->ExceptionClear(env);
+    return 1;
 }
 
 /* Builds a Java string from a QSP string. QSP_CHAR is 2-byte wchar_t here
@@ -860,7 +873,7 @@ static int adapterCacheCallbacks(JNIEnv *env)
 /* JNI: lifecycle                                                            */
 /* ------------------------------------------------------------------------- */
 
-JNIEXPORT void JNICALL
+JNIEXPORT jboolean JNICALL
 Java_com_questwave_player_model_libQP_NativeMethods_QSPInit(JNIEnv *env, jobject thiz)
 {
     jclass nativeClass = (*env)->GetObjectClass(env, thiz);
@@ -872,14 +885,14 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPInit(JNIEnv *env, jobject
     if (!callbacksField)
     {
         ADAPTER_LOGE("LibQpCallbacks field not found");
-        return;
+        return JNI_FALSE;
     }
 
     callbacks = (*env)->GetObjectField(env, thiz, callbacksField);
     if (!callbacks)
     {
         ADAPTER_LOGE("LibQpCallbacks instance is null");
-        return;
+        return JNI_FALSE;
     }
 
     if ((*env)->GetJavaVM(env, &g_vm) != JNI_OK) g_vm = NULL;
@@ -900,7 +913,7 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPInit(JNIEnv *env, jobject
         adapterDeleteGlobalRefs(env);
         (*env)->DeleteLocalRef(env, callbacks);
         (*env)->DeleteLocalRef(env, nativeClass);
-        return;
+        return JNI_FALSE;
     }
 
     (*env)->DeleteLocalRef(env, callbacks);
@@ -928,6 +941,7 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPInit(JNIEnv *env, jobject
     QSPSetCallback(QSP_CALL_OPENGAME, (QSP_CALLBACK)adapterLoadGameFile);
 
     ADAPTER_LOGI("QSP 5.9.5 initialized");
+    return JNI_TRUE;
 }
 
 JNIEXPORT void JNICALL
@@ -1080,6 +1094,7 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPGetVarValues(JNIEnv *env,
         QSPConvertValueToString(value, textBuffer, (int)(sizeof(textBuffer) / sizeof(textBuffer[0])));
         textBuffer[(sizeof(textBuffer) / sizeof(textBuffer[0])) - 1] = 0;
         stringValue = adapterNewString(env, QSPStringFromC(textBuffer));
+        if (adapterJniFailed(env)) return NULL;
 
         if (QSP_ISNUM(value.Type))
         {
@@ -1168,6 +1183,13 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPGetActionData(JNIEnv *env
 
     name = adapterNewString(env, items[ind].Name);
     image = adapterNewPathString(env, items[ind].Image, 0);
+    if (adapterJniFailed(env))
+    {
+        if (name) (*env)->DeleteLocalRef(env, name);
+        if (image) (*env)->DeleteLocalRef(env, image);
+        (*env)->DeleteLocalRef(env, result);
+        return NULL;
+    }
     (*env)->SetObjectField(env, result, g_actionName, name);
     (*env)->SetObjectField(env, result, g_actionImage, image);
     (*env)->DeleteLocalRef(env, name);
@@ -1232,6 +1254,13 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPGetObjectData(JNIEnv *env
 
     name = adapterNewString(env, item.Title);
     image = adapterNewPathString(env, item.Image, 0);
+    if (adapterJniFailed(env))
+    {
+        if (name) (*env)->DeleteLocalRef(env, name);
+        if (image) (*env)->DeleteLocalRef(env, image);
+        (*env)->DeleteLocalRef(env, result);
+        return NULL;
+    }
     (*env)->SetObjectField(env, result, g_objectName, name);
     (*env)->SetObjectField(env, result, g_objectImage, image);
     (*env)->DeleteLocalRef(env, name);
@@ -1328,6 +1357,12 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPGetLastErrorData(JNIEnv *
     if (!result) return NULL;
 
     location = adapterNewString(env, info.LocName);
+    if (adapterJniFailed(env))
+    {
+        if (location) (*env)->DeleteLocalRef(env, location);
+        (*env)->DeleteLocalRef(env, result);
+        return NULL;
+    }
     (*env)->SetObjectField(env, result, g_errorLocName, location);
     (*env)->DeleteLocalRef(env, location);
     (*env)->SetIntField(env, result, g_errorErrorNum, (jint)info.ErrorNum);
@@ -1358,10 +1393,17 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPLoadGameWorldFromData(JNI
 
     (void)thiz;
     if (!env || !data || dataSize < 0) return JNI_FALSE;
+    /* dataSize comes from Java; never read more than the array holds */
+    if ((*env)->GetArrayLength(env, data) < dataSize) return JNI_FALSE;
 
     buffer = (jbyte *)malloc((size_t)dataSize);
     if (!buffer) return JNI_FALSE;
     (*env)->GetByteArrayRegion(env, data, 0, dataSize, buffer);
+    if (adapterJniFailed(env))
+    {
+        free(buffer);
+        return JNI_FALSE;
+    }
 
     /* Remember the game location for INCLUDE / OPENQST requests. 5.7 used
      * the third argument as a file name; 5.9.5 uses it as "isNewGame". */
@@ -1437,10 +1479,17 @@ Java_com_questwave_player_model_libQP_NativeMethods_QSPOpenSavedGameFromData(JNI
 
     (void)thiz;
     if (!env || !data || dataSize < 0) return JNI_FALSE;
+    /* dataSize comes from Java; never read more than the array holds */
+    if ((*env)->GetArrayLength(env, data) < dataSize) return JNI_FALSE;
 
     buffer = (jbyte *)malloc((size_t)dataSize);
     if (!buffer) return JNI_FALSE;
     (*env)->GetByteArrayRegion(env, data, 0, dataSize, buffer);
+    if (adapterJniFailed(env))
+    {
+        free(buffer);
+        return JNI_FALSE;
+    }
 
     /* The loaded UI state must always be re-read, even if it happens to
      * match the previous game's hash. */

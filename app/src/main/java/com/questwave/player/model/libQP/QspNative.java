@@ -7,7 +7,8 @@ package com.questwave.player.model.libQP;
  * libraries can be loaded in one process, and only one of them runs at a time.
  */
 public interface QspNative {
-    void QSPInit();
+    /** @return false if the engine could not be set up (the reason is in the system log) */
+    boolean QSPInit();
     void QSPDeInit();
     boolean QSPIsInCallBack();
     void QSPEnableDebugMode(boolean isDebug);
