@@ -44,7 +44,8 @@ redesigned interface.
   Settings → Debug; the version and engine details can be copied in one tap from
   Settings → About.
 * **Private by design.** No ads, no news, no update checks, no accounts. The app only
-  reads the games you give it and works without a network.
+  reads the games you give it and has no network access at all: it does not even hold the
+  Android `INTERNET` permission, and game pages cannot load anything from the internet.
 
 ## Under the hood
 

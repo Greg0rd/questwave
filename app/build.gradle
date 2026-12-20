@@ -35,6 +35,8 @@ android {
     buildTypes {
         release {
             minifyEnabled true
+            // drop the resources nothing refers to (the code does not look resources up by name)
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
             proguardFiles fileTree('proguard').asList().toArray()
         }

@@ -7,10 +7,10 @@ application ID is `com.questwave.player`).
 ## Requirements
 
 * JDK 17
-* Android SDK Platform 34, Build-Tools 34+ (CI uses the runner defaults)
+* Android SDK Platform 36 (`compileSdk`), Build-Tools 35+ (CI installs build-tools 35 for the zipalign check)
 * Android NDK `27.3.13750724`
 * CMake `3.22.1` (installed through the SDK manager)
-* Windows/Linux/macOS with Gradle wrapper 8.7 and Android Gradle Plugin 8.5.2
+* Windows/Linux/macOS with Gradle wrapper 8.13, Android Gradle Plugin 8.11.1 and Kotlin 2.1.20
 
 `local.properties` must point to the SDK, e.g.:
 
@@ -105,6 +105,8 @@ Quick checks:
 
 The linker is called with `-Wl,-z,max-page-size=16384`, and all four ELF libraries
 report 16384-byte alignment on every `LOAD` segment. With AGP 8.1.2 the APK stored
-the libraries at 4 KB offsets (`zipalign -P 16` reported BAD); AGP 8.5.2 aligns them to
-16 KB, and CI checks both on every build. `common-page-size`, the NDK and the linker
+the libraries at 4 KB offsets (`zipalign -P 16` reported BAD); AGP 8.5.2 and later (the
+project uses 8.11.1) align them to 16 KB, and CI checks both on every build. CI also checks
+that both libraries export the JNI functions and nothing of the engine internals
+(`.github/scripts/verify-apk.sh`). `common-page-size`, the NDK and the linker
 flags were deliberately not changed.

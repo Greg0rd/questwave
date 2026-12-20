@@ -17,10 +17,7 @@
 # OkHttp platform used only on JVM and when Conscrypt dependency is available.
 -dontwarn okhttp3.internal.platform.ConscryptPlatform
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
-
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Line numbers in the stack traces of the log and of the crash report. The names of the
+# classes and methods are obfuscated anyway, so the file name is replaced.
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile

@@ -16,6 +16,8 @@
   going on, and reports a failed engine start in the log.
 * The log says what keeps a closed screen alive ("Leak ... is kept by: ..."), and a closed
   game screen is no longer held by its model.
+* Release build: resources nothing refers to are removed (`shrinkResources`) and stack traces
+  keep line numbers. The documentation (build requirements, engine sources) is up to date.
 * Release build: the workflows use actions pinned to a commit, and the signing secrets
   are only available to the build job, which cannot write to the repository.
 

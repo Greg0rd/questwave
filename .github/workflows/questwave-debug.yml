@@ -85,6 +85,11 @@ jobs:
       - name: Build unsigned release APK (R8 enabled)
         run: ./gradlew :app:assembleRelease --no-daemon --console=plain
 
+      - name: List the resolved release dependencies
+        # What is really inside the app, including what the libraries pull in; read here
+        # when a vulnerability in some library is announced.
+        run: ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --no-daemon --console=plain
+
       - name: Check ABIs and 16 KB alignment of native libraries
         run: .github/scripts/verify-apk.sh app/build/outputs/apk/release/app-release-unsigned.apk
 
