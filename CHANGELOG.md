@@ -14,6 +14,8 @@
   (like the 5.7.0 library), and CI checks it. The JNI layer of both engines checks the size
   of the data it is given from Java, clears a failed JNI call (out of memory) instead of
   going on, and reports a failed engine start in the log.
+* The log says what keeps a closed screen alive ("Leak ... is kept by: ..."), and a closed
+  game screen is no longer held by its model.
 * Release build: the workflows use actions pinned to a commit, and the signing secrets
   are only available to the build job, which cannot write to the repository.
 

@@ -75,6 +75,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     private final HtmlProcessor htmlProcessor;
     private LibQpProxy libQpProxy;
     private AudioPlayer audioPlayer;
+    private java.util.function.Consumer<String> missingFileListener;
     // Written by the engine thread / main thread, read by the WebView request threads.
     private volatile String fullPathGameDir;
     /** The path of the game folder as the file lookup wants it; it is the same for every file of the game. */
@@ -422,6 +423,10 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         pendingAnswer.close();
         counterHandler.removeCallbacks(counterTask);
         preferences.unregisterOnSharedPreferenceChangeListener(preferenceChangeListener);
+        // What outlives the screen must not keep it: the audio player belongs to the
+        // application and the callbacks of this model point back to the activity.
+        if (missingFileListener != null) getAudioPlayer().removeMissingFileListener(missingFileListener);
+        gameActivityObservableField.set(null);
     }
 
     public void startAudio () {
@@ -431,11 +436,12 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     /** Routes "sound not found" reports to the current game screen. */
     public void attachAudioListener() {
-        getAudioPlayer().setMissingFileListener(path -> {
+        missingFileListener = path -> {
             if (getSettingsController().isUseMusicDebug) {
                 showError(getGameActivity().getString(R.string.notFoundSound) + path);
             }
-        });
+        };
+        getAudioPlayer().setMissingFileListener(missingFileListener);
     }
 
     public void stopAudio () {

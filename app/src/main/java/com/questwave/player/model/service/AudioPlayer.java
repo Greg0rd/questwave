@@ -67,6 +67,11 @@ public class AudioPlayer {
         missingFileListener = listener;
     }
 
+    /** Removes the listener only if it is still the given one (a newer game may have set its own). */
+    public void removeMissingFileListener(@Nullable Consumer<String> listener) {
+        if (missingFileListener == listener) missingFileListener = null;
+    }
+
     public void playFile(final String path, final int volume) {
         var handler = audioHandler;
         if (handler == null) {

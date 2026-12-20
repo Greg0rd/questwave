@@ -103,6 +103,7 @@ public final class QuestLog {
     private static volatile byte[] oomReserve = new byte[64 * 1024];
 
     private static volatile boolean started;
+    private static volatile Application application; // lives as long as the process
     private static volatile boolean fullMode;
     private static volatile long lastTick = SystemClock.uptimeMillis();
     private static volatile WeakReference<Thread> qspThreadRef = new WeakReference<>(null);
@@ -137,6 +138,7 @@ public final class QuestLog {
         fullMode = isEnabledInSettings(app);
         var media = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q;
         var context = app.getApplicationContext();
+        application = app;
         started = true;
 
         // Resolving/creating the log directory can touch external storage. Do it in the
@@ -650,6 +652,7 @@ public final class QuestLog {
                 return;
             }
             write('W', "Leak", label + " is still alive 20 s after onDestroy");
+            logLeakPath(label, ref);
             // A late release is not a leak: look once more a minute later.
             handler.postDelayed(() -> {
                 Runtime.getRuntime().gc();
@@ -659,9 +662,37 @@ public final class QuestLog {
                 } else {
                     write('E', "Leak", label + " is STILL alive " + seconds
                             + " s after onDestroy: a real leak");
+                    logLeakPath(label, ref);
                 }
             }, 40000);
         }, 20000);
+    }
+
+    /**
+     * Says in the log what keeps the activity alive, as far as the app's own objects go: the
+     * search runs on a thread of its own and reads fields by reflection. No path found means
+     * that the holder is in the system (or the phone maker's) code.
+     */
+    private static void logLeakPath(String label, java.lang.ref.WeakReference<Activity> ref) {
+        var app = application;
+        if (app == null) return;
+        var thread = new Thread(() -> {
+            try {
+                var target = ref.get();
+                if (target == null) return;
+                var roots = new java.util.ArrayList<Object>();
+                roots.add(app);
+                roots.addAll(Thread.getAllStackTraces().keySet());
+                var path = LeakPath.find(target, roots, 300_000);
+                write('I', "Leak", label + (path == null
+                        ? " is not reachable from fields of the app's objects or threads: held by the system or by a local variable of a running thread"
+                        : " is kept by: " + path));
+            } catch (Throwable ex) {
+                write('W', "Leak", "The search for the holder of " + label + " failed: " + ex);
+            }
+        }, "leak-path");
+        thread.setDaemon(true);
+        thread.start();
     }
 
     private static void installLifecycleLogging(Application app) {
