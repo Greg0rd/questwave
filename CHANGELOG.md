@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 1.1.4
 
 * **No network access at all.** The `INTERNET` permission is removed and the game pages are
   not allowed to load anything from the network (a game with a picture from `https://`
