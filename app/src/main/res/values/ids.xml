@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Path of the picture a list icon is waiting for (see MediaSource.resolve) -->
+    <item name="mediaPathTag" type="id" />
+</resources>

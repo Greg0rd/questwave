@@ -2,6 +2,10 @@ package com.questwave.player.helpers.utils;
 
 import android.content.Context;
 import android.net.Uri;
+import android.os.Build;
+import android.os.Environment;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
 
@@ -15,6 +19,7 @@ import java.io.InputStream;
 import java.nio.file.Paths;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.function.Consumer;
 
 /**
  * Opens a file of a game that is known by its path (a picture, a gif or a video that a game
@@ -34,7 +39,36 @@ public final class MediaSource {
                 }
             };
 
+    private static final Handler MAIN = new Handler(Looper.getMainLooper());
+
     private MediaSource() {
+    }
+
+    /**
+     * Gives the Uri of a file to the callback on the main thread. A screen that binds many
+     * pictures must not touch the disk on the main thread, so the lookup is made there only
+     * when it is free: with "all files access" the path works, and a known folder Uri is kept.
+     * Otherwise the lookup runs in the background.
+     */
+    public static void resolve(@NonNull Context context , @NonNull String path ,
+                               @NonNull Consumer<Uri> onResolved) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R
+                || Environment.isExternalStorageManager()) {
+            onResolved.accept(Uri.fromFile(new File(path)));
+            return;
+        }
+        synchronized (FOLDER_URIS) {
+            var known = FOLDER_URIS.get(path);
+            if (known != null) {
+                onResolved.accept(known);
+                return;
+            }
+        }
+        final var appContext = context.getApplicationContext();
+        Io.FILES.execute(() -> {
+            var uri = toUri(appContext , path);
+            MAIN.post(() -> onResolved.accept(uri));
+        });
     }
 
     /**

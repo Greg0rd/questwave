@@ -35,8 +35,9 @@ public class Bind {
         if (imageUrl != null && !imageUrl.isEmpty()) {
             if (view.getId() == R.id.imageBox) {
                 WebDiagnostics.imageDialog(imageUrl);
-                Picasso.get()
-                        .load(MediaSource.toUri(view.getContext() , imageUrl))
+                MediaSource.resolve(view.getContext() , imageUrl , uri ->
+                        Picasso.get()
+                        .load(uri)
                         .into(view , new Callback() {
                             @Override
                             public void onSuccess() {
@@ -47,7 +48,7 @@ public class Bind {
                             public void onError(Exception e) {
                                 WebDiagnostics.imageDialogResult(imageUrl , e);
                             }
-                        });
+                        }));
             } else {
                 Picasso.get()
                         .load(imageUrl)

@@ -113,12 +113,18 @@ public class GameItemRecycler extends RecyclerView.Adapter<GameItemRecycler.View
         var qpListItem = getItem(position);
 
         if (qpListItem.pathToImage != null) {
-            Picasso.get()
-                    .load(MediaSource.toUri(holder.listGameItemBinding.itemIcon.getContext() ,
-                            qpListItem.pathToImage))
-                    .error(R.drawable.baseline_broken_image_24)
-                    .fit()
-                    .into(holder.listGameItemBinding.itemIcon);
+            var icon = holder.listGameItemBinding.itemIcon;
+            var imagePath = qpListItem.pathToImage;
+            // The holder may be bound to another item before the file is found.
+            icon.setTag(R.id.mediaPathTag , imagePath);
+            MediaSource.resolve(icon.getContext() , imagePath , uri -> {
+                if (!imagePath.equals(icon.getTag(R.id.mediaPathTag))) return;
+                Picasso.get()
+                        .load(uri)
+                        .error(R.drawable.baseline_broken_image_24)
+                        .fit()
+                        .into(icon);
+            });
         }
 
         if (qpListItem.text != null) {
