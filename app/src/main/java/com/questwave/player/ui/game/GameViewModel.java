@@ -14,6 +14,7 @@ import static com.questwave.player.helpers.utils.ViewUtil.getFontStyle;
 import android.annotation.SuppressLint;
 import android.app.Application;
 import android.content.ActivityNotFoundException;
+import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
 import android.net.Uri;
@@ -294,7 +295,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             WebDiagnostics.imageTap(src , "FILE NOT FOUND for " + relPath);
             return null;
         }
-        var path = file.getAbsolutePath(getGameActivity());
+        var path = file.getAbsolutePath(getApplication());
         WebDiagnostics.imageTap(src , "resolved to " + path);
         return path;
     }
@@ -322,13 +323,14 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     @NonNull
+    /**
+     * The game screen, or <code>null</code> when it is closed (the model clears it in
+     * {@link #onCleared()}). The engine thread may still report something at that moment;
+     * that must not crash the app, so the callers skip the work.
+     */
+    @Nullable
     private GameActivity getGameActivity () {
-        var tempGameActivity = gameActivityObservableField.get();
-        if (tempGameActivity != null) {
-            return tempGameActivity;
-        } else {
-            throw new NullPointerException();
-        }
+        return gameActivityObservableField.get();
     }
 
     public void setFullPathGameDir(String fullPathGameDir) {
@@ -348,10 +350,15 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
         pageTemplate = pageHeadTemplate + PAGE_BODY_TEMPLATE;
     }
 
+    private void warnUser(int tab) {
+        var activity = getGameActivity();
+        if (activity != null) activity.warnUser(tab);
+    }
+
     private void refreshMainDesc() {
         var mainDesc = getHtml(gameState().mainDesc);
         if (!StringUtil.isBlank(mainDesc)) {
-            getGameActivity().warnUser(GameActivity.TAB_MAIN_DESC_AND_ACTIONS);
+            warnUser(GameActivity.TAB_MAIN_DESC_AND_ACTIONS);
         }
         mainDescLiveData.postValue(pageTemplate.replace("REPLACETEXT", mainDesc));
     }
@@ -359,7 +366,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     private void refreshVarsDesc() {
         var varsDesc = getHtml(gameState().varsDesc);
         if (!StringUtil.isBlank(varsDesc)) {
-            getGameActivity().warnUser(GameActivity.TAB_VARS_DESC);
+            warnUser(GameActivity.TAB_VARS_DESC);
         }
         varsDescLiveData.postValue(pageTemplate.replace("REPLACETEXT", varsDesc));
     }
@@ -380,7 +387,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     private void refreshObjectsRecycler() {
-        getGameActivity().warnUser(GameActivity.TAB_OBJECTS);
+        warnUser(GameActivity.TAB_OBJECTS);
         var objectsRecycler = new GameItemRecycler();
         objectsRecycler.setTypeface(getSettingsController().getTypeface());
         objectsRecycler.setTextSize(getFontSize());
@@ -438,7 +445,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     public void attachAudioListener() {
         missingFileListener = path -> {
             if (getSettingsController().isUseMusicDebug) {
-                showError(getGameActivity().getString(R.string.notFoundSound) + path);
+                showError(getApplication().getString(R.string.notFoundSound) + path);
             }
         };
         getAudioPlayer().setMissingFileListener(missingFileListener);
@@ -593,7 +600,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             }
 
             if (getSettingsController().isUseImageDebug) {
-                showError(getGameActivity().getString(R.string.notFoundImage) + uri.getPath());
+                showError(getApplication().getString(R.string.notFoundImage) + uri.getPath());
             }
             // Never return null for a file URL: the WebView would then read the path
             // from the device root, outside the game folder.
@@ -616,19 +623,20 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                 }
                 return null;
             }
-            var activity = getGameActivity();
+            // The application context is enough here and does not depend on the screen.
+            Context context = getApplication();
             final var gameDirPath = fullPathGameDir;
             var cached = rootPathCache;
             String rootPath;
             if (cached != null && gameDirPath.equals(cached.gameDir())) {
                 rootPath = cached.path();
             } else {
-                var rootDir = DocumentFileCompat.fromFullPath(activity , gameDirPath);
+                var rootDir = DocumentFileCompat.fromFullPath(context , gameDirPath);
                 if (rootDir == null) {
                     if (trace != null) trace.outcome = "GAME FOLDER NOT FOUND: " + gameDirPath;
                     return null;
                 }
-                rootPath = documentWrap(rootDir).getAbsolutePath(activity);
+                rootPath = documentWrap(rootDir).getAbsolutePath(context);
                 rootPathCache = new RootPath(gameDirPath , rootPath);
             }
             relPath = stripRootPrefix(relPath , rootPath);
@@ -638,7 +646,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                 trace.extension = getExtension(relPath);
             }
             var file = DocumentFileCompat.fromFullPath(
-                    activity ,
+                    context ,
                     rootPath + "/" + relPath ,
                     DocumentFileType.FILE ,
                     true
@@ -656,7 +664,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                 trace.size = file.length();
             }
             try {
-                var stream = activity.getContentResolver().openInputStream(file.getUri());
+                var stream = context.getContentResolver().openInputStream(file.getUri());
                 if (trace != null) {
                     trace.outcome = stream == null ? "OPEN GAVE A NULL STREAM" : "OK";
                 }
@@ -675,8 +683,10 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     // region GameInterface
     @Override
     public void refresh(final RefreshInterfaceRequest request) {
+        var activity = getGameActivity();
+        if (activity == null) return; // the screen is closed, nothing to refresh
         if (request.interfaceConfigChanged) {
-            getGameActivity().applySettings();
+            activity.applySettings();
         }
         if (request.interfaceConfigChanged || request.mainDescChanged) {
             updatePageTemplate();
@@ -697,6 +707,7 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     @Override
     public void onGameStateChanged() {
         var activity = getGameActivity();
+        if (activity == null) return;
         activity.runOnUiThread(() -> {
             activity.refreshSaveSlots();
             activity.invalidateOptionsMenu();
@@ -706,22 +717,30 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     @Override
     public void onSavesChanged() {
         var activity = getGameActivity();
+        if (activity == null) return;
         activity.runOnUiThread(activity::refreshSaveSlots);
     }
 
     @Override
     public void showError(final String message) {
-        getGameActivity().showSimpleDialog(message , GameDialogType.ERROR_DIALOG);
+        var activity = getGameActivity();
+        if (activity == null) {
+            Log.w(TAG , "An error was reported after the game screen was closed: " + message);
+            return;
+        }
+        activity.showSimpleDialog(message , GameDialogType.ERROR_DIALOG);
     }
 
     @Override
     public void showErrorWithEngineOffer(final String message) {
-        getGameActivity().showEngineOfferDialog(message);
+        var activity = getGameActivity();
+        if (activity != null) activity.showEngineOfferDialog(message);
     }
 
     @Override
     public void showPicture(final String pathToImg) {
-        getGameActivity().showSimpleDialog(pathToImg , GameDialogType.IMAGE_DIALOG);
+        var activity = getGameActivity();
+        if (activity != null) activity.showSimpleDialog(pathToImg , GameDialogType.IMAGE_DIALOG);
     }
 
     @Override
@@ -730,11 +749,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
         final var latch = new CountDownLatch(1);
         if (!pendingAnswer.register(latch::countDown)) return;
-        getGameActivity().showMessageDialog(message, latch);
+        var activity = getGameActivity();
+        if (activity == null) {
+            pendingAnswer.clear();
+            return;
+        }
+        activity.showMessageDialog(message, latch);
         try {
             latch.await();
         } catch (InterruptedException ex) {
-            var errorMessage = getGameActivity().getString(R.string.waitingError);
+            var errorMessage = getApplication().getString(R.string.waitingError);
             showError(errorMessage+"\n"+ex);
         } finally {
             pendingAnswer.clear();
@@ -747,11 +771,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
         final var inputQueue = new ArrayBlockingQueue<String>(1);
         if (!pendingAnswer.register(() -> inputQueue.offer(""))) return "";
-        getGameActivity().showInputDialog(prompt, inputQueue);
+        var activity = getGameActivity();
+        if (activity == null) {
+            pendingAnswer.clear();
+            return "";
+        }
+        activity.showInputDialog(prompt, inputQueue);
         try {
             return inputQueue.take();
         } catch (InterruptedException ex) {
-            var errorMessage = getGameActivity().getString(R.string.waitingInputError);
+            var errorMessage = getApplication().getString(R.string.waitingInputError);
             showError(errorMessage+"\n"+ex);
             return "";
         } finally {
@@ -765,11 +794,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
         final var inputQueue = new ArrayBlockingQueue<String>(1);
         if (!pendingAnswer.register(() -> inputQueue.offer(""))) return "";
-        getGameActivity().showExecutorDialog(text, inputQueue);
+        var activity = getGameActivity();
+        if (activity == null) {
+            pendingAnswer.clear();
+            return "";
+        }
+        activity.showExecutorDialog(text, inputQueue);
         try {
             return inputQueue.take();
         } catch (InterruptedException ex) {
-            var errorMessage = getGameActivity().getString(R.string.waitingInputError);
+            var errorMessage = getApplication().getString(R.string.waitingInputError);
             showError(errorMessage+ex);
             return "";
         } finally {
@@ -788,11 +822,16 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             newItems.add(item.name);
         }
         if (!pendingAnswer.register(() -> resultQueue.offer(-1))) return -1;
-        getGameActivity().showMenuDialog(newItems, resultQueue);
+        var activity = getGameActivity();
+        if (activity == null) {
+            pendingAnswer.clear();
+            return -1;
+        }
+        activity.showMenuDialog(newItems, resultQueue);
         try {
             return resultQueue.take();
         } catch (InterruptedException ex) {
-            var errorMessage = getGameActivity().getString(R.string.waitingError);
+            var errorMessage = getApplication().getString(R.string.waitingError);
             showError(errorMessage+"\n"+ex);
             return -1;
         } finally {
@@ -802,12 +841,14 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
 
     @Override
     public void showLoadGamePopup() {
-        getGameActivity().showSimpleDialog("" , GameDialogType.LOAD_DIALOG);
+        var activity = getGameActivity();
+        if (activity != null) activity.showSimpleDialog("" , GameDialogType.LOAD_DIALOG);
     }
 
     @Override
     public void showSaveGamePopup() {
-        getGameActivity().showSavePopup();
+        var activity = getGameActivity();
+        if (activity != null) activity.showSavePopup();
     }
 
     @Override

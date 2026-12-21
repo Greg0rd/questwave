@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+* Closing a game while its script fails or asks something can no longer crash the app:
+  the engine's reports to a closed game screen are skipped.
+* A game resource that is not found at the first try is looked up by the checked path only.
+* The start of the app no longer reads the settings file on the main thread.
+* QSP 5.7.0: a saved state bigger than a Java array can hold is refused instead of
+  overflowing the size.
+* The text of a GitHub Release made by the workflow is the CHANGELOG section of its version.
+
 ## 1.1.4
 
 * **No network access at all.** The `INTERNET` permission is removed and the game pages are

@@ -27,13 +27,14 @@ public class GameContentResolver {
     @Nullable
     public FileWrapper.Document getFile(String relPath) {
         // Empty after resolving ".." means the path would leave the game folder.
-        if (normalizeInsideRoot(relPath) == null) return null;
+        var safePath = normalizeInsideRoot(relPath);
+        if (safePath == null) return null;
 
         var tempFile = findFileOrDirectory(gameDir , normalizeContentPath(relPath));
         if (tempFile == null) {
             var fullPathToGameDir = documentWrap(gameDir).getAbsolutePath(context);
             tempFile = DocumentFileCompat.fromFullPath(
-                    context , fullPathToGameDir  + "/" + relPath);
+                    context , fullPathToGameDir  + "/" + safePath);
         }
 
         try {

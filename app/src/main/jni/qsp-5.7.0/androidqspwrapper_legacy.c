@@ -18,6 +18,7 @@
  */
 
 #include <jni.h>
+#include <limits.h>
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
@@ -1287,6 +1288,13 @@ Java_com_questwave_player_model_libQP_NativeMethodsLegacy_QSPSaveGameAsData(JNIE
 
     length = qspSaveGameStatusToString(&data);
     if (qspErrorNum || length <= 0 || !data)
+    {
+        free(data);
+        return NULL;
+    }
+
+    /* A Java array is limited to INT_MAX bytes; a larger state cannot be returned. */
+    if ((size_t)length > (size_t)INT_MAX / sizeof(QSP_CHAR))
     {
         free(data);
         return NULL;

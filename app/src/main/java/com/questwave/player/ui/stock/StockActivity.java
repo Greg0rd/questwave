@@ -249,19 +249,15 @@ public class StockActivity extends AppCompatActivity implements
             // The "all files access" screen is opened once. Opening it on every cold start
             // bothers a user who chose not to grant it (games can still be added through
             // the folder picker); the choice stays in the system settings.
-            var prefs = getSharedPreferences("startup" , MODE_PRIVATE);
-            if (!Environment.isExternalStorageManager()
-                    && !prefs.getBoolean(KEY_ALL_FILES_ASKED , false)) {
-                prefs.edit().putBoolean(KEY_ALL_FILES_ASKED , true).apply();
-                try {
-                    Uri uri = Uri.parse("package:" + BuildConfig.APPLICATION_ID);
-                    Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri);
-                    startActivity(intent);
-                } catch (Exception ex){
-                    Intent intent = new Intent();
-                    intent.setAction(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-                    startActivity(intent);
-                }
+            if (!Environment.isExternalStorageManager()) {
+                // The preferences are read in the background: the first access in a process
+                // reads the disk, which the main thread should not do while the screen starts.
+                Io.FILES.execute(() -> {
+                    var prefs = getSharedPreferences("startup" , MODE_PRIVATE);
+                    if (prefs.getBoolean(KEY_ALL_FILES_ASKED , false)) return;
+                    prefs.edit().putBoolean(KEY_ALL_FILES_ASKED , true).apply();
+                    runOnUiThread(this::openAllFilesAccessSettings);
+                });
             }
         } else {
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
@@ -269,6 +265,19 @@ public class StockActivity extends AppCompatActivity implements
                 var permission = new String[]{ Manifest.permission.READ_EXTERNAL_STORAGE , Manifest.permission.WRITE_EXTERNAL_STORAGE};
                 ActivityCompat.requestPermissions(this, permission , READ_EXTERNAL_STORAGE_CODE);
             }
+        }
+    }
+
+    private void openAllFilesAccessSettings() {
+        if (isFinishing() || isDestroyed()) return;
+        try {
+            Uri uri = Uri.parse("package:" + BuildConfig.APPLICATION_ID);
+            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri);
+            startActivity(intent);
+        } catch (Exception ex) {
+            Intent intent = new Intent();
+            intent.setAction(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
+            startActivity(intent);
         }
     }
 

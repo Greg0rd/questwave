@@ -139,7 +139,12 @@ jobs:
           set -euo pipefail
           cd dist
           test -f "$APK_NAME" && test -f "$APK_NAME.sha256"
-          notes=$(awk '/^## /{n++} n==1' ../CHANGELOG.md | tail -n +2)
+          # The text of the release is the CHANGELOG section of this version (v1.2.3 -> 1.2.3).
+          version="${GITHUB_REF_NAME#v}"
+          notes=$(awk -v v="$version" '/^## /{p = ($2 == v); next} p' ../CHANGELOG.md)
+          if [ -z "$(echo "$notes" | tr -d '[:space:]')" ]; then
+            echo "::warning::CHANGELOG.md has no section for $version; the release text is empty"
+          fi
           if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
             # The release was created in the web interface together with the tag:
             # add the files to it and keep its title and text.
