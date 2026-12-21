@@ -718,6 +718,25 @@ public class GameActivity extends AppCompatActivity implements
         showAllowingStateLoss(manager , dialogFragment , "errorDialogFragment");
     }
 
+    /** An error dialog with a button that opens the "all files access" setting. */
+    public void showFilesAccessOfferDialog(@NonNull String message) {
+        if (!isMainThread()) {
+            runOnUiThread(() -> showFilesAccessOfferDialog(message));
+            return;
+        }
+        var manager = getFragManager();
+        if (manager == null) return;
+        var dialogFragment = new GameDialogFrags();
+        dialogFragment.setDialogType(GameDialogType.ERROR_DIALOG);
+        dialogFragment.setMessage(message);
+        dialogFragment.setOfferFilesAccess(true);
+        var shown = manager.findFragmentByTag("errorDialogFragment");
+        if (shown != null) {
+            manager.beginTransaction().remove(shown).commitAllowingStateLoss();
+        }
+        showAllowingStateLoss(manager , dialogFragment , "errorDialogFragment");
+    }
+
     /**
      * Closes this game screen and opens the same game again on QSP 5.7.0. The choice is
      * reported back to the game list, which stores it with the game.

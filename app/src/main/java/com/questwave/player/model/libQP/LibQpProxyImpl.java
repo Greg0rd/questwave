@@ -13,6 +13,8 @@ import static com.questwave.player.helpers.utils.StringUtil.isNullOrEmpty;
 import android.content.Context;
 import android.net.Uri;
 import android.os.Handler;
+import android.os.Build;
+import android.os.Environment;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
@@ -22,6 +24,7 @@ import androidx.annotation.NonNull;
 import androidx.documentfile.provider.DocumentFile;
 import androidx.annotation.Nullable;
 
+import com.anggrayudi.storage.file.DocumentFileCompat;
 import com.anggrayudi.storage.file.MimeType;
 
 import com.questwave.player.R;
@@ -40,6 +43,7 @@ import com.questwave.player.helpers.utils.SafeFileWriter;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
+import java.nio.file.Paths;
 import java.util.ArrayList;
 import java.util.Locale;
 import java.util.concurrent.CountDownLatch;
@@ -91,6 +95,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private final GameContentResolver gameContentResolver;
     private String gameRootPath; // used on the engine thread only
     private boolean blockedAccessReported;
+    // Set on the engine thread when a file the game includes could not be read, and the
+    // system does not give "all files access": the load error then offers the settings.
+    private volatile boolean filesAccessMissing;
     private final HtmlProcessor htmlProcessor;
     private final AudioPlayer audioPlayer;
 
@@ -253,11 +260,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private void showQspError(@Nullable ErrorData errorData , boolean offerOldEngine) {
         if (errorData == null) {
             Log.e(TAG, "The engine reported an error but gave no details");
-            if (gameInterface != null) {
-                var text = context.getString(R.string.gameLoadFailed);
-                if (offerOldEngine) gameInterface.showErrorWithEngineOffer(text);
-                else gameInterface.showError(text);
-            }
+            deliverError(context.getString(R.string.gameLoadFailed) , offerOldEngine);
             return;
         }
         var locName = getStringOrEmpty(errorData.locName);
@@ -274,9 +277,20 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         QuestLog.count("gameErrors");
         QuestLog.error("Exec" , "Engine error (QSP " + engine.version() + "): "
                 + message.replace('\n' , ' ') , null);
-        if (gameInterface != null) {
-            if (offerOldEngine) gameInterface.showErrorWithEngineOffer(message);
-            else gameInterface.showError(message);
+        deliverError(message , offerOldEngine);
+    }
+
+    /** Shows an engine error; the button depends on what probably caused it. */
+    private void deliverError(String text , boolean offerOldEngine) {
+        var inter = gameInterface;
+        if (inter == null) return;
+        if (filesAccessMissing) {
+            filesAccessMissing = false;
+            inter.showErrorWithFilesAccessOffer(text);
+        } else if (offerOldEngine) {
+            inter.showErrorWithEngineOffer(text);
+        } else {
+            inter.showError(text);
         }
     }
 
@@ -501,6 +515,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             gameState.saveRootDir = dir;
             gameState.gameFile = file;
             gameContentResolver.setGameDir(dir , context);
+            filesAccessMissing = false;
             if (!loadGameWorld()) {
                 inter.onGameStateChanged();
                 return;
@@ -977,7 +992,37 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     @Override
     public byte[] GetFileContents(String path) {
         // INCLIB and OPENQST; the engine reports a null result as a load error.
-        return isAllowedGameFile(path) ? getFileContents(path) : null;
+        if (!isAllowedGameFile(path)) return null;
+        var data = getFileContents(path);
+        if (data != null) return data;
+        // Without "all files access" the system refuses to open the file by its path, but the
+        // game folder was chosen by the player: read the file through that permission.
+        data = readThroughGameFolder(path);
+        if (data == null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R
+                && !Environment.isExternalStorageManager()) {
+            filesAccessMissing = true;
+        }
+        return data;
+    }
+
+    @Nullable
+    private byte[] readThroughGameFolder(String path) {
+        try {
+            var normalized = Paths.get(path).normalize().toString();
+            var document = DocumentFileCompat.fromFullPath(context , normalized);
+            if (document == null || !document.isFile()) return null;
+            try (var in = context.getContentResolver().openInputStream(document.getUri());
+                 var out = new ByteArrayOutputStream()) {
+                if (in == null) return null;
+                StreamUtil.copy(in , out);
+                QuestLog.event("Engine" , "A file of the game was read through the game folder: "
+                        + normalized);
+                return out.toByteArray();
+            }
+        } catch (IOException | RuntimeException ex) {
+            Log.w(TAG , "A file of the game could not be read through the game folder" , ex);
+            return null;
+        }
     }
 
     @Override

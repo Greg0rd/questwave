@@ -738,6 +738,12 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     }
 
     @Override
+    public void showErrorWithFilesAccessOffer(final String message) {
+        var activity = getGameActivity();
+        if (activity != null) activity.showFilesAccessOfferDialog(message);
+    }
+
+    @Override
     public void showPicture(final String pathToImg) {
         var activity = getGameActivity();
         if (activity != null) activity.showSimpleDialog(pathToImg , GameDialogType.IMAGE_DIALOG);

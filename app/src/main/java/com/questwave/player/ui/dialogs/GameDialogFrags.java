@@ -52,6 +52,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
     private String processedMsg;
     private String message;
     private boolean offerOldEngine;
+    private boolean offerFilesAccess;
     private String template;
 
     public ObservableField<String> pathToImage = new ObservableField<>();
@@ -59,6 +60,24 @@ public class GameDialogFrags extends GamePatternDialogFrags {
     /** Adds the "Try on QSP 5.7.0" button to an error dialog. */
     public void setOfferOldEngine(boolean offerOldEngine) {
         this.offerOldEngine = offerOldEngine;
+    }
+
+    /** Adds the "Open settings" button (all files access) to an error dialog. */
+    public void setOfferFilesAccess(boolean offerFilesAccess) {
+        this.offerFilesAccess = offerFilesAccess;
+    }
+
+    private void openFilesAccessSettings() {
+        if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return;
+        var context = requireContext();
+        try {
+            startActivity(new android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION ,
+                    Uri.parse("package:" + context.getPackageName())));
+        } catch (RuntimeException ex) {
+            startActivity(new android.content.Intent(
+                    android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
+        }
     }
 
     public void setDialogType(GameDialogType dialogType) {
@@ -104,6 +123,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 message = savedInstanceState.getString("message");
             }
             offerOldEngine = savedInstanceState.getBoolean("offerOldEngine" , false);
+            offerFilesAccess = savedInstanceState.getBoolean("offerFilesAccess" , false);
             if (savedInstanceState.containsKey("pathToImage")) {
                 pathToImage.set(savedInstanceState.getString("pathToImage"));
             }
@@ -133,12 +153,17 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 builder.setTitle(R.string.error);
                 builder.setMessage(offerOldEngine
                         ? message + "\n\n" + requireContext().getString(R.string.engineOfferHint)
+                        : offerFilesAccess
+                        ? message + "\n\n" + requireContext().getString(R.string.filesAccessHint)
                         : message);
                 builder.setPositiveButton(android.R.string.ok ,
                         (dialog , which) -> {});
                 if (offerOldEngine) {
                     builder.setNegativeButton(R.string.tryOldEngine ,
                             (dialog , which) -> listener.onDialogNegativeClick(this));
+                } else if (offerFilesAccess) {
+                    builder.setNegativeButton(R.string.openFilesAccess ,
+                            (dialog , which) -> openFilesAccessSettings());
                 }
                 // The error text is needed for bug reports: it can be copied with the button
                 // and selected by a long press.
@@ -420,6 +445,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             outState.putString("message" , message);
         }
         outState.putBoolean("offerOldEngine" , offerOldEngine);
+        outState.putBoolean("offerFilesAccess" , offerFilesAccess);
         if (pathToImage != null) {
             outState.putString("pathToImage" , pathToImage.get());
         }

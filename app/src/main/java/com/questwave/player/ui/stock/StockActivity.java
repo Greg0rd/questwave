@@ -70,7 +70,6 @@ public class StockActivity extends AppCompatActivity implements
 
     private static final int READ_EXTERNAL_STORAGE_CODE = 200;
     private static final int POST_NOTIFICATION = 203;
-    private static final String KEY_ALL_FILES_ASKED = "all_files_access_asked";
     private final String TAG = this.getClass().getSimpleName();
     public SettingsController settingsController;
     private StockViewModel stockViewModel;
@@ -246,18 +245,10 @@ public class StockActivity extends AppCompatActivity implements
 
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            // The "all files access" screen is opened once. Opening it on every cold start
-            // bothers a user who chose not to grant it (games can still be added through
-            // the folder picker); the choice stays in the system settings.
+            // Games read the files they include (INCLUDE, OPENQST) by their path, which the
+            // system allows only with "all files access": ask for it while it is not given.
             if (!Environment.isExternalStorageManager()) {
-                // The preferences are read in the background: the first access in a process
-                // reads the disk, which the main thread should not do while the screen starts.
-                Io.FILES.execute(() -> {
-                    var prefs = getSharedPreferences("startup" , MODE_PRIVATE);
-                    if (prefs.getBoolean(KEY_ALL_FILES_ASKED , false)) return;
-                    prefs.edit().putBoolean(KEY_ALL_FILES_ASKED , true).apply();
-                    runOnUiThread(this::openAllFilesAccessSettings);
-                });
+                openAllFilesAccessSettings();
             }
         } else {
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
@@ -269,7 +260,6 @@ public class StockActivity extends AppCompatActivity implements
     }
 
     private void openAllFilesAccessSettings() {
-        if (isFinishing() || isDestroyed()) return;
         try {
             Uri uri = Uri.parse("package:" + BuildConfig.APPLICATION_ID);
             Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri);

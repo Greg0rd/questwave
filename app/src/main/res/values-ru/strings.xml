@@ -239,6 +239,8 @@
     <string name="slotDeleted">Слот %d удалён</string>
     <string name="autosaveDeleted">Автосохранение удалено</string>
     <string name="saveDeleteFailed">Не удалось удалить сохранение</string>
+    <string name="filesAccessHint">Игре нужен файл из её папки, который плеер не может прочитать. Разрешите Questwave «Доступ ко всем файлам» в настройках системы и запустите игру снова.</string>
+    <string name="openFilesAccess">Открыть настройки</string>
     <string name="tryOldEngine">Попробовать на QSP 5.7.0</string>
     <string name="engineOfferHint">Возможно, игра написана для старого движка. Можно попробовать запустить её на QSP 5.7.0, выбор запомнится для этой игры.</string>
 </resources>

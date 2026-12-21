@@ -241,6 +241,8 @@
     <string name="slotDeleted">Slot %d deleted</string>
     <string name="autosaveDeleted">Autosave deleted</string>
     <string name="saveDeleteFailed">Could not delete the save</string>
+    <string name="filesAccessHint">The game needs a file from its folder that the player cannot read. Allow "All files access" for Questwave in the system settings and start the game again.</string>
+    <string name="openFilesAccess">Open settings</string>
     <string name="tryOldEngine">Try on QSP 5.7.0</string>
     <string name="engineOfferHint">This game may have been written for the older engine. You can try it on QSP 5.7.0; the choice is remembered for this game.</string>
 </resources>

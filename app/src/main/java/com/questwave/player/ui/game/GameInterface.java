@@ -15,6 +15,12 @@ public interface GameInterface {
     void showErrorWithEngineOffer(String message);
 
     /**
+     * A file the game needs could not be read because the player did not give "all files
+     * access": show the error and a button that opens that setting.
+     */
+    void showErrorWithFilesAccessOffer(String message);
+
+    /**
      * A game has started or failed to start; menus depending on it must be rebuilt.
      */
     void onGameStateChanged();

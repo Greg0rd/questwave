@@ -1,15 +1,5 @@
 # Changelog
 
-## Unreleased
-
-* Closing a game while its script fails or asks something can no longer crash the app:
-  the engine's reports to a closed game screen are skipped.
-* A game resource that is not found at the first try is looked up by the checked path only.
-* The start of the app no longer reads the settings file on the main thread.
-* QSP 5.7.0: a saved state bigger than a Java array can hold is refused instead of
-  overflowing the size.
-* The text of a GitHub Release made by the workflow is the CHANGELOG section of its version.
-
 ## 1.1.4
 
 * **No network access at all.** The `INTERNET` permission is removed and the game pages are
@@ -17,7 +7,6 @@
   shows no picture). Links in a game still open in your browser.
 * A long text with many angle brackets can no longer crash the app while it looks for
   HTML tags in item names.
-* The "all files access" settings screen opens once, not on every start of the app.
 * The log no longer shows the harmless "Invalid resource ID 0x00000000" line of OnePlus phones
   (it comes from the phone's own system code, not from the player).
 * The QSP 5.9.5 library no longer exports the internals of the engine and Oniguruma
@@ -30,6 +19,17 @@
   keep line numbers. The documentation (build requirements, engine sources) is up to date.
 * Release build: the workflows use actions pinned to a commit, and the signing secrets
   are only available to the build job, which cannot write to the repository.
+* Closing a game while its script fails or asks something can no longer crash the app:
+  the engine's reports to a closed game screen are skipped.
+* A game resource that is not found at the first try is looked up by the checked path only.
+* A file that a game includes (INCLUDE, OPENQST) is read through the game folder you chose
+  when the system refuses to open it by its path. Without "all files access" a game such as
+  Maestat no longer fails to start. If the file still cannot be read, the error says that the
+  player needs "All files access" and has a button that opens that setting. The settings
+  screen is opened at the start of the app while the access is not given, as before.
+* QSP 5.7.0: a saved state bigger than a Java array can hold is refused instead of
+  overflowing the size.
+* The text of a GitHub Release made by the workflow is the CHANGELOG section of its version.
 
 ## 1.1.3
 
