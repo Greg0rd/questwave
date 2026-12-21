@@ -27,6 +27,9 @@
   Maestat no longer fails to start. If the file still cannot be read, the error says that the
   player needs "All files access" and has a button that opens that setting. The settings
   screen is opened at the start of the app while the access is not given, as before.
+* The same goes for the pictures, gifs and videos that a game shows in a dialog or in the
+  lists of actions and objects, and for a save a game opens by name: without "all files
+  access" they are read through the game folder instead of failing as damaged.
 * QSP 5.7.0: a saved state bigger than a Java array can hold is refused instead of
   overflowing the size.
 * The text of a GitHub Release made by the workflow is the CHANGELOG section of its version.

@@ -13,6 +13,7 @@ import com.squareup.picasso.Picasso;
 
 import com.questwave.player.R;
 import com.questwave.player.helpers.diagnostics.WebDiagnostics;
+import com.questwave.player.helpers.utils.MediaSource;
 
 import java.io.File;
 
@@ -35,7 +36,7 @@ public class Bind {
             if (view.getId() == R.id.imageBox) {
                 WebDiagnostics.imageDialog(imageUrl);
                 Picasso.get()
-                        .load(new File(imageUrl))
+                        .load(MediaSource.toUri(view.getContext() , imageUrl))
                         .into(view , new Callback() {
                             @Override
                             public void onSuccess() {

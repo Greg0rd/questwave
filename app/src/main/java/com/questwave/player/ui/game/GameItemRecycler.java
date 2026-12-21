@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.squareup.picasso.Picasso;
 
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.MediaSource;
 import com.questwave.player.databinding.ListGameItemBinding;
 import com.questwave.player.model.libQP.QpListItem;
 
@@ -113,7 +114,8 @@ public class GameItemRecycler extends RecyclerView.Adapter<GameItemRecycler.View
 
         if (qpListItem.pathToImage != null) {
             Picasso.get()
-                    .load(new File(qpListItem.pathToImage))
+                    .load(MediaSource.toUri(holder.listGameItemBinding.itemIcon.getContext() ,
+                            qpListItem.pathToImage))
                     .error(R.drawable.baseline_broken_image_24)
                     .fit()
                     .into(holder.listGameItemBinding.itemIcon);

@@ -25,6 +25,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.MediaSource;
 import com.questwave.player.databinding.DialogImageBinding;
 
 import java.io.File;
@@ -277,6 +278,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             return;
         }
 
+        final var appContext = requireContext().getApplicationContext();
         gifDecoder = Executors.newSingleThreadExecutor(runnable -> {
             var thread = new Thread(runnable, "Questwave-GifDecoder");
             thread.setDaemon(true);
@@ -284,7 +286,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         });
         gifDecodeTask = gifDecoder.submit(() -> {
             Movie decodedMovie = null;
-            try (var input = new FileInputStream(new File(path))) {
+            try (var input = MediaSource.open(appContext , path)) {
                 decodedMovie = Movie.decodeStream(input);
             } catch (IOException | RuntimeException error) {
                 Log.e(TAG, "Could not decode GIF", error);
@@ -379,7 +381,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
                 savedVideoPosition = 0;
             }
         });
-        view.setVideoURI(Uri.fromFile(new File(path)));
+        view.setVideoURI(MediaSource.toUri(requireContext() , path));
         return view;
     }
 

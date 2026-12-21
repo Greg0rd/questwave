@@ -33,6 +33,7 @@ import com.questwave.player.dto.libQP.ActionData;
 import com.questwave.player.dto.libQP.ErrorData;
 import com.questwave.player.dto.libQP.GetVarValuesResponse;
 import com.questwave.player.dto.libQP.ObjectData;
+import com.questwave.player.helpers.utils.MediaSource;
 import com.questwave.player.helpers.utils.StreamUtil;
 import com.questwave.player.model.service.AudioPlayer;
 import com.questwave.player.model.service.GameContentResolver;
@@ -893,8 +894,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         if (inter != null) {
             if (filename != null) {
                 var saveFile = new File(filename);
-                if (isAllowedGameFile(filename) && saveFile.exists()) {
-                    inter.doWithCounterDisabled(() -> loadGameState(Uri.fromFile(saveFile)));
+                // Without "all files access" the file is not visible by its path; it is
+                // then found through the game folder.
+                final var saveUri = isAllowedGameFile(filename)
+                        ? MediaSource.toUri(context , filename) : Uri.fromFile(saveFile);
+                final var saveFound = saveFile.exists() || !"file".equals(saveUri.getScheme());
+                if (isAllowedGameFile(filename) && saveFound) {
+                    inter.doWithCounterDisabled(() -> loadGameState(saveUri));
                 } else {
                     QuestLog.event("Load", "The game asked to open " + filename + ": allowed="
                             + isAllowedGameFile(filename) + ", exists=" + saveFile.exists());
