@@ -34,6 +34,7 @@ import com.questwave.player.dto.libQP.ActionData;
 import com.questwave.player.dto.libQP.ErrorData;
 import com.questwave.player.dto.libQP.GetVarValuesResponse;
 import com.questwave.player.dto.libQP.ObjectData;
+import com.questwave.player.helpers.utils.FolderListing;
 import com.questwave.player.helpers.utils.MediaSource;
 import com.questwave.player.helpers.utils.StreamUtil;
 import com.questwave.player.model.service.AudioPlayer;
@@ -44,6 +45,7 @@ import com.questwave.player.helpers.utils.SafeFileWriter;
 
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FilterOutputStream;
 import java.io.IOException;
 import java.nio.file.Paths;
 import java.util.ArrayList;
@@ -670,11 +672,45 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     private boolean replaceThroughFolder(File file, byte[] gameData) throws IOException {
         var parentPath = file.getParent();
         if (parentPath == null) return false;
+        final var started = SystemClock.uptimeMillis();
         var parent = DocumentFileCompat.fromFullPath(context , parentPath ,
                 DocumentFileType.FOLDER , true , false);
         if (parent == null) return false;
-        return SafeFileWriter.replace(parent , file.getName() , gameData ,
-                target -> context.getContentResolver().openOutputStream(target.getUri() , "wt"));
+        final var folderFound = SystemClock.uptimeMillis();
+        var listing = new FolderListing(context);
+        final var steps = new long[3]; // listed, write started, write finished
+        var replaced = SafeFileWriter.replace(parent , file.getName() , gameData ,
+                (folder , names) -> {
+                    var found = listing.find(folder , names);
+                    steps[0] = SystemClock.uptimeMillis();
+                    return found;
+                } ,
+                target -> {
+                    steps[1] = SystemClock.uptimeMillis();
+                    var stream = context.getContentResolver()
+                            .openOutputStream(target.getUri() , "wt");
+                    if (stream == null) return null;
+                    return new FilterOutputStream(stream) {
+                        @Override
+                        public void write(byte[] data , int offset , int length) throws IOException {
+                            out.write(data , offset , length); // not byte by byte
+                        }
+
+                        @Override
+                        public void close() throws IOException {
+                            super.close();
+                            steps[2] = SystemClock.uptimeMillis();
+                        }
+                    };
+                });
+        if (replaced) {
+            QuestLog.event("Save" , "Safe replace: folder found in " + (folderFound - started)
+                    + " ms, listed in " + (steps[0] - folderFound)
+                    + " ms, temporary file created in " + (steps[1] - steps[0])
+                    + " ms, written in " + (steps[2] - steps[1])
+                    + " ms, renamed in " + (SystemClock.uptimeMillis() - steps[2]) + " ms");
+        }
+        return replaced;
     }
 
     @Nullable

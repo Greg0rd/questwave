@@ -16,7 +16,10 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.Collection;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 /** In this package because {@link DocumentFile} can only be subclassed from inside it. */
@@ -118,6 +121,15 @@ public class SafeDocumentReplaceTest {
         @Override public boolean renameTo(String displayName) { return false; }
     }
 
+    private static Map<String, DocumentFile> byName(DocumentFile folder,
+                                                    Collection<String> names) {
+        var found = new HashMap<String, DocumentFile>();
+        for (var file : folder.listFiles()) {
+            if (names.contains(file.getName())) found.put(file.getName(), file);
+        }
+        return found;
+    }
+
     private static OutputStream into(DocumentFile document) {
         return new ByteArrayOutputStream() {
             @Override
@@ -133,7 +145,8 @@ public class SafeDocumentReplaceTest {
         folder.add("1.sav", OLD);
         folder.add("1.sav.qwtmp", OLD); // left over by an interrupted save
 
-        assertTrue(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::into));
+        assertTrue(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::byName,
+                SafeDocumentReplaceTest::into));
         assertEquals(List.of("1.sav"), folder.names());
         assertArrayEquals(NEW, folder.entries.get(0).data);
     }
@@ -141,9 +154,11 @@ public class SafeDocumentReplaceTest {
     @Test
     public void aMissingOrEmptyFileIsLeftToTheCaller() throws IOException {
         var folder = new Folder();
-        assertFalse(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::into));
+        assertFalse(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::byName,
+                SafeDocumentReplaceTest::into));
         folder.add("1.sav", new byte[0]);
-        assertFalse(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::into));
+        assertFalse(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::byName,
+                SafeDocumentReplaceTest::into));
         assertEquals(List.of("1.sav"), folder.names());
     }
 
@@ -153,6 +168,7 @@ public class SafeDocumentReplaceTest {
         folder.add("1.sav", OLD);
 
         assertThrows(IOException.class, () -> SafeFileWriter.replace(folder, "1.sav", NEW,
+                SafeDocumentReplaceTest::byName,
                 document -> new OutputStream() {
                     @Override
                     public void write(int b) throws IOException {
@@ -169,7 +185,8 @@ public class SafeDocumentReplaceTest {
         folder.add("1.sav", OLD);
         folder.refusedNames.add("1.sav.qwbak");
 
-        assertFalse(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::into));
+        assertFalse(SafeFileWriter.replace(folder, "1.sav", NEW, SafeDocumentReplaceTest::byName,
+                SafeDocumentReplaceTest::into));
         assertEquals(List.of("1.sav"), folder.names());
         assertArrayEquals(OLD, folder.entries.get(0).data);
     }
@@ -181,7 +198,8 @@ public class SafeDocumentReplaceTest {
         folder.refusedNames.add("1.sav");
 
         assertThrows(IOException.class, () -> SafeFileWriter.replace(
-                folder, "1.sav", NEW, SafeDocumentReplaceTest::into));
+                folder, "1.sav", NEW, SafeDocumentReplaceTest::byName,
+                SafeDocumentReplaceTest::into));
         assertEquals(List.of("1.sav.qwbak"), folder.names());
         assertArrayEquals(OLD, folder.entries.get(0).data);
     }

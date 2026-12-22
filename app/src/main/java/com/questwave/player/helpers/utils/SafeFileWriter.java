@@ -9,6 +9,9 @@ import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.util.Arrays;
+import java.util.Collection;
+import java.util.Map;
 
 public final class SafeFileWriter {
     static final String TEMP_SUFFIX = ".qwtmp";
@@ -55,6 +58,13 @@ public final class SafeFileWriter {
         OutputStream open(@NonNull DocumentFile document) throws IOException;
     }
 
+    /** Returns the files of a folder that have one of the names, by name. */
+    public interface DocumentLookup {
+        @NonNull
+        Map<String, DocumentFile> find(@NonNull DocumentFile folder,
+                                       @NonNull Collection<String> names);
+    }
+
     /**
      * The same for a file that can only be reached through a folder the user chose. There is
      * no atomic rename over an existing document, so the order is: write a temporary file,
@@ -67,14 +77,17 @@ public final class SafeFileWriter {
      * old file could only be left as "name.qwbak"
      */
     public static boolean replace(@NonNull DocumentFile parent, @NonNull String name,
-                                  @NonNull byte[] data, @NonNull DocumentOpener opener)
-            throws IOException {
-        var old = parent.findFile(name);
+                                  @NonNull byte[] data, @NonNull DocumentLookup lookup,
+                                  @NonNull DocumentOpener opener) throws IOException {
+        var tempName = name + TEMP_SUFFIX;
+        var backupName = name + BACKUP_SUFFIX;
+        // The folder is read once for all three names.
+        var found = lookup.find(parent, Arrays.asList(name, tempName, backupName));
+        var old = found.get(name);
         // Nothing to protect in a file that is missing or still empty.
         if (old == null || !old.isFile() || old.length() == 0) return false;
 
-        var tempName = name + TEMP_SUFFIX;
-        var stale = parent.findFile(tempName);
+        var stale = found.get(tempName);
         if (stale != null) stale.delete();
         var temp = parent.createFile("application/octet-stream", tempName);
         if (temp == null) return false;
@@ -91,8 +104,7 @@ public final class SafeFileWriter {
             if (!written) temp.delete();
         }
 
-        var backupName = name + BACKUP_SUFFIX;
-        var staleBackup = parent.findFile(backupName);
+        var staleBackup = found.get(backupName);
         if (staleBackup != null) staleBackup.delete();
         if (!old.renameTo(backupName)) {
             temp.delete();
