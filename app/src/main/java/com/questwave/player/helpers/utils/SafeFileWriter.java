@@ -1,14 +1,18 @@
 package com.questwave.player.helpers.utils;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.documentfile.provider.DocumentFile;
 
 import java.io.File;
 import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 
 public final class SafeFileWriter {
     static final String TEMP_SUFFIX = ".qwtmp";
+    private static final String BACKUP_SUFFIX = ".qwbak";
 
     /**
      * Replaces the contents of an existing file so that it holds either the old or the
@@ -43,5 +47,65 @@ public final class SafeFileWriter {
         if (temp.renameTo(target)) return true;
         temp.delete();
         return false;
+    }
+
+    /** Opens a document for writing from the start. */
+    public interface DocumentOpener {
+        @Nullable
+        OutputStream open(@NonNull DocumentFile document) throws IOException;
+    }
+
+    /**
+     * The same for a file that can only be reached through a folder the user chose. There is
+     * no atomic rename over an existing document, so the order is: write a temporary file,
+     * rename the old one to "name.qwbak", rename the new one to "name", delete the old one.
+     * At every moment either "name" or "name.qwbak" holds a complete previous save.
+     *
+     * @return <code>false</code> if the file cannot be replaced this way; the old file is
+     * unchanged, and the caller may write to it directly
+     * @throws IOException if writing the new data failed (the old file is intact), or if the
+     * old file could only be left as "name.qwbak"
+     */
+    public static boolean replace(@NonNull DocumentFile parent, @NonNull String name,
+                                  @NonNull byte[] data, @NonNull DocumentOpener opener)
+            throws IOException {
+        var old = parent.findFile(name);
+        // Nothing to protect in a file that is missing or still empty.
+        if (old == null || !old.isFile() || old.length() == 0) return false;
+
+        var tempName = name + TEMP_SUFFIX;
+        var stale = parent.findFile(tempName);
+        if (stale != null) stale.delete();
+        var temp = parent.createFile("application/octet-stream", tempName);
+        if (temp == null) return false;
+
+        var written = false;
+        try {
+            var out = opener.open(temp);
+            if (out == null) return false;
+            try (var stream = out) {
+                stream.write(data);
+            }
+            written = true;
+        } finally {
+            if (!written) temp.delete();
+        }
+
+        var backupName = name + BACKUP_SUFFIX;
+        var staleBackup = parent.findFile(backupName);
+        if (staleBackup != null) staleBackup.delete();
+        if (!old.renameTo(backupName)) {
+            temp.delete();
+            return false;
+        }
+        if (!temp.renameTo(name)) {
+            temp.delete();
+            if (!old.renameTo(name)) {
+                throw new IOException("The previous save is kept as " + backupName);
+            }
+            return false;
+        }
+        old.delete();
+        return true;
     }
 }

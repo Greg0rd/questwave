@@ -25,6 +25,7 @@ import androidx.documentfile.provider.DocumentFile;
 import androidx.annotation.Nullable;
 
 import com.anggrayudi.storage.file.DocumentFileCompat;
+import com.anggrayudi.storage.file.DocumentFileType;
 import com.anggrayudi.storage.file.MimeType;
 
 import com.questwave.player.R;
@@ -648,6 +649,10 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             QuestLog.event("Save", "Written through a temporary file: " + file);
             return;
         }
+        if (file != null && replaceThroughFolder(file, gameData)) {
+            QuestLog.event("Save", "Written through a temporary file in the chosen folder: " + file);
+            return;
+        }
         QuestLog.event("Save", "Written through the provider stream"
                 + (file == null ? "" : " (the safe replace of " + file + " failed)"));
 
@@ -659,6 +664,17 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
             }
             out.write(gameData);
         }
+    }
+
+    /** The same safe replace without "all files access", through the folder permission. */
+    private boolean replaceThroughFolder(File file, byte[] gameData) throws IOException {
+        var parentPath = file.getParent();
+        if (parentPath == null) return false;
+        var parent = DocumentFileCompat.fromFullPath(context , parentPath ,
+                DocumentFileType.FOLDER , true , false);
+        if (parent == null) return false;
+        return SafeFileWriter.replace(parent , file.getName() , gameData ,
+                target -> context.getContentResolver().openOutputStream(target.getUri() , "wt"));
     }
 
     @Nullable
@@ -923,6 +939,9 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                     saveGameState(saveFile.getUri());
                 } else {
                     Log.e(TAG , "File not created");
+                    QuestLog.error("Save" , "The save the game asked for cannot be created: "
+                            + filename , null);
+                    showError(R.string.saveFailed);
                 }
             } else {
                 inter.showSaveGamePopup();
@@ -1033,15 +1052,43 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void ChangeQuestPath(String path) {
-        var dir = DocumentFile.fromFile(new File(path));
-        if (!dir.exists()) {
-            Log.e(TAG,"InnerGameData directory not found: " + path);
-            return;
+        var current = gameState.gameDir;
+        if (current == null) return;
+        var target = Paths.get(path).normalize().toString();
+        // The engine reports the folder after every load. The folder the player chose stays:
+        // a plain File of the same folder cannot be written without "all files access".
+        if (target.equals(normalizedPathOf(current))) return;
+        var dir = findInGameFolder(target);
+        if (dir == null) {
+            var plain = DocumentFile.fromFile(new File(target));
+            if (!plain.exists()) {
+                Log.e(TAG,"InnerGameData directory not found: " + path);
+                return;
+            }
+            dir = plain;
         }
-        if (!gameState.gameDir.equals(dir)) {
-            gameState.gameDir = dir;
-            gameContentResolver.setGameDir(dir , context);
+        gameState.gameDir = dir;
+        gameContentResolver.setGameDir(dir , context);
+    }
+
+    private String normalizedPathOf(DocumentFile dir) {
+        return Paths.get(documentWrap(dir).getAbsolutePath(context)).normalize().toString();
+    }
+
+    /** The folder at the path, reached from the folder the game was started from. */
+    @Nullable
+    private DocumentFile findInGameFolder(String target) {
+        var root = gameState.saveRootDir;
+        if (root == null) return null;
+        var rootPath = normalizedPathOf(root);
+        if (target.equals(rootPath)) return root;
+        if (!target.startsWith(rootPath + "/")) return null;
+        var dir = root;
+        for (var name : target.substring(rootPath.length() + 1).split("/")) {
+            dir = dir.findFile(name);
+            if (dir == null || !dir.isDirectory()) return null;
         }
+        return dir;
     }
 
     @Override

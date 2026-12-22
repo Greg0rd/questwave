@@ -92,6 +92,11 @@ jobs:
         id: name
         run: |
           v=$(grep -m1 'versionName' app/build.gradle | sed -E 's/.*"([^"]+)".*/\1/')
+          # A tag left on an older commit would publish another version under its name.
+          if [ "$GITHUB_REF_TYPE" = tag ] && [ "$GITHUB_REF_NAME" != "v$v" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match versionName $v of the tagged commit"
+            exit 1
+          fi
           mv Questwave-release.apk "Questwave-$v.apk"
           sha256sum "Questwave-$v.apk" > "Questwave-$v.apk.sha256"
           echo "APK_NAME=Questwave-$v.apk" >> "$GITHUB_ENV"

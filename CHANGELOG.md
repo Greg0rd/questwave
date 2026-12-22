@@ -30,6 +30,12 @@
 * The same goes for the pictures, gifs and videos that a game shows in a dialog or in the
   lists of actions and objects, and for a save a game opens by name: without "all files
   access" they are read through the game folder instead of failing as damaged.
+* A save the game makes itself by name no longer fails without "all files access": the
+  player kept replacing the chosen game folder with a plain path after every load. If such
+  a save still cannot be created, the player is told.
+* Without "all files access" an existing save is replaced through a temporary file and a
+  backup, like before with the access, instead of being overwritten in place.
+* The release workflow stops when the tag does not match the version in the sources.
 * QSP 5.7.0: a saved state bigger than a Java array can hold is refused instead of
   overflowing the size.
 * The text of a GitHub Release made by the workflow is the CHANGELOG section of its version.
