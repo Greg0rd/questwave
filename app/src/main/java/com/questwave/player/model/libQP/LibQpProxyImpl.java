@@ -1,6 +1,8 @@
 package com.questwave.player.model.libQP;
 
+import com.questwave.player.helpers.utils.PathUtil;
 import static com.questwave.player.helpers.utils.FileUtil.createFindDFile;
+import static com.questwave.player.helpers.utils.FileUtil.createFindDFolder;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
 import static com.questwave.player.helpers.utils.FileUtil.getFileContents;
 import static com.questwave.player.helpers.utils.PathUtil.isInsideRoot;
@@ -941,10 +943,11 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
     }
 
     @Override
-    public void OpenGame(String filename) {
+    public void OpenGame(String requested) {
         var inter = gameInterface;
         if (inter != null) {
-            if (filename != null) {
+            if (requested != null) {
+                final var filename = PathUtil.keepPlayerAutosave(requested , gameRootPath);
                 var saveFile = new File(filename);
                 // Without "all files access" the file is not visible by its path; it is
                 // then found through the game folder.
@@ -969,8 +972,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         var inter = gameInterface;
         if (inter != null) {
             if (filename != null) {
-                var file = new File(filename);
-                var saveFile = createFindDFile(gameState.gameDir , MimeType.TEXT , file.getName());
+                var saveFile = createGameSave(PathUtil.keepPlayerAutosave(filename , gameRootPath));
                 if (saveFile != null) {
                     saveGameState(saveFile.getUri());
                 } else {
@@ -983,6 +985,39 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
                 inter.showSaveGamePopup();
             }
         }
+    }
+
+    /**
+     * The file a script saves to, in the subfolder it names; missing folders are made.
+     * OPENGAME reads the same full path.
+     */
+    @Nullable
+    private DocumentFile createGameSave(String path) {
+        var parts = PathUtil.segmentsInsideRoot(path , gameRootPath);
+        var dir = gameState.saveRootDir;
+        if (parts == null || dir == null) {
+            // Not a path inside the game folder: keep the file in that folder, by its name.
+            return createFindDFile(gameState.gameDir , MimeType.TEXT , new File(path).getName());
+        }
+        for (int i = 0; i < parts.length - 1; i++) {
+            var child = findChild(dir , parts[i]);
+            dir = child != null ? child : createFindDFolder(dir , parts[i]);
+            if (dir == null || !dir.isDirectory()) return null;
+        }
+        var name = parts[parts.length - 1];
+        var existing = findChild(dir , name);
+        return existing != null ? existing : createFindDFile(dir , MimeType.TEXT , name);
+    }
+
+    /** The shared storage does not tell names apart by case, so neither does this lookup. */
+    @Nullable
+    private static DocumentFile findChild(DocumentFile dir , String name) {
+        var exact = dir.findFile(name);
+        if (exact != null) return exact;
+        for (var child : dir.listFiles()) {
+            if (name.equalsIgnoreCase(child.getName())) return child;
+        }
+        return null;
     }
 
     @Override

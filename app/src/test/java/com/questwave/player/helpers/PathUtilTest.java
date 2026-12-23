@@ -1,9 +1,12 @@
 package com.questwave.player.helpers;
 
 import static com.questwave.player.helpers.utils.PathUtil.isInsideRoot;
+import static com.questwave.player.helpers.utils.PathUtil.keepPlayerAutosave;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeFolderName;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeInsideRoot;
+import static com.questwave.player.helpers.utils.PathUtil.segmentsInsideRoot;
 import static com.questwave.player.helpers.utils.PathUtil.stripRootPrefix;
+import static org.junit.Assert.assertArrayEquals;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
@@ -89,5 +92,27 @@ public class PathUtilTest {
         assertEquals("_", normalizeFolderName(".."));
         assertEquals("_", normalizeFolderName("..."));
         assertFalse(normalizeFolderName("../x").contains("/"));
+    }
+
+    @Test
+    public void savePathKeepsItsSubfolders() {
+        assertArrayEquals(new String[]{"slots", "one.sav"},
+                segmentsInsideRoot("/sdcard/game/slots/one.sav", "/sdcard/game"));
+        assertArrayEquals(new String[]{"one.sav"},
+                segmentsInsideRoot("/sdcard/game/sub/../one.sav", "/sdcard/game/"));
+        assertNull(segmentsInsideRoot("/sdcard/game/../one.sav", "/sdcard/game"));
+        assertNull(segmentsInsideRoot("/sdcard/game2/one.sav", "/sdcard/game"));
+    }
+
+    @Test
+    public void scriptDoesNotTakeThePlayerAutosave() {
+        assertEquals("/sdcard/game/saves/game-autosave.sav",
+                keepPlayerAutosave("/sdcard/game/saves/autosave.sav", "/sdcard/game"));
+        assertEquals("/sdcard/game/Saves/game-autosave.sav",
+                keepPlayerAutosave("/sdcard/game/Saves/AutoSave.sav", "/sdcard/game"));
+        assertEquals("/sdcard/game/autosave.sav",
+                keepPlayerAutosave("/sdcard/game/autosave.sav", "/sdcard/game"));
+        assertEquals("/sdcard/game/sub/saves/autosave.sav",
+                keepPlayerAutosave("/sdcard/game/sub/saves/autosave.sav", "/sdcard/game"));
     }
 }

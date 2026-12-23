@@ -39,6 +39,34 @@ public final class PathUtil {
     }
 
     /**
+     * @return the folders and the name that lead from the root to the path, or
+     * <code>null</code> if the path is not inside the root
+     */
+    @Nullable
+    public static String[] segmentsInsideRoot(@Nullable String path, @Nullable String rootPath) {
+        if (!isInsideRoot(path, rootPath)) return null;
+        var root = normalizeInsideRoot(rootPath);
+        return normalizeInsideRoot(path).substring(root.length() + 1).split("/");
+    }
+
+    /**
+     * A script that asks for the file of the player's autosave ("saves/autosave.sav" in the
+     * game folder) gets a neighbour of it, both for saving and for opening: otherwise the game
+     * and the autosave would overwrite each other. Any other path is returned unchanged.
+     */
+    @NonNull
+    public static String keepPlayerAutosave(@NonNull String path, @Nullable String rootPath) {
+        var parts = segmentsInsideRoot(path, rootPath);
+        var name = "autosave.sav";
+        if (parts == null || parts.length != 2
+                || !parts[0].equalsIgnoreCase("saves") || !parts[1].equalsIgnoreCase(name)
+                || !path.regionMatches(true, path.length() - name.length(), name, 0, name.length())) {
+            return path;
+        }
+        return path.substring(0, path.length() - name.length()) + "game-autosave.sav";
+    }
+
+    /**
      * Game HTML may refer to a resource by its full path. Makes such a path relative
      * to the game folder; any other path is returned unchanged.
      *
