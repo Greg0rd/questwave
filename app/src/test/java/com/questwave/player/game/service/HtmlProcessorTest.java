@@ -85,6 +85,31 @@ public class HtmlProcessorTest {
     }
 
     @Test
+    public void scriptsAndStylesKeepTheirLines() {
+        var script = "<script>\n// note\nvar a = 1;\n</script>";
+        var style = "<STYLE type=\"text/css\">\n.a {\n color: red;\n}\n</STYLE>";
+
+        assertEquals("a<br>" + script + "<br>b<br>" + style + "<br>c",
+                sut.convertQspStringToWebViewHtml("a\n" + script + "\nb\n" + style + "\nc"));
+    }
+
+    @Test
+    public void scriptsKeepTheirLinesInHtmlMode() {
+        sut.setController(new SettingsController());
+
+        var result = sut.convertQspHtmlToWebViewHtml("a\n<script>\nx();\ny();\n</script>\nb");
+
+        assertEquals("<html><head></head><body>a<br><script>\nx();\ny();\n</script><br>b"
+                + "</body></html>", result);
+    }
+
+    @Test
+    public void tagInsideACommentDoesNotStopLineBreaks() {
+        assertEquals("<!-- <script> --><br>text<br></script>",
+                sut.convertQspStringToWebViewHtml("<!-- <script> -->\ntext\n</script>"));
+    }
+
+    @Test
     public void convertQspStringToWebViewHtml_lineBreaks() {
         String str = "Test1\nTest2\r\nTest3";
 

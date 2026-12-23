@@ -102,9 +102,27 @@ public class HtmlProcessor {
         return exec.replace("\\", "/");
     }
 
+    /** Comments are matched too, so that a tag written inside one is not taken for a block. */
+    private static final Pattern CODE_OR_COMMENT = Pattern.compile(
+            "<!--.*?-->|<(script|style)\\b[^>]*>.*?</\\1\\s*>",
+            Pattern.CASE_INSENSITIVE | Pattern.DOTALL);
+
+    /** A line break of the text becomes a {@code <br>}; scripts and styles are left as written. */
     @NonNull
     private String lineBreaksInHTML(@NonNull String s) {
-        return s.replace("\n", "<br>")
+        var matcher = CODE_OR_COMMENT.matcher(s);
+        var result = new StringBuilder(s.length());
+        var from = 0;
+        while (matcher.find()) {
+            result.append(toBreaks(s.substring(from, matcher.start()))).append(matcher.group());
+            from = matcher.end();
+        }
+        return result.append(toBreaks(s.substring(from))).toString();
+    }
+
+    @NonNull
+    private static String toBreaks(@NonNull String text) {
+        return text.replace("\n", "<br>")
                 .replace("\r", "");
     }
 
