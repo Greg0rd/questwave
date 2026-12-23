@@ -53,7 +53,6 @@ import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.utils.AppLocaleUtil;
 import com.questwave.player.model.libQP.LibQpProxy;
 import com.questwave.player.model.service.AudioPlayer;
-import com.questwave.player.model.service.HtmlProcessor;
 import com.questwave.player.ui.dialogs.GameDialogFrags;
 import com.questwave.player.ui.dialogs.GameDialogType;
 import com.questwave.player.ui.dialogs.GamePatternDialogFrags;
@@ -73,6 +72,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
+import java.util.function.Supplier;
 
 public class GameActivity extends AppCompatActivity implements
         GamePatternDialogFrags.GamePatternDialogList {
@@ -100,7 +100,6 @@ public class GameActivity extends AppCompatActivity implements
     private NavController navController;
     private BottomNavigationView navigationView;
 
-    private HtmlProcessor htmlProcessor;
     private LibQpProxy libQpProxy;
     private AudioPlayer audioPlayer;
 
@@ -439,7 +438,6 @@ public class GameActivity extends AppCompatActivity implements
         gameViewModel.attachAudioListener();
         gameViewModel.startLibQsp(com.questwave.player.model.libQP.QspEngine
                 .fromId(getIntent().getStringExtra("gameEngine")));
-        htmlProcessor = gameViewModel.getHtmlProcessor();
         audioPlayer = gameViewModel.getAudioPlayer();
         libQpProxy = gameViewModel.getLibQspProxy();
     }
@@ -447,7 +445,6 @@ public class GameActivity extends AppCompatActivity implements
     private void restartServices() {
         gameViewModel.setFullPathGameDir(getIntent().getStringExtra("gameDirUri"));
         gameViewModel.attachAudioListener();
-        htmlProcessor = gameViewModel.getHtmlProcessor();
         audioPlayer = gameViewModel.getAudioPlayer();
         libQpProxy = gameViewModel.getLibQspProxy();
     }
@@ -640,7 +637,6 @@ public class GameActivity extends AppCompatActivity implements
             // again as "ru" over "ru_RU" restarted the game screen on every start.
             AppLocaleUtil.applyPreferredLanguage(this,
                     settingsController.language.equals("ru") ? "ru" : "en");
-            htmlProcessor = gameViewModel.getHtmlProcessor();
         }
     }
 
@@ -775,27 +771,25 @@ public class GameActivity extends AppCompatActivity implements
         if (!isMainThread()) {
             runOnUiThread(() -> showMessageDialog(inputString, latch));
         } else {
-            var manager = getFragManager();
-            if (manager == null) {
-                latch.countDown();
-                return;
-            }
-
             var config = libQpProxy.getGameState().interfaceConfig;
-            var processedMsg = config.useHtml ? htmlProcessor.removeHTMLTags(inputString) : inputString;
-            if (processedMsg == null) {
-                processedMsg = "";
-            }
+            var stripped = config.useHtml
+                    ? gameViewModel.getHtmlProcessor().removeHTMLTags(inputString)
+                    : inputString;
+            var processedMsg = stripped == null ? "" : stripped;
             if (gameViewModel.outputBooleanObserver.hasObservers()) {
                 gameViewModel.outputBooleanObserver = new MutableLiveData<>();
             }
-            var dialogFragment = new GameDialogFrags();
-            dialogFragment.setDialogType(GameDialogType.MESSAGE_DIALOG);
-            dialogFragment.setProcessedMsg(processedMsg);
-            dialogFragment.setCancelable(false);
-            showAllowingStateLoss(manager , dialogFragment , "showMessageDialogFragment");
+            var pending = gameViewModel.pendingDialog;
+            showWaitedDialog("showMessageDialogFragment" , () -> {
+                var dialogFragment = new GameDialogFrags();
+                dialogFragment.setDialogType(GameDialogType.MESSAGE_DIALOG);
+                dialogFragment.setProcessedMsg(processedMsg);
+                dialogFragment.setCancelable(false);
+                return dialogFragment;
+            });
             gameViewModel.outputBooleanObserver.observeForever(aBoolean -> {
                 if (aBoolean) {
+                    pending.clear();
                     latch.countDown();
                 }
             });
@@ -807,30 +801,8 @@ public class GameActivity extends AppCompatActivity implements
         if (!isMainThread()) {
             runOnUiThread(() -> showInputDialog(inputString, inputQueue));
         } else {
-            var manager = getFragManager();
-            if (manager == null) {
-                inputQueue.offer("");
-                return;
-            }
-
-            var config = libQpProxy.getGameState().interfaceConfig;
-            var message = config.useHtml ? htmlProcessor.removeHTMLTags(inputString) : inputString;
-            if (message == null) {
-                message = "";
-            }
-            if (gameViewModel.outputTextObserver.hasObservers()) {
-                gameViewModel.outputTextObserver = new MutableLiveData<>();
-            }
-            var dialogFragment = new GameDialogFrags();
-            dialogFragment.setDialogType(GameDialogType.INPUT_DIALOG);
-            if (message.equals("userInputTitle")) {
-                dialogFragment.setMessage(getString(R.string.userInputTitle));
-            } else {
-                dialogFragment.setMessage(message);
-            }
-            dialogFragment.setCancelable(false);
-            showAllowingStateLoss(manager , dialogFragment , "inputDialogFragment");
-            gameViewModel.outputTextObserver.observeForever(inputQueue::offer);
+            showTextDialog(GameDialogType.INPUT_DIALOG , "inputDialogFragment" ,
+                    inputString , "userInputTitle" , R.string.userInputTitle , inputQueue);
         }
     }
 
@@ -839,31 +811,35 @@ public class GameActivity extends AppCompatActivity implements
         if (!isMainThread()) {
             runOnUiThread(() -> showExecutorDialog(inputString, inputQueue));
         } else {
-            var manager = getFragManager();
-            if (manager == null) {
-                inputQueue.offer("");
-                return;
-            }
-
-            var config = libQpProxy.getGameState().interfaceConfig;
-            var message = config.useHtml ? htmlProcessor.removeHTMLTags(inputString) : inputString;
-            if (message == null) {
-                message = "";
-            }
-            if (gameViewModel.outputTextObserver.hasObservers()) {
-                gameViewModel.outputTextObserver = new MutableLiveData<>();
-            }
-            var dialogFragment = new GameDialogFrags();
-            dialogFragment.setDialogType(GameDialogType.EXECUTOR_DIALOG);
-            if (message.equals("execStringTitle")) {
-                dialogFragment.setMessage(getString(R.string.execStringTitle));
-            } else {
-                dialogFragment.setMessage(message);
-            }
-            dialogFragment.setCancelable(false);
-            showAllowingStateLoss(manager , dialogFragment , "executorDialogFragment");
-            gameViewModel.outputTextObserver.observeForever(inputQueue::offer);
+            showTextDialog(GameDialogType.EXECUTOR_DIALOG , "executorDialogFragment" ,
+                    inputString , "execStringTitle" , R.string.execStringTitle , inputQueue);
         }
+    }
+
+    private void showTextDialog(@NonNull GameDialogType type , @NonNull String tag ,
+                                @Nullable String inputString , @NonNull String defaultKey ,
+                                int defaultTitle , @NonNull ArrayBlockingQueue<String> inputQueue) {
+        var config = libQpProxy.getGameState().interfaceConfig;
+        var stripped = config.useHtml
+                ? gameViewModel.getHtmlProcessor().removeHTMLTags(inputString)
+                : inputString;
+        var message = stripped == null ? ""
+                : stripped.equals(defaultKey) ? getString(defaultTitle) : stripped;
+        if (gameViewModel.outputTextObserver.hasObservers()) {
+            gameViewModel.outputTextObserver = new MutableLiveData<>();
+        }
+        var pending = gameViewModel.pendingDialog;
+        showWaitedDialog(tag , () -> {
+            var dialogFragment = new GameDialogFrags();
+            dialogFragment.setDialogType(type);
+            dialogFragment.setMessage(message);
+            dialogFragment.setCancelable(false);
+            return dialogFragment;
+        });
+        gameViewModel.outputTextObserver.observeForever(text -> {
+            pending.clear();
+            inputQueue.offer(text);
+        });
     }
 
     public void showMenuDialog (@NonNull ArrayList<String> items ,
@@ -871,24 +847,48 @@ public class GameActivity extends AppCompatActivity implements
         if (!isMainThread()) {
             runOnUiThread(() -> showMenuDialog(items, resultQueue));
         } else {
-            var manager = getFragManager();
-            if (manager == null) {
-                resultQueue.offer(-1);
-                return;
-            }
-
             if (gameViewModel.outputIntObserver.hasObservers()) {
                 gameViewModel.outputIntObserver = new MutableLiveData<>();
             }
-            var dialogFragment = new GameDialogFrags();
-            dialogFragment.setDialogType(GameDialogType.MENU_DIALOG);
-            dialogFragment.setItems(items);
-            // A tap outside or Back closes the menu; the dialog then reports -1, which means
-            // that nothing was chosen (see onDialogNegativeClick).
-            dialogFragment.setCancelable(true);
-            showAllowingStateLoss(manager , dialogFragment , "showMenuDialogFragment");
-            gameViewModel.outputIntObserver.observeForever(resultQueue::offer);
+            var pending = gameViewModel.pendingDialog;
+            showWaitedDialog("showMenuDialogFragment" , () -> {
+                var dialogFragment = new GameDialogFrags();
+                dialogFragment.setDialogType(GameDialogType.MENU_DIALOG);
+                dialogFragment.setItems(items);
+                // A tap outside or Back closes the menu; the dialog then reports -1, which
+                // means that nothing was chosen (see GameDialogFrags.onCancel).
+                dialogFragment.setCancelable(true);
+                return dialogFragment;
+            });
+            gameViewModel.outputIntObserver.observeForever(result -> {
+                pending.clear();
+                resultQueue.offer(result);
+            });
         }
+    }
+
+    /**
+     * Shows a dialog the engine waits for. This screen may have been replaced since the engine
+     * asked, so the current one shows it; without one, the next does in onPostResume().
+     */
+    private void showWaitedDialog(@NonNull String tag ,
+                                  @NonNull Supplier<DialogFragment> factory) {
+        gameViewModel.pendingDialog.set(tag , factory);
+        var screen = gameViewModel.gameActivityObservableField.get();
+        var manager = screen == null ? null : screen.getFragManager();
+        if (manager != null) showAllowingStateLoss(manager , factory.get() , tag);
+    }
+
+    @Override
+    protected void onPostResume() {
+        super.onPostResume();
+        var manager = getFragManager();
+        if (manager == null) return;
+        // A dialog shown a moment ago must be counted as shown.
+        manager.executePendingTransactions();
+        var pending = gameViewModel.pendingDialog;
+        var dialog = pending.createMissing(tag -> manager.findFragmentByTag(tag) != null);
+        if (dialog != null) showAllowingStateLoss(manager , dialog , pending.tag());
     }
 
     @Override

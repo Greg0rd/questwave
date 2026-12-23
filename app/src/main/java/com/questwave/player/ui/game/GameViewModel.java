@@ -33,6 +33,7 @@ import android.webkit.WebViewClient;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.fragment.app.DialogFragment;
 import androidx.databinding.ObservableBoolean;
 import androidx.databinding.ObservableField;
 import androidx.lifecycle.AndroidViewModel;
@@ -49,6 +50,7 @@ import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.diagnostics.WebDiagnostics;
 import com.questwave.player.helpers.utils.PendingAnswer;
+import com.questwave.player.helpers.utils.PendingDialog;
 import com.questwave.player.helpers.utils.StringUtil;
 import com.questwave.player.model.libQP.GameState;
 import com.questwave.player.model.libQP.LibQpProxy;
@@ -94,6 +96,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     public MutableLiveData<String> outputTextObserver = new MutableLiveData<>();
     public MutableLiveData<Integer> outputIntObserver = new MutableLiveData<>();
     public MutableLiveData<Boolean> outputBooleanObserver = new MutableLiveData<>(false);
+    /** The dialog the engine waits for, to be shown again if the screen is recreated. */
+    public final PendingDialog<DialogFragment> pendingDialog = new PendingDialog<>();
 
     private final MutableLiveData<SettingsController> controllerObserver = new MutableLiveData<>();
     private final MutableLiveData<String> mainDescLiveData = new MutableLiveData<>();
