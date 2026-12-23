@@ -373,10 +373,13 @@ QSP_BOOL qspReadEncodedVariant(QSPString *strs, int strsCount, int *curIndex, QS
             int itemsCount;
             if (ind >= strsCount) return QSP_FALSE;
             itemsCount = qspReadEncodedIntVal(strs[ind++], isUCS2);
+            /* Every item takes at least two more lines: a larger count means a broken file */
+            if (itemsCount > (strsCount - ind) / 2) return QSP_FALSE;
             if (itemsCount > 0)
             {
                 int i;
                 QSPVariant *vals = (QSPVariant *)malloc(itemsCount * sizeof(QSPVariant));
+                if (!vals) return QSP_FALSE;
                 for (i = 0; i < itemsCount; ++i)
                 {
                     if (!qspReadEncodedVariant(strs, strsCount, &ind, isUCS2, vals + i))
