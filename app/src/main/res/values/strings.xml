@@ -232,6 +232,7 @@
     <string name="saveOtherEngine">This save was made with QSP %1$s, but this game runs on QSP %2$s. Change the engine on the game page to load it.</string>
     <string name="autosave">Autosave</string>
     <string name="autosaveRestored">The game was restored from the autosave</string>
+    <string name="autosaveOutdated">The last autosave was not written. Restored an earlier one, from %1$s</string>
     <string name="deleteSaveTitle">Delete save…</string>
     <string name="deleteSaveHeader">Delete save</string>
     <string name="deleteSlotQuestion">Delete slot %d?</string>

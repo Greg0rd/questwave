@@ -11,6 +11,7 @@ import android.media.AudioManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.text.format.DateUtils;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.Menu;
@@ -303,6 +304,9 @@ public class GameActivity extends AppCompatActivity implements
         final var proxy = libQpProxy;
         final var gameDir = proxy.getGameState().savesParent();
         if (gameDir == null) return;
+        // Set before the write is queued: the process may end before it gets its turn.
+        final var context = getApplicationContext();
+        final var mark = AutosaveMark.requested(context , proxy.getGameState().gameId);
         Io.FILES.execute(() -> {
             try {
                 var dir = createFindDFolder(gameDir , "saves");
@@ -317,7 +321,8 @@ public class GameActivity extends AppCompatActivity implements
                     if (proxy.isStarted()) {
                         QuestLog.count("autosaves");
                         QuestLog.event("Autosave" , "Writing the autosave");
-                        proxy.saveGameState(file.getUri());
+                        proxy.saveGameState(file.getUri() ,
+                                () -> AutosaveMark.written(context , mark));
                     }
                 });
             } catch (RuntimeException ex) {
@@ -489,6 +494,8 @@ public class GameActivity extends AppCompatActivity implements
                 }
             }
             final var autosave = autosaveFile;
+            final var outdated = autosave != null && AutosaveMark.isMissing(context , gameId);
+            final var autosaveTime = outdated ? autosave.lastModified() : 0;
             runOnUiThread(() -> {
                 if (restore && autosave == null) {
                     // Nothing to return to: the same outcome as before autosaves existed.
@@ -503,8 +510,14 @@ public class GameActivity extends AppCompatActivity implements
                 }
                 proxy.runGame(gameId, gameTitle, gameDir, gameFile);
                 if (autosave != null) {
-                    QuestLog.event("Autosave" , "Restoring the game from the autosave");
-                    Toast.makeText(context , R.string.autosaveRestored , Toast.LENGTH_LONG).show();
+                    QuestLog.event("Autosave" , "Restoring the game from the autosave"
+                            + (outdated ? "; the last one was not written, this one is older" : ""));
+                    var message = outdated
+                            ? context.getString(R.string.autosaveOutdated ,
+                                    DateUtils.formatDateTime(context , autosaveTime ,
+                                            DateUtils.FORMAT_SHOW_DATE | DateUtils.FORMAT_SHOW_TIME))
+                            : context.getString(R.string.autosaveRestored);
+                    Toast.makeText(context , message , Toast.LENGTH_LONG).show();
                     gameViewModel.doWithCounterDisabled(() -> proxy.loadGameState(autosave.getUri()));
                 }
             });

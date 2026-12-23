@@ -617,8 +617,13 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
 
     @Override
     public void saveGameState(final Uri uri) {
+        saveGameState(uri , null);
+    }
+
+    @Override
+    public void saveGameState(final Uri uri , @Nullable final Runnable onSaved) {
         if (!isSameThread(libQspThread)) {
-            runOnQspThread(() -> saveGameState(uri));
+            runOnQspThread(() -> saveGameState(uri , onSaved));
             return;
         }
         if (uri == null) return;
@@ -633,6 +638,7 @@ public class LibQpProxyImpl implements LibQpProxy, LibQpCallbacks {
         }
         try {
             writeSave(uri, gameData);
+            if (onSaved != null) onSaved.run();
             final var savedMs = SystemClock.uptimeMillis() - started;
             QuestLog.count("saves");
             QuestLog.max("saveMs" , savedMs);

@@ -230,6 +230,7 @@
     <string name="saveOtherEngine">Это сохранение сделано в QSP %1$s, а игра запущена на QSP %2$s. Чтобы загрузить его, смени движок на странице игры.</string>
     <string name="autosave">Автосохранение</string>
     <string name="autosaveRestored">Игра восстановлена из автосохранения</string>
+    <string name="autosaveOutdated">Последнее автосохранение не записалось. Восстановлено более раннее, от %1$s</string>
     <string name="deleteSaveTitle">Удалить сохранение…</string>
     <string name="deleteSaveHeader">Удалить сохранение</string>
     <string name="deleteSlotQuestion">Удалить слот %d?</string>

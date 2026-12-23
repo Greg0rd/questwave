@@ -2,6 +2,7 @@ package com.questwave.player.model.libQP;
 
 import android.net.Uri;
 
+import androidx.annotation.Nullable;
 import androidx.documentfile.provider.DocumentFile;
 
 import com.questwave.player.ui.game.GameInterface;
@@ -38,6 +39,9 @@ public interface LibQpProxy {
     void restartGame();
     void loadGameState(Uri uri);
     void saveGameState(Uri uri);
+
+    /** The same, and runs the action once the save is in the file; a failed save does not. */
+    void saveGameState(Uri uri, @Nullable Runnable onSaved);
 
     /**
      * @param shown the list of actions the tapped row belongs to; the tap is ignored if the
