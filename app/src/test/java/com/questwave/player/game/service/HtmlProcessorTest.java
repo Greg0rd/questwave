@@ -35,6 +35,37 @@ public class HtmlProcessorTest {
                 convertImage(false, false));
     }
 
+    private String styledImage(String style) {
+        var controller = new SettingsController();
+        controller.isUseAutoWidth = true;
+        controller.isUseAutoHeight = true;
+        sut.setController(controller);
+        var result = sut.convertQspHtmlToWebViewHtml("<img src=\"a.png\" style=\"" + style + "\">");
+        var start = result.indexOf("style=\"") + "style=\"".length();
+        return result.substring(start, result.indexOf('"', start));
+    }
+
+    @Test
+    public void imageKeepsTheStyleOfTheGame() {
+        assertEquals("float: left; margin: 4px; display: inline; height: auto; max-width: 100%;",
+                styledImage("float: left; margin: 4px"));
+    }
+
+    @Test
+    public void imageKeepsTheDisplayOfTheGame() {
+        assertEquals("display:none; height: auto; max-width: 100%;", styledImage("display:none;"));
+    }
+
+    @Test
+    public void videoKeepsTheStyleOfTheGame() {
+        var controller = new SettingsController();
+        sut.setController(controller);
+
+        var result = sut.convertQspHtmlToWebViewHtml("<video style=\"margin: auto\"></video>");
+
+        org.junit.Assert.assertTrue(result, result.contains("style=\"margin: auto; max-width:100%;\""));
+    }
+
     @Test
     public void convertQspHtmlToWebViewHtml_escapedQuotes() {
         String html = "Test1 \\\"Test2\\\" Test3";

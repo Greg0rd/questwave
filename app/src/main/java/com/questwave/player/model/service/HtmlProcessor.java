@@ -121,16 +121,34 @@ public class HtmlProcessor {
                     img.attr("onclick" , "img.onClickImage(this.src);");
                 }
             }
-            img.attr("style", ImageStyle.of(
+            img.attr("style", mergeStyle(img.attr("style"), ImageStyle.of(
                     controller.isUseAutoWidth, controller.customWidthImage,
-                    controller.isUseAutoHeight, controller.customHeightImage));
+                    controller.isUseAutoHeight, controller.customHeightImage)));
         }
     }
 
     private void processHTMLVideos(Element documentBody) {
-        documentBody.select("video")
-                .attr("style", "max-width:100%;")
-                .attr("muted", "true");
+        for (var video : documentBody.select("video")) {
+            video.attr("style", mergeStyle(video.attr("style"), "max-width:100%;"))
+                    .attr("muted", "true");
+        }
+    }
+
+    private static final Pattern DISPLAY_PROPERTY =
+            Pattern.compile("(^|;)\\s*display\\s*:", Pattern.CASE_INSENSITIVE);
+
+    /**
+     * Keeps the game's own style and puts the player's size rules after it, so they win.
+     * The game's "display" stays too: a hidden or a block picture must not turn inline.
+     */
+    @NonNull
+    private static String mergeStyle(@NonNull String game, @NonNull String player) {
+        var own = game.trim();
+        if (own.isEmpty()) return player;
+        var rules = DISPLAY_PROPERTY.matcher(own).find()
+                ? player.replace("display: inline; ", "")
+                : player;
+        return (own.endsWith(";") ? own : own + ";") + " " + rules;
     }
 
     /**
