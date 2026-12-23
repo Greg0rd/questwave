@@ -96,7 +96,7 @@ public final class QuestLog {
     /** System lines that were cut from the log, by tag. */
     private static final java.util.concurrent.ConcurrentHashMap<String, java.util.concurrent.atomic.AtomicLong>
             CUT = new java.util.concurrent.ConcurrentHashMap<>();
-    private static final AtomicInteger STARTED_ACTIVITIES = new AtomicInteger();
+    private static final ScreenGate SCREENS = new ScreenGate();
 
     /** Emergency memory reserve released on uncaught exceptions so OOM crashes can still be logged. */
     @SuppressWarnings("unused")
@@ -705,7 +705,8 @@ public final class QuestLog {
             @Override
             public void onActivityStarted(@NonNull Activity activity) {
                 lastTick = SystemClock.uptimeMillis();
-                STARTED_ACTIVITIES.incrementAndGet();
+                SCREENS.screenStarted();
+                if (fullMode) startMainTick();
                 logLife(name(activity) + " started");
             }
 
@@ -721,7 +722,7 @@ public final class QuestLog {
 
             @Override
             public void onActivityStopped(@NonNull Activity activity) {
-                var left = STARTED_ACTIVITIES.decrementAndGet();
+                var left = SCREENS.screenStopped();
                 logLife(name(activity) + " stopped");
                 if (left <= 0) writeSummary();
             }
@@ -816,28 +817,40 @@ public final class QuestLog {
         }
     }
 
-    private static void watchdogLoop() {
-        var main = new Handler(Looper.getMainLooper());
-        main.post(new Runnable() {
-            @Override
-            public void run() {
-                lastTick = SystemClock.uptimeMillis();
-                main.postDelayed(this, TICK_MS);
-            }
-        });
+    /** Proof that the main thread is alive; ticks only while a screen is started. */
+    private static final Runnable MAIN_TICK = new Runnable() {
+        @Override
+        public void run() {
+            lastTick = SystemClock.uptimeMillis();
+            if (SCREENS.isShown()) MainHandler.INSTANCE.postDelayed(this, TICK_MS);
+        }
+    };
 
+    /** Made on first use: the unit tests load this class without a main looper. */
+    private static final class MainHandler {
+        static final Handler INSTANCE = new Handler(Looper.getMainLooper());
+    }
+
+    private static void startMainTick() {
+        MainHandler.INSTANCE.removeCallbacks(MAIN_TICK);
+        MainHandler.INSTANCE.post(MAIN_TICK);
+    }
+
+    private static void watchdogLoop() {
         var slow = false;
         var anr = false;
         var blockedSince = 0L;
         var nextHeartbeat = SystemClock.uptimeMillis() + HEARTBEAT_MS;
         while (true) {
             try {
+                // In the background nothing is watched, and no timer may run: see ScreenGate.
+                SCREENS.awaitShown();
                 Thread.sleep(TICK_MS);
             } catch (InterruptedException ex) {
                 return;
             }
             var now = SystemClock.uptimeMillis();
-            if (STARTED_ACTIVITIES.get() <= 0) {
+            if (!SCREENS.isShown()) {
                 slow = false;
                 anr = false;
                 continue;
