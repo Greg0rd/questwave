@@ -27,19 +27,14 @@ public final class FolderIndex<T> {
         this.reader = reader;
     }
 
+    /**
+     * @return <code>null</code> if the folder as it was read has no such file; it is not read
+     * again for that, so that a picture the game lacks stays as cheap as one search
+     */
     @Nullable
     public T find(@NonNull String folder, @NonNull String name) {
-        var key = name.toLowerCase(Locale.ROOT);
-        var known = folders.get(folder);
-        if (known != null) {
-            var found = known.get(key);
-            if (found != null) return found;
-        }
-        // Not read yet, or the file may have appeared since. Read again, unless another
-        // thread has just done so.
-        var fresh = folders.compute(folder, (path, current) ->
-                current != null && current != known ? current : read(path));
-        return fresh == null ? null : fresh.get(key);
+        var files = folders.computeIfAbsent(folder, this::read);
+        return files == null ? null : files.get(name.toLowerCase(Locale.ROOT));
     }
 
     /** Drops what is known about a folder, for when one of its files could not be opened. */

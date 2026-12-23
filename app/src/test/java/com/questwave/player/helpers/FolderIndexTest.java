@@ -46,13 +46,13 @@ public class FolderIndexTest {
     }
 
     @Test
-    public void fileThatAppearedLaterIsFound() {
+    public void absentFileDoesNotMakeTheFolderReadAgain() {
         disk.put("pic/a.jpg", "A");
         sut.find("pic", "a.jpg");
-        disk.put("pic/new.jpg", "N");
 
-        assertEquals("N", sut.find("pic", "new.jpg"));
-        assertEquals(2, reads.get());
+        assertNull(sut.find("pic", "none.jpg"));
+        assertNull(sut.find("pic", "none.jpg"));
+        assertEquals(1, reads.get());
     }
 
     @Test
