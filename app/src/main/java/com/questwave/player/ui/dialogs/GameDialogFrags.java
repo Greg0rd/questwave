@@ -1,6 +1,7 @@
 package com.questwave.player.ui.dialogs;
 
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.graphics.Canvas;
 import android.graphics.Movie;
 import android.net.Uri;
@@ -229,7 +230,6 @@ public class GameDialogFrags extends GamePatternDialogFrags {
             case MENU_DIALOG -> {
                 builder.setItems(items.toArray(new CharSequence[0]) ,
                         (dialog , which) -> listener.onDialogListClick(this , which));
-                builder.setOnCancelListener(dialog -> listener.onDialogNegativeClick(this));
                 return builder.create();
             }
             case MESSAGE_DIALOG -> {
@@ -383,6 +383,16 @@ public class GameDialogFrags extends GamePatternDialogFrags {
         });
         view.setVideoURI(MediaSource.toUri(requireContext() , path));
         return view;
+    }
+
+    /**
+     * The fragment owns the cancel listener of its dialog and replaces one set on the builder,
+     * so a menu closed with Back or a tap outside is reported from here.
+     */
+    @Override
+    public void onCancel(@NonNull DialogInterface dialog) {
+        super.onCancel(dialog);
+        if (dialogType == GameDialogType.MENU_DIALOG) listener.onDialogNegativeClick(this);
     }
 
     @Override
