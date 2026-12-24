@@ -6,7 +6,7 @@
 
 **A modern player for interactive text quests in the QSP format, for Android.**
 
-Version 1.1.4 · QSP 5.9.5 and 5.7.0 engines · Material 3 Expressive · Android 16+
+Version 1.1.5 · QSP 5.9.5 and 5.7.0 engines · Material 3 Expressive · Android 16+
 
 English · [Русский](README.ru.md)
 

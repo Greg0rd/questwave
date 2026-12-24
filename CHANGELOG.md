@@ -1,5 +1,25 @@
 # Changelog
 
+## 1.1.5
+
+* **Saves.** A save that a game writes into a subfolder stays there, so it can be loaded
+  again. A broken save file is refused instead of crashing the app. If the restored autosave
+  is an old one, the app says so.
+* **Dialogs no longer get lost.** A message, input or menu that a game asks for while the app
+  is in the background is shown again, and closing a game menu with Back no longer leaves the
+  game hanging.
+* **Game pages look as their authors made them.** The game's own style of images and videos
+  is kept, and scripts and styles written on several lines work.
+* **Pictures and videos load faster** without "all files access": a file is opened directly
+  instead of being searched for from the root of the storage (on the test phone a typical
+  picture took about 65 ms before and 37 ms now). The list of games is read with fewer
+  requests to the system.
+* With the debug log on, Android no longer closes the app for using the processor in the
+  background.
+* No more crash at start on a phone without the "all files access" settings screen.
+* Deleting a game now warns that its saves are deleted too. Three error messages are
+  translated into Russian.
+
 ## 1.1.4
 
 * **No network access at all.** The `INTERNET` permission is removed and the game pages are
