@@ -12,13 +12,12 @@ import android.Manifest;
 import android.annotation.SuppressLint;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Environment;
-import android.provider.Settings;
 import android.util.Log;
 
+import com.questwave.player.helpers.utils.FilesAccessSettings;
 import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.utils.ThemeUtil;
 import android.view.KeyEvent;
@@ -45,7 +44,6 @@ import com.anggrayudi.storage.SimpleStorageHelper;
 import com.google.android.material.floatingactionbutton.FloatingActionButton;
 
 import com.questwave.player.helpers.diagnostics.CrashReport;
-import com.questwave.player.BuildConfig;
 import com.questwave.player.QuestwaveApplication;
 import com.questwave.player.R;
 import com.questwave.player.databinding.ActivityStockBinding;
@@ -248,7 +246,7 @@ public class StockActivity extends AppCompatActivity implements
             // Games read the files they include (INCLUDE, OPENQST) by their path, which the
             // system allows only with "all files access": ask for it while it is not given.
             if (!Environment.isExternalStorageManager()) {
-                openAllFilesAccessSettings();
+                FilesAccessSettings.open(this);
             }
         } else {
             if (ActivityCompat.checkSelfPermission(this, Manifest.permission.READ_EXTERNAL_STORAGE) != PackageManager.PERMISSION_GRANTED
@@ -256,18 +254,6 @@ public class StockActivity extends AppCompatActivity implements
                 var permission = new String[]{ Manifest.permission.READ_EXTERNAL_STORAGE , Manifest.permission.WRITE_EXTERNAL_STORAGE};
                 ActivityCompat.requestPermissions(this, permission , READ_EXTERNAL_STORAGE_CODE);
             }
-        }
-    }
-
-    private void openAllFilesAccessSettings() {
-        try {
-            Uri uri = Uri.parse("package:" + BuildConfig.APPLICATION_ID);
-            Intent intent = new Intent(Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION, uri);
-            startActivity(intent);
-        } catch (Exception ex) {
-            Intent intent = new Intent();
-            intent.setAction(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION);
-            startActivity(intent);
         }
     }
 

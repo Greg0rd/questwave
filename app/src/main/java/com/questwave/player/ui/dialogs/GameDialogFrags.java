@@ -4,7 +4,6 @@ import android.app.Dialog;
 import android.content.DialogInterface;
 import android.graphics.Canvas;
 import android.graphics.Movie;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -26,6 +25,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.android.material.textfield.TextInputLayout;
 
 import com.questwave.player.R;
+import com.questwave.player.helpers.utils.FilesAccessSettings;
 import com.questwave.player.helpers.utils.MediaSource;
 import com.questwave.player.databinding.DialogImageBinding;
 
@@ -71,15 +71,7 @@ public class GameDialogFrags extends GamePatternDialogFrags {
 
     private void openFilesAccessSettings() {
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.R) return;
-        var context = requireContext();
-        try {
-            startActivity(new android.content.Intent(
-                    android.provider.Settings.ACTION_MANAGE_APP_ALL_FILES_ACCESS_PERMISSION ,
-                    Uri.parse("package:" + context.getPackageName())));
-        } catch (RuntimeException ex) {
-            startActivity(new android.content.Intent(
-                    android.provider.Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION));
-        }
+        FilesAccessSettings.open(requireContext());
     }
 
     public void setDialogType(GameDialogType dialogType) {
