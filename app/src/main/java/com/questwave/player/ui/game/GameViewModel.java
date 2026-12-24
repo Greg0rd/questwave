@@ -4,6 +4,7 @@ import static com.questwave.player.helpers.utils.ExecCommandUtil.getExecCommand;
 import static com.questwave.player.helpers.utils.ColorUtil.convertRGBAToBGRA;
 import static com.questwave.player.helpers.utils.ColorUtil.getHexColor;
 import static com.questwave.player.helpers.utils.FileUtil.documentWrap;
+import static com.questwave.player.helpers.utils.PathUtil.childDocumentId;
 import static com.questwave.player.helpers.utils.PathUtil.getExtension;
 import static com.questwave.player.helpers.utils.LinkUtil.browserAddress;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeInsideRoot;
@@ -21,6 +22,7 @@ import android.net.Uri;
 import android.graphics.Bitmap;
 import android.os.Handler;
 import android.os.SystemClock;
+import android.provider.DocumentsContract;
 import android.util.Log;
 import android.view.View;
 import android.webkit.MimeTypeMap;
@@ -49,8 +51,6 @@ import com.questwave.player.R;
 import com.questwave.player.helpers.diagnostics.CrashReport;
 import com.questwave.player.helpers.diagnostics.QuestLog;
 import com.questwave.player.helpers.diagnostics.WebDiagnostics;
-import com.questwave.player.helpers.utils.FolderIndex;
-import com.questwave.player.helpers.utils.FolderListing;
 import com.questwave.player.helpers.utils.PendingAnswer;
 import com.questwave.player.helpers.utils.PendingDialog;
 import com.questwave.player.helpers.utils.StringUtil;
@@ -70,9 +70,7 @@ import java.io.FileNotFoundException;
 import java.io.IOException;
 import java.io.InputStream;
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Locale;
-import java.util.Map;
 import java.util.concurrent.ArrayBlockingQueue;
 import java.util.concurrent.CountDownLatch;
 
@@ -89,12 +87,13 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     // Written by the engine thread / main thread, read by the WebView request threads.
     private volatile String fullPathGameDir;
     /** The path of the game folder as the file lookup wants it; it is the same for every file of the game. */
-    private record RootPath(String gameDir , String path) {
+    private record RootPath(String gameDir , String path , Uri uri) {
     }
 
     private volatile RootPath rootPathCache;
-    /** Where the pictures and other files of the page are, when only the chosen folder gives them. */
-    private final FolderIndex<Uri> resourceIndex = new FolderIndex<>(this::readResourceFolder);
+    /** The provider of the device storage, whose documents are named after their paths. */
+    private static final String EXTERNAL_STORAGE_PROVIDER =
+            "com.android.externalstorage.documents";
 
     private final PendingAnswer pendingAnswer = new PendingAnswer();
 
@@ -349,7 +348,6 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
     public void setFullPathGameDir(String fullPathGameDir) {
         this.fullPathGameDir = fullPathGameDir;
         rootPathCache = null;
-        resourceIndex.clear();
     }
 
     // endregion Getter/Setter
@@ -642,8 +640,10 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             final var gameDirPath = fullPathGameDir;
             var cached = rootPathCache;
             String rootPath;
+            Uri rootUri;
             if (cached != null && gameDirPath.equals(cached.gameDir())) {
                 rootPath = cached.path();
+                rootUri = cached.uri();
             } else {
                 var rootDir = DocumentFileCompat.fromFullPath(context , gameDirPath);
                 if (rootDir == null) {
@@ -651,7 +651,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                     return null;
                 }
                 rootPath = documentWrap(rootDir).getAbsolutePath(context);
-                rootPathCache = new RootPath(gameDirPath , rootPath);
+                rootUri = rootDir.getUri();
+                rootPathCache = new RootPath(gameDirPath , rootPath , rootUri);
             }
             relPath = stripRootPrefix(relPath , rootPath);
             if (trace != null) {
@@ -660,20 +661,33 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                 trace.extension = getExtension(relPath);
             }
             var fullPath = rootPath + "/" + relPath;
-            var slash = fullPath.lastIndexOf('/');
-            var folder = fullPath.substring(0 , slash);
-            var uri = locateResource(context , fullPath , folder , fullPath.substring(slash + 1));
-            if (uri == null) {
-                Log.e(TAG , "File not found: " + relPath);
-                if (trace != null) trace.outcome = "FILE NOT FOUND";
-                return null;
+            var direct = new File(fullPath);
+            var uri = direct.isFile() && direct.canRead()
+                    ? Uri.fromFile(direct) : documentUri(rootUri , relPath);
+            InputStream stream = null;
+            var opened = false;
+            if (uri != null) {
+                try {
+                    stream = context.getContentResolver().openInputStream(uri);
+                    opened = true;
+                } catch (FileNotFoundException | RuntimeException ex) {
+                    // no such document: the search below has the last word
+                }
+            }
+            if (!opened) {
+                uri = searchResource(context , fullPath);
+                if (uri == null) {
+                    Log.e(TAG , "File not found: " + relPath);
+                    if (trace != null) trace.outcome = "FILE NOT FOUND";
+                    return null;
+                }
             }
             var extension = getExtension(relPath);
             var mimeType = extension == null ? null : MimeTypeMap.getSingleton()
                     .getMimeTypeFromExtension(extension.toLowerCase(Locale.ROOT));
             if (trace != null) trace.mime = mimeType;
             try {
-                var stream = openResource(context , uri , folder , fullPath);
+                if (!opened) stream = context.getContentResolver().openInputStream(uri);
                 if (trace != null) {
                     trace.outcome = stream == null ? "OPEN GAVE A NULL STREAM" : "OK";
                     if (stream != null) trace.size = sizeOf(stream);
@@ -689,13 +703,23 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             }
         }
 
+        /**
+         * The document of a file of the game, named after its path, so that it is opened
+         * without asking the system about any folder on the way. <code>null</code> if the
+         * game folder is not reached through the device storage provider.
+         */
         @Nullable
-        private Uri locateResource(Context context , String fullPath ,
-                                   String folder , String name) {
-            var direct = new File(fullPath);
-            if (direct.isFile() && direct.canRead()) return Uri.fromFile(direct);
-            var indexed = resourceIndex.find(folder , name);
-            return indexed != null ? indexed : searchResource(context , fullPath);
+        private Uri documentUri(Uri folder , String relPath) {
+            if (folder == null || !EXTERNAL_STORAGE_PROVIDER.equals(folder.getAuthority())) {
+                return null;
+            }
+            try {
+                var folderId = DocumentsContract.getDocumentId(folder);
+                return DocumentsContract.buildDocumentUriUsingTree(
+                        folder , childDocumentId(folderId , relPath));
+            } catch (RuntimeException ex) {
+                return null;
+            }
         }
 
         /** The search from the root of the storage, a query for every folder on the way. */
@@ -706,42 +730,12 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             return file == null ? null : file.getUri();
         }
 
-        @Nullable
-        private InputStream openResource(Context context , Uri uri , String folder ,
-                                         String fullPath) throws FileNotFoundException {
-            try {
-                return context.getContentResolver().openInputStream(uri);
-            } catch (FileNotFoundException | SecurityException ex) {
-                // What was remembered about the folder may be out of date.
-                resourceIndex.forget(folder);
-                var found = searchResource(context , fullPath);
-                if (found == null || found.equals(uri)) throw ex;
-                return context.getContentResolver().openInputStream(found);
-            }
-        }
-
         private long sizeOf(InputStream stream) {
             try {
                 return stream.available();
             } catch (IOException ex) {
                 return -1;
             }
-        }
-    }
-
-    /** Runs on a WebView request thread, once for a folder of the game. */
-    @NonNull
-    private Map<String, Uri> readResourceFolder(@NonNull String path) {
-        Context context = getApplication();
-        try {
-            var folder = DocumentFileCompat.fromFullPath(
-                    context , path , DocumentFileType.FOLDER , false , false);
-            return folder == null
-                    ? Collections.emptyMap()
-                    : new FolderListing(context).fileUris(folder);
-        } catch (RuntimeException ex) {
-            Log.w(TAG , "Cannot list the folder " + path , ex);
-            return Collections.emptyMap();
         }
     }
 

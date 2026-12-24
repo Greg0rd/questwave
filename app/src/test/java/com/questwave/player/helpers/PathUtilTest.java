@@ -1,5 +1,6 @@
 package com.questwave.player.helpers;
 
+import static com.questwave.player.helpers.utils.PathUtil.childDocumentId;
 import static com.questwave.player.helpers.utils.PathUtil.isInsideRoot;
 import static com.questwave.player.helpers.utils.PathUtil.keepPlayerAutosave;
 import static com.questwave.player.helpers.utils.PathUtil.normalizeFolderName;
@@ -114,5 +115,12 @@ public class PathUtilTest {
                 keepPlayerAutosave("/sdcard/game/autosave.sav", "/sdcard/game"));
         assertEquals("/sdcard/game/sub/saves/autosave.sav",
                 keepPlayerAutosave("/sdcard/game/sub/saves/autosave.sav", "/sdcard/game"));
+    }
+
+    @Test
+    public void namesTheDocumentOfAFileByItsPath() {
+        assertEquals("primary:Download/QSP/games/Game/pic/мой дом.jpg",
+                childDocumentId("primary:Download/QSP/games/Game", "pic/мой дом.jpg"));
+        assertEquals("1A2B-3C4D:pic/a.png", childDocumentId("1A2B-3C4D:", "pic/a.png"));
     }
 }

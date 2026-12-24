@@ -81,6 +81,16 @@ public final class PathUtil {
                 : path;
     }
 
+    /**
+     * The id the device storage provider gives a file of a folder: its path after the folder's
+     * id. The path must be in the form of {@link #normalizeInsideRoot(String)}.
+     */
+    @NonNull
+    public static String childDocumentId(@NonNull String folderId, @NonNull String relPath) {
+        // The id of a whole storage ends with ':' and takes no separator.
+        return folderId.endsWith(":") ? folderId + relPath : folderId + "/" + relPath;
+    }
+
     @NonNull
     public static String normalizeFolderName(@NonNull String name) {
         var result = name.endsWith("...") ? name.substring(0, name.length() - 3) : name;

@@ -2,7 +2,6 @@ package com.questwave.player.helpers.utils;
 
 import android.content.Context;
 import android.database.Cursor;
-import android.net.Uri;
 import android.provider.DocumentsContract;
 
 import androidx.annotation.NonNull;
@@ -65,23 +64,6 @@ public final class FolderListing implements SafeFileWriter.DocumentLookup {
         var found = new HashMap<String, DocumentFile>();
         for (var entry : list(folder)) {
             if (names.contains(entry.name)) found.put(entry.name , entry.file);
-        }
-        return found;
-    }
-
-    /**
-     * The files of a folder of a chosen tree, by name, read in one query. Empty for a folder
-     * that is not a document of a tree or cannot be read.
-     */
-    @NonNull
-    public Map<String, Uri> fileUris(@NonNull DocumentFile folder) {
-        var found = new HashMap<String, Uri>();
-        var folderUri = folder.getUri();
-        for (var child : queryChildren(folder).entrySet()) {
-            var row = child.getValue();
-            if (row.isDirectory) continue;
-            found.put(row.name ,
-                    DocumentsContract.buildDocumentUriUsingTree(folderUri , child.getKey()));
         }
         return found;
     }
