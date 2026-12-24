@@ -52,6 +52,8 @@ public final class WebDiagnostics {
         public String extension;
         public String mime;
         public long size = -1;
+        /** How the file was reached: as a file, as a document by its path, or by search. */
+        public String way;
         public String outcome = "not served";
         public Throwable error;
     }
@@ -260,7 +262,8 @@ public final class WebDiagnostics {
             var brief = new StringBuilder(label(view)).append(" GET ")
                     .append(trace.relPath != null ? trace.relPath : trace.requestedPath)
                     .append(" | ").append(trace.mime).append(" | ").append(trace.size).append(" B")
-                    .append(" | ").append(SystemClock.elapsedRealtime() - startedAt).append(" ms");
+                    .append(" | ").append(SystemClock.elapsedRealtime() - startedAt).append(" ms")
+                    .append(" | ").append(trace.way);
             if (repeats > 0) brief.append(" | +").append(repeats).append(" repeats");
             QuestLog.event(TAG, brief.toString());
             return;

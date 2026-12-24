@@ -651,7 +651,11 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                     return null;
                 }
                 rootPath = documentWrap(rootDir).getAbsolutePath(context);
-                rootUri = rootDir.getUri();
+                // By default a folder the app can merely see comes back as a plain path,
+                // which does not name its documents; ask for the document itself.
+                var document = DocumentFileCompat.fromFullPath(
+                        context , gameDirPath , DocumentFileType.FOLDER , false , false);
+                rootUri = document == null ? null : document.getUri();
                 rootPathCache = new RootPath(gameDirPath , rootPath , rootUri);
             }
             relPath = stripRootPrefix(relPath , rootPath);
@@ -662,8 +666,8 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
             }
             var fullPath = rootPath + "/" + relPath;
             var direct = new File(fullPath);
-            var uri = direct.isFile() && direct.canRead()
-                    ? Uri.fromFile(direct) : documentUri(rootUri , relPath);
+            var readable = direct.isFile() && direct.canRead();
+            var uri = readable ? Uri.fromFile(direct) : documentUri(rootUri , relPath);
             InputStream stream = null;
             var opened = false;
             if (uri != null) {
@@ -673,6 +677,9 @@ public class GameViewModel extends AndroidViewModel implements GameInterface {
                 } catch (FileNotFoundException | RuntimeException ex) {
                     // no such document: the search below has the last word
                 }
+            }
+            if (trace != null) {
+                trace.way = !opened ? "search" : readable ? "file" : "document";
             }
             if (!opened) {
                 uri = searchResource(context , fullPath);
