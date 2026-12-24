@@ -25,7 +25,7 @@ $env:JAVA_HOME = 'C:\path\to\jdk-17'
 $env:ANDROID_HOME = 'C:\Users\<you>\AppData\Local\Android\Sdk'
 $env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
 
-cd D:\QSP\Questopia-3.19.4
+cd D:\QSP\questwave
 .\gradlew.bat :app:assembleDebug --no-daemon --console=plain
 ```
 
@@ -46,9 +46,9 @@ before installing another Questwave debug build; `-r` replaces it.
 
 ## Android Studio
 
-1. Open the `Questopia-3.19.4` folder (project name: Questwave).
+1. Open the `questwave` folder (the repository root).
 2. Use the bundled JDK 17.
-3. Make sure SDK Platform 34 and NDK 27.3.13750724 are installed.
+3. Make sure SDK Platform 36 and NDK 27.3.13750724 are installed.
 4. Build → Build Bundle(s)/APK(s) → Build APK(s).
 
 The native build is CMake-based (`app/src/main/jni/CMakeLists.txt`, which adds

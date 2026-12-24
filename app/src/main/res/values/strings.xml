@@ -37,6 +37,9 @@
         <string name="incompatibleSave">This save file is incompatible with the engine of this game or corrupted. It was not loaded.</string>
         <string name="interFolderError">Error reading the internal folder of the application</string>
         <string name="deleteGameFailed">Could not delete everything from the folder of -GAMENAME-. Some files may remain.</string>
+        <string name="fileNotFound">File not found:</string>
+        <string name="fileReadFailed">Could not read the file:</string>
+        <string name="fileNotSelected">No file selected</string>
         <string name="gamesFolderError">Error reading and/or creating a folder with games</string>
         <string name="gameFolderEmpty">I didn\'t find a file in the format in the folder with the game .qsp or .gam!</string>
         <string name="infoFileNotWritable">Error reading the game information file</string>
@@ -205,7 +208,7 @@
         <string name="slotEmpty">Slot %d [Empty]</string>
         <string name="loadFrom">From File…</string>
         <string name="saveTo">To File…</string>
-    <string name="deleteGamesConfirm">Deleting %1$d selected game(s) cannot be undone. Continue?</string>
+    <string name="deleteGamesConfirm">Delete the selected games (%1$d)? Their folders are removed together with the saves in them. This cannot be undone.</string>
         <!-- Settings groups and redesign -->
         <string name="execStringSum">Runs arbitrary QSP commands</string>
         <string name="valuePx">%1$s px</string>

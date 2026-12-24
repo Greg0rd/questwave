@@ -37,6 +37,9 @@
         <string name="incompatibleSave">Файл сохранения несовместим с движком этой игры или повреждён. Загрузка отменена.</string>
         <string name="interFolderError">Ошибка чтения внутренней папки приложения</string>
         <string name="deleteGameFailed">Не удалось полностью удалить папку игры -GAMENAME-. Часть файлов могла остаться.</string>
+        <string name="fileNotFound">Файл не найден:</string>
+        <string name="fileReadFailed">Не удалось прочитать файл:</string>
+        <string name="fileNotSelected">Файл не выбран</string>
         <string name="gamesFolderError">Ошибка чтения и/или создания папки с играми</string>
         <string name="gameFolderEmpty">Я не нашла в папке с игрой файла в формате .qsp или .gam!</string>
         <string name="infoFileNotWritable">Ошибка чтения файла с информацией об игре</string>
@@ -205,7 +208,7 @@
         <string name="slotEmpty">Слот %d [Пусто]</string>
         <string name="loadFrom">Из файла…</string>
         <string name="saveTo">В файл…</string>
-    <string name="deleteGamesConfirm">Удаление выбранных игр (%1$d) нельзя отменить. Продолжить?</string>
+    <string name="deleteGamesConfirm">Удалить выбранные игры (%1$d)? Их папки удаляются вместе с сохранениями. Это нельзя отменить.</string>
         <!-- Settings groups and redesign -->
         <string name="execStringSum">Выполнение произвольных команд QSP</string>
         <string name="valuePx">%1$s px</string>

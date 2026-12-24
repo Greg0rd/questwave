@@ -189,7 +189,7 @@ public class StockActivity extends AppCompatActivity implements
                 }
 
             } else {
-                showErrorDialog("File is not selected");
+                showErrorDialog(getString(R.string.fileNotSelected));
             }
             return null;
         });
@@ -579,11 +579,10 @@ public class StockActivity extends AppCompatActivity implements
                                                 .supplyAsync(() -> deleteDirectory(data.gameDir) , Io.FILES)
                                                 .whenComplete((deleted , ex) -> runOnUiThread(() -> {
                                                     stockViewModel.refreshGameData();
-                                                    if (ex != null) {
-                                                        showErrorDialog("Error: " + "\\n" + ex);
-                                                    } else if (!Boolean.TRUE.equals(deleted)) {
-                                                        showErrorDialog(getString(R.string.deleteGameFailed)
-                                                                .replace("-GAMENAME-" , String.valueOf(data.title)));
+                                                    if (ex != null || !Boolean.TRUE.equals(deleted)) {
+                                                        var message = getString(R.string.deleteGameFailed)
+                                                                .replace("-GAMENAME-" , String.valueOf(data.title));
+                                                        showErrorDialog(ex == null ? message : message + "\n" + ex);
                                                     }
                                                 }));
                                     }

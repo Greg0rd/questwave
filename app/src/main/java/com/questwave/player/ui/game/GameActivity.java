@@ -234,10 +234,10 @@ public class GameActivity extends AppCompatActivity implements
                                 }
                             }
                         } catch (FileNotFoundException e) {
-                            showSimpleDialog("File not found: " + "\n" + e ,
+                            showSimpleDialog(getString(R.string.fileNotFound) + "\n" + e ,
                                     GameDialogType.ERROR_DIALOG);
                         } catch (IOException e) {
-                            showSimpleDialog("Can not read file: " + "\n" + e ,
+                            showSimpleDialog(getString(R.string.fileReadFailed) + "\n" + e ,
                                     GameDialogType.ERROR_DIALOG);
                         }
                         postTextInDialogFrags(stringBuilder.toString());
